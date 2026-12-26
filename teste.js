@@ -29,15 +29,24 @@ for (const l of [4, 6, 8, 10, 12, 20, 100]) {
 }
 const rr = M.rolar(6, 3, -2); assert.equal(rr.total, rr.dados.reduce((a, b) => a + b) - 2); assert.equal(rr.nome, '3d6 − 2');
 assert.equal(M.rolar(20, 'abc', '').dados.length, 1); assert.equal(M.rolar(20, 999).dados.length, 20);
-// Respostas da IA, boas e ruins, nunca quebram as regras.
+// Respostas da IA: o final mostrado segue sempre o dado, e resposta incompleta cai no motor próprio.
+let bons = 0, maus = 0;
 for (let k = 0; k < 4000; k++) {
   const s = M.novoJogo({ mundo: { id: 'nevoa' }, nome: 'Bia', classe: 'sombra', origem: 'rua', desc: '', semente: k });
   for (let i = 0; i < 6; i++) { const o = M.opcoes(s); M.jogar(s, o[Math.floor(Math.random() * o.length)].id); }
-  const p = M.preparaIA(s, 'jogo a cadeira no lustre'), e = ['nada', 'pista', 'achado', 'amizade', 'escapar', 'dano', 'x'][k % 7];
-  assert(M.aplicaIA(s, 'x', p, { narracao: 'Texto {o:ini} <b>', atributo: ['For', 'nenhum', '__proto__', 'Pre'][k % 4], efeito: e, opcao: k % 3 ? '' : M.opcoes(s)[0].id }));
+  const atributo = ['For', 'nenhum', '__proto__', 'Pre'][k % 4], opcao = k % 3 ? '' : M.opcoes(s)[0].id, luta = s.cena.t === 'luta', pist = s.pist;
+  s.log.length = 0;
+  assert(M.aplicaIA(s, 'x', { narracao: 'NEUTRO {o:ini} <b>', sucesso: 'BOM', falha: 'MAU', atributo, opcao, efeito: ['nada', 'pista', 'achado', 'amizade', 'escapar', 'x'][k % 6], falhaMachuca: k % 2 === 0 }));
+  const testou = (atributo === 'For' || atributo === 'Pre') && (!opcao || luta), l = s.log.map(x => x.t);
+  if (testou) {
+    const ok = / Sucesso\.$/.test(l[1]); assert(ok || / Falha\.$/.test(l[1]), l[1]);
+    assert.equal(l[2], ok ? 'BOM' : 'MAU'); ok ? bons++ : maus++;
+    if (!ok) assert.equal(s.pist, pist);
+  } else assert(/^NEUTRO/.test(l[1]));
   assert(M.opcoes(s).length && s.h.pv > 0 && s.h.pv <= s.h.max && s.pist <= 3);
-  assert.equal(M.aplicaIA(s, 'x', p, { narracao: '' }), false); assert.equal(M.aplicaIA(s, 'x', p, null), false);
+  for (const ruim of [null, {}, { atributo: 'For', opcao: '', narracao: 'a', sucesso: 'b' }, { atributo: 'nenhum', opcao: '', narracao: '' }]) assert.equal(M.aplicaIA(s, 'x', ruim), false);
 }
+assert(bons > 300 && maus > 300, `${bons} ${maus}`); console.log({ bons, maus });
 console.log({ n, cenas, maxCap, mediaCap: caps / 100 });
 const ds = ['Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto, capa azul', 'Homem velho com barba longa branca e chapéu', 'Elfa de cabelo prateado longo, olhos violeta, tiara', 'Orc careca com presas, armadura, sério', 'Homem ruivo, barba, tapa-olho, capuz verde', 'Mulher de tranças pretas, óculos, sorrindo', 'Ciborgue de moicano rosa', 'Rapaz negro de cabelo crespo, brincos, jaqueta vermelha', 'Guerreira de coque loiro, sardas', 'Demônio de pele azul com chifres, cabelo curto preto', 'homem de cabelo cacheado castanho, bigode', ''];
 fs.writeFileSync('/tmp/retratos.html', '<body style="margin:0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px">' + ds.map((d, i) => M.desenhar(M.lerRetrato(d, i + 1))).join(''));

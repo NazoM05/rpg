@@ -172,7 +172,7 @@ $('ac').onsubmit = async e => {
   const p = preparaIA(s, t); pensando = true; pinta();
   const r = p && await narraIA(p.pedido); pensando = false;
   if (jogo !== s) return;
-  $('txt').value = ''; age(() => { if (!r || !aplicaIA(s, t, p, r)) livre(s, t); }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
+  $('txt').value = ''; age(() => { if (!r || !aplicaIA(s, t, r)) livre(s, t); }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
 };
 const mostra = d => d.showModal ? d.showModal() : d.setAttribute('open', ''), fecha = d => d.close ? d.close() : d.removeAttribute('open');
 $('bf').onclick = () => { pintaFicha(); mostra($('ficha')); }; $('ff').onclick = () => fecha($('ficha'));

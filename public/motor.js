@@ -173,6 +173,7 @@ const T = {
   achado: ['Atrás de uma tábua solta, alguém escondeu o que não conseguiu carregar.', 'Você quase passa direto. Quase. Um brilho pequeno denuncia o esconderijo.', 'Há uma bolsa aqui, dobrada com cuidado por alguém que pretendia voltar.'],
   descanso: ['Você dorme com um olho aberto, e mesmo assim sonha.', 'Você se encosta, fecha os olhos e, por algumas horas, ninguém precisa de você.', 'O descanso é curto, mas honesto. As feridas param de reclamar.'],
   chega: ['Você chega {a:lug}.', 'O caminho termina {em:lug}.', 'Depois de um bom trecho, surge {o:lug}.'],
+  explorarRuim: ['Você mexe onde não devia. O barulho corre longe, e o lugar inteiro parece prender a respiração.', 'Você segue o rastro errado com toda a convicção. Quando percebe, já perdeu tempo e a direção.', 'O que parecia um esconderijo era uma armadilha velha, e ainda funcionava.', 'Você procura com pressa, passa pelo que importava e nem percebe. Alguém percebeu você.'],
   nada: ['Você procura com cuidado e só encontra o próprio rastro.', 'Nada. Mas você tem a impressão de que o lugar também estava procurando você.'],
   morte: 'Tudo escurece. Você acorda {em:lug}, com curativos que não fez e os bolsos mais leves. Alguém decidiu que a sua história não acaba hoje.',
   venceu: ['Capítulo encerrado. A notícia corre mais rápido que você, e já chega aumentada no próximo lugar.', 'Está feito. {O:npc} não diz obrigado: apenas guarda o seu lugar à mesa.', 'O perigo passou, e o mundo finge que nunca teve medo. Você sabe a verdade.'],
@@ -336,7 +337,7 @@ function opcoes(s) {
   const cura = s.h.cura && s.h.pv < s.h.max ? [{ id: 'cura', l: `Usar ${w.cura} (${s.h.cura})`, i: 'curar' }] : [];
   if (c.t === 'local') return [
     ...(s.pist >= 3 ? [{ id: 'climax', l: encher(s, 'Ir atrás {de:alvo}'), i: 'atacar', forte: 1 }] : []),
-    { id: 'explorar', l: 'Explorar o lugar', i: 'investigar' }, { id: 'falar', l: 'Procurar alguém para conversar', i: 'conversar' },
+    { id: 'explorar', l: 'Explorar o lugar', a: 'Men', i: 'investigar' }, { id: 'falar', l: 'Procurar alguém para conversar', i: 'conversar' },
     { id: 'viajar', l: 'Seguir viagem', i: 'viajar' }, { id: 'loja', l: 'Comprar suprimentos', i: 'comprar' }, { id: 'descansar', l: 'Descansar', i: 'descansar' }, ...cura];
   if (c.t === 'viagem') return [...c.dest.map(d => ({ id: 'ir' + d, l: 'Ir ' + artigo('a', w.lugares[d][0]), i: 'viajar' })), { id: 'sair', l: 'Ficar por aqui', i: 'fugir' }];
   if (c.t === 'luta') return [
@@ -396,7 +397,13 @@ function executa(s, id) {
   }
   if (id === 'sair') { diz(s, { npc: 'Vocês se despedem, e cada um volta aos próprios problemas.', loja: 'Você agradece e segue.', enigma: 'Há perguntas que podem esperar.', viagem: 'Melhor ficar mais um pouco.' }[c.t]); return local(s); }
   if (c.t === 'local') {
-    if (id === 'explorar') return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada);
+    if (id === 'explorar') {
+      if (teste(s, 'Men').ok) return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada);
+      fala(s, 'explorarRuim', T.explorarRuim);
+      const azar = rnd(3);
+      if (azar === 0) luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]); else if (azar === 1) dano(s, 1 + rnd(3));
+      return;
+    }
     if (id === 'climax') { s.lug = s.miss.lug; fala(s, 'chega', T.chega); return luta(s, s.miss.alvo, true); }
     if (id === 'viajar') {
       const dest = w.lugares.map((_, i) => i).filter(i => i !== s.lug).sort(() => Math.random() - .5).slice(0, 3);
@@ -617,14 +624,12 @@ function desenhar(p, cores = ['#0f5257', '#e8956f']) {
 }
 const retratoSvg = (h, cores) => desenhar(lerRetrato(h.desc, h.semente), cores);
 
-// ---------- Texto digitado com IA: o dado e as regras continuam aqui; a IA só escolhe o atributo e narra. ----------
+// ---------- Texto digitado com IA: ela escolhe o atributo e escreve os dois finais sem ver o dado; o jogo rola depois. ----------
 function preparaIA(s, texto) {
   const ops = opcoes(s), w = mundoDe(s), c = s.cena, t = semAcento(texto).trim();
   if (ops.some(o => semAcento(o.l) === t)) return null; // é o mesmo que clicar no botão
-  const dado = 1 + rnd(20), cd = cdDe(s), testes = {};
-  for (const a in ATR) testes[a] = dado === 20 || (dado > 1 && dado + bonus(s, a) >= cd) ? 'sucesso' : 'falha';
-  return { dado, pedido: {
-    acao: texto, testes, cena: c.t,
+  return { pedido: {
+    acao: texto, cena: c.t,
     mundo: `${w.nome}. ${w.desc}`, lugar: w.lugares[s.lug].join(': '), objetivo: `${s.miss.obj} (pistas: ${s.pist} de 3)`,
     heroi: `${s.h.nome}, ${CLASSES[s.h.classe].n}. ${ORIGENS[s.h.origem].t} Aparência: ${s.h.desc || 'não descrita'}. Vida ${s.h.pv}/${s.h.max}. Reputação ${reputacao(s)}. Itens: ${s.h.itens.map(i => i.n).join(', ') || 'nenhum'}.`,
     presente: c.t === 'luta' || c.t === 'caido' ? `${c.ini}, inimigo, ${Math.round(c.pv / c.max * 100)}% da vida` : c.t === 'npc' ? w.npcs[c.npc].slice(0, 2).join(': ') : 'ninguém em especial',
@@ -633,23 +638,25 @@ function preparaIA(s, texto) {
   } };
 }
 // Devolve false se a resposta não servir; nesse caso o motor próprio responde.
-function aplicaIA(s, texto, p, r) {
-  const c = s.cena, txt = r && typeof r.narracao === 'string' ? r.narracao.trim().slice(0, 1500) : '';
-  if (!txt) return false;
+function aplicaIA(s, texto, r) {
+  if (!r) return false;
+  const c = s.cena, limpo = x => typeof x === 'string' ? x.trim().slice(0, 1500) : '';
   const op = c.t !== 'luta' && opcoes(s).find(o => o.id === r.opcao), a = Object.keys(ATR).includes(r.atributo) ? r.atributo : null;
-  diz(s, texto, 'eu'); s.log.push({ k: 'n', t: txt });
+  const testa = a && !op, neutro = limpo(r.narracao), bom = limpo(r.sucesso), mau = limpo(r.falha);
+  if (testa ? !bom || !mau : !neutro) return false;
+  diz(s, texto, 'eu');
+  const t = testa && teste(s, a), ok = t && t.ok;
+  s.log.push({ k: 'n', t: testa ? (ok ? bom : mau) : neutro });
   if (op) { executa(s, op.id); apara(s); return true; }
-  const ok = a && p.pedido.testes[a] === 'sucesso', b = a && bonus(s, a);
-  if (a) diz(s, `${ATR[a]}: dado ${p.dado} + ${b} = ${p.dado + b}, precisava de ${cdDe(s)}. ${ok ? 'Sucesso' : 'Falha'}.`, ok ? 'ok' : 'ruim');
   if (a && c.t === 'luta') {
     if (!ok) dano(s, 1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0));
     else if (r.efeito === 'escapar') local(s);
-    else { c.pv = Math.max(0, c.pv - (2 + rnd(6) + b) * (p.dado === 20 ? 2 : 1)); if (!c.pv) { c.t = 'caido'; fala(s, 'caiu', T.caiu); } }
+    else { c.pv = Math.max(0, c.pv - (2 + rnd(6) + bonus(s, a)) * (t.crit ? 2 : 1)); if (!c.pv) { c.t = 'caido'; fala(s, 'caiu', T.caiu); } }
   } else if (a && c.t === 'perigo') { local(s); if (ok) { xp(s, 12); pista(s); } else dano(s, 2 + rnd(4)); }
   else if (ok && (c.t === 'local' || c.t === 'npc')) {
     if (r.efeito === 'pista') { xp(s, 8); pista(s); } else if (r.efeito === 'achado') ouro(s, 3 + rnd(6));
     else if (r.efeito === 'amizade' && c.t === 'npc') s.rel[c.npc] = (s.rel[c.npc] || 0) + 1;
-  } else if (a && !ok && r.efeito === 'dano') dano(s, 1 + rnd(3));
+  } else if (a && !ok && r.falhaMachuca === true) dano(s, 1 + rnd(3));
   apara(s);
   return true;
 }
