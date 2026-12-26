@@ -363,7 +363,7 @@ const INTENCOES = [
   ['descansar', /\b(descans|dorm|durm|acamp|sent|esper)/], ['comprar', /\b(compr|vend|loja|mercado|negoci|troc)/],
   ['ajudar', /\b(ajud|poup|salv|dar|dou|doar|devolv|proteg|perdo|solt)/], ['esconder', /\b(escond|furt|roub|sorrat|silenci|esgueir|golpe rapido|esquiv|desvi)/],
   ['conversar', /\b(convers|fal|pergunt|dig|diz|convenc|intimid|ameac|grit|persuad|cumpriment)/],
-  ['atacar', /\b(atac|bat|lut|mat|golp|soc|chut|cort|atir|acert|enfrent|empurr|quebr|avanc|derrot)/],
+  ['atacar', /\b(atac|bat|lut|mat(?:o|ar|e)\b|golp|soc|chut|cort|atir|acert|enfrent|empurr|quebr|avanc|derrot)/],
   ['investigar', /\b(investig|procur|explor|olh|observ|examin|analis|estud|vasculh|busc|ler|leio|abr)/], ['viajar', /\b(viaj|vou|ir|and|caminh|segu|part|entr)/],
 ];
 const intencao = t => (INTENCOES.find(([, r]) => r.test(semAcento(t))) || ['?'])[0];

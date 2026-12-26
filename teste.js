@@ -19,6 +19,7 @@ for (let k = 0; k < 100; k++) {
   maxCap = Math.max(maxCap, s.cap); caps += s.cap;
 }
 assert.equal(M.artigo('de', 'a loba'), 'da loba'); assert.equal(M.artigo('a', 'a feira'), 'à feira'); assert.equal(M.artigo('por', 'o lobo'), 'pelo lobo');
+assert.equal(M.intencao('jogo o chapéu para ver se a mata responde') === 'atacar', false); assert.equal(M.intencao('mato o lobo'), 'atacar');
 const r = M.lerRetrato('Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto, sem capuz, capa azul');
 assert(r.g === 'f' && r.cab === M.CORES.ruivo && r.estilo === 'longo' && r.olho === M.CORES.verde && r.cicatriz && !r.capuz && r.roupa === M.CORES.azul, JSON.stringify(r));
 const b = M.lerRetrato('homem velho com barba longa branca e chapéu, sem óculos'); assert(b.barba === 'longa' && b.corBarba === M.CORES.branco && b.chapeu && !b.oculos && b.velho);

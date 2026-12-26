@@ -21,9 +21,9 @@ const cheio = () => { const m = Math.floor(Date.now() / 60000); if (m !== minuto
 async function narrar(pedido) {
   const r = await fetch(`${GEMINI_URL}/v1beta/models/${MODELO}:generateContent`, {
     method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CHAVE },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: REGRAS }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(pedido) }] }], generationConfig: { responseFormat: { text: { mimeType: 'application/json', schema: FORMATO } } } }),
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: REGRAS }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(pedido) }] }], generationConfig: { responseMimeType: 'application/json', responseJsonSchema: FORMATO } }),
   });
-  if (!r.ok) throw Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  if (!r.ok) throw Error(`Gemini ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 400)}`);
   const partes = (await r.json()).candidates?.[0]?.content?.parts || [];
   return JSON.parse(partes.filter(p => !p.thought).map(p => p.text || '').join(''));
 }
