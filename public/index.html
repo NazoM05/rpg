@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Taverna Sem Fim</title>
+<meta name="claude:search" content="RPG de texto em português para um jogador, sem limite de jogadas. A pessoa cria um personagem com retrato desenhado a partir da descrição, escolhe um de quatro mundos ou cria o seu, e joga com dados, combate, reputação, itens e capítulos. Visual ilustrado de taverna ao anoitecer, em verde-petróleo e coral. Aventura de texto, ficção interativa, RPG de mesa solo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c2a2f;--pan:#143b41;--lin:#2c5d63;--ink:#f6ebdc;--fraco:#b5cbc6;--ac:#ff8a66;--tinta:#2a0f0a;--ok:#9fdcae;--mau:#ffab9c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Alegreya,Georgia,serif;overflow-x:clip}
+h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}h1{font-size:44px;font-size:clamp(42px,11vw,68px)}h2{font-size:32px}
+button,input,textarea,select{font:500 16px/1.3 "Alegreya Sans",system-ui,sans-serif;color:inherit}
+button{min-height:44px;padding:10px 16px;border:1px solid var(--lin);border-radius:10px;background:var(--pan);cursor:pointer}button:hover{border-color:var(--ac)}button:disabled{opacity:.5;cursor:default}
+.forte{background:var(--ac);color:var(--tinta);border-color:var(--ac);font-weight:700}
+input:not([type=radio]):not([type=file]),textarea,select{width:100%;padding:11px 12px;background:#092125;border:1px solid var(--lin);border-radius:10px;min-height:44px}textarea{resize:vertical;min-height:96px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+label,legend{font:500 16px "Alegreya Sans",system-ui,sans-serif}label>input:not([type=radio]),label>textarea,label>select{margin-top:6px}.dica{color:var(--fraco);font:15px/1.45 "Alegreya Sans",system-ui,sans-serif;margin:4px 0}
+main{max-width:1000px;margin:auto;padding:28px 16px 48px}.linha{display:flex;gap:10px;flex-wrap:wrap}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<section id="inicio">
+<style>
+.capa{position:relative;background:#0f5257}.capa svg{display:block;width:100%;height:340px;height:clamp(300px,52vw,440px)}
+.capa div{position:absolute;top:24px;top:clamp(20px,5vw,44px);left:16px;right:16px;max-width:1000px;margin:auto;text-shadow:0 2px 14px #062024}.capa p{margin:8px 0 0;max-width:30ch;font-size:19px}
+.mundos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:14px;margin:14px 0 34px}
+.mundos button{padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column}.mundos svg{width:100%;height:92px;display:block}.mundos span{padding:12px 14px 14px}.mundos b{display:block;font:600 24px/1.1 "Grenze Gotisch",serif;margin-bottom:5px}
+.camp{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--lin)}.camp svg,.camp img{width:56px;height:67px;object-fit:cover;border-radius:8px;display:block}
+</style>
+<div class="capa">
+<svg viewBox="0 0 1000 440" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f4a52"/><stop offset=".95" stop-color="#ec9a75"/></linearGradient></defs>
+<rect width="1000" height="440" fill="url(#ceu)"/><circle cx="640" cy="235" r="62" fill="#ffd9b0"/><path d="M0 300Q130 210 270 280Q420 190 560 285Q720 215 850 275Q940 240 1000 270V440H0Z" fill="#8d6f6b"/><path d="M0 345Q180 270 380 335Q600 285 780 330Q900 300 1000 325V440H0Z" fill="#2f5a5c"/>
+<path d="M440 440Q500 385 575 372L600 372Q560 400 590 440Z" fill="#d9a07c"/>
+<path d="M560 372V285L650 220L740 285V372Z" fill="#3a2226"/><path d="M700 372V300H800V372Z" fill="#2c181d"/><path d="M540 292L650 208L760 292L748 300L650 226L552 300Z" fill="#b2492f"/><path d="M690 304L706 268H796L816 304Z" fill="#8c3524"/><path d="M706 240V196H728V256Z" fill="#2c181d"/><path d="M716 190Q700 168 722 150Q742 130 724 108" stroke="#f6ebdc" stroke-width="9" stroke-linecap="round" fill="none" opacity=".35"/>
+<path d="M630 372V322Q650 302 670 322V372Z" fill="#ffcf7d"/><path d="M584 318h28v30h-28zM690 318h0M724 318h22v26h-22zM760 318h22v26h-22zM638 256h24v24h-24z" fill="#ffcf7d"/><path d="M598 318v30M584 333h28M650 256v24M638 268h24M735 318v26M771 318v26" stroke="#3a2226" stroke-width="3"/>
+<path d="M548 312V372M548 318H522" stroke="#2c181d" stroke-width="5"/><path d="M508 322h30v24q-15 12-30 0z" fill="#ff8a66"/><path d="M516 330h12v10h-12zM528 332q7 3 0 7" stroke="#3a1a12" stroke-width="2.5" fill="none"/>
+<path d="M0 440V395Q220 345 460 392Q700 360 1000 398V440Z" fill="#0c2a2f"/><path d="M120 398L165 250L210 398ZM175 402L212 285L250 402ZM862 392L905 235L950 392ZM925 396L960 290L996 396Z" fill="#0c2a2f"/>
+<path d="M452 398Q450 368 464 362Q478 368 478 398Z" fill="#14181f"/><circle cx="465" cy="355" r="8" fill="#14181f"/><path d="M484 398L482 350" stroke="#14181f" stroke-width="3"/></svg>
+<div><h1>Taverna Sem Fim</h1><p>Crie alguém, escolha um mundo e jogue quantas rodadas quiser.</p></div></div>
+<main><div id="aviso" class="dica" role="status"></div>
+<button id="bdi" class="forte" style="margin-bottom:30px">Rolar dados</button>
+<div id="salvas" hidden><h2>Continuar</h2><div id="lista" style="margin:12px 0 34px"></div></div>
+<h2>Nova aventura</h2><div class="mundos" id="mundos"></div></main></section>
+
+<section id="criar" hidden>
+<style>
+#criar form{display:grid;gap:20px}@media(min-width:760px){#criar form{grid-template-columns:270px 1fr;align-items:start}#criar form>h2,#meu{grid-column:1/-1}}
+#ret svg,#ret img{width:100%;max-width:270px;aspect-ratio:5/6;object-fit:cover;border-radius:14px;display:block;margin:0 auto 10px}
+fieldset{border:0;padding:0;margin:0}.esc{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:8px}.esc label{border:1px solid var(--lin);border-radius:10px;padding:10px 12px;background:var(--pan);cursor:pointer}.esc label:has(:checked){border-color:var(--ac);background:#1c4e54}.esc input{accent-color:var(--ac)}.esc small{display:block;color:var(--fraco);font-size:14px}.col{display:grid;gap:18px}
+</style>
+<main><button type="button" data-ir="inicio">Voltar</button>
+<form id="f" style="margin-top:20px"><h2 id="tm"></h2>
+<div id="meu" class="col" hidden><label>Nome do mundo<input id="mn" maxlength="40"></label><label>Baseado em<select id="mb"></select></label><label>Lugares, separados por vírgula<input id="ml" maxlength="300" placeholder="o farol, a cidade baixa, o cais"></label><label>Inimigos, separados por vírgula<input id="mi" maxlength="300" placeholder="o pirata, a sereia cinzenta"></label><label>Grande vilão<input id="mv" maxlength="60" placeholder="o Capitão Sem Rosto"></label></div>
+<div><div id="ret"></div><p class="dica" id="rec" role="status"></p><div class="linha"><button type="button" id="outra">Outra versão</button><button type="button" id="foto">Enviar foto</button><input type="file" id="arq" accept="image/*" hidden></div></div>
+<div class="col"><label>Nome do personagem<input id="nome" maxlength="30" required autocomplete="off"></label>
+<label>Aparência<textarea id="desc" maxlength="500" placeholder="Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto e capa azul"></textarea></label><p class="dica" style="margin-top:-12px">O retrato é desenhado enquanto você escreve.</p>
+<fieldset><legend>Classe</legend><div class="esc" id="cl"></div></fieldset><fieldset><legend>Origem</legend><div class="esc" id="or"></div></fieldset>
+<button class="forte">Começar aventura</button></div></form></main></section>
+
+<section id="jogo" hidden>
+<style>
+#jogo header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--lin)}#jogo header>div{max-width:760px;margin:auto;padding:8px 16px;display:grid;grid-template-columns:auto 44px 1fr auto;gap:10px;align-items:center}
+#mini svg,#mini img{width:44px;height:52px;object-fit:cover;border-radius:7px;display:block}@media(max-width:480px){#jogo header button{padding:10px 11px}#jogo header>div{gap:8px;padding:8px 12px}#hs{font-size:13px!important}}#hn{font:700 17px/1.2 "Alegreya Sans",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hs{color:var(--fraco);font:14px "Alegreya Sans",sans-serif}
+.barra{height:7px;border-radius:9px;background:#092125;overflow:hidden;margin:4px 0}.barra i{display:block;height:100%;background:var(--ac);transition:width .3s}
+#log{max-width:760px;margin:auto;padding:20px 16px}#log p{margin:0 0 12px;font-size:19px;white-space:pre-wrap;overflow-wrap:anywhere}#log .eu{margin:22px 0 12px auto;width:fit-content;max-width:85%;background:#1c4e54;border-radius:14px 14px 3px;padding:8px 14px;font:500 17px/1.4 "Alegreya Sans",sans-serif}
+#log .ok,#log .ruim,#log .ganho{font:500 16px/1.4 "Alegreya Sans",sans-serif;margin-bottom:8px}#log .ok{color:var(--ok)}#log .ruim{color:var(--mau)}#log .ganho{color:#ffd9a0}#log .cap{font:600 34px/1.1 "Grenze Gotisch",serif;margin:30px 0 12px}
+#pe{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--lin)}#pe>div{max-width:760px;margin:auto;padding:10px 16px 12px}#ops{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 10px;margin:-3px}#ops button{flex:none;padding:10px 14px}#ops small{color:var(--fraco);margin-left:6px;font-size:14px}
+#ini{margin-bottom:8px;font:500 15px "Alegreya Sans",sans-serif}#ac{display:grid;grid-template-columns:1fr auto;gap:8px}
+@media(min-width:760px){#ops{flex-wrap:wrap}}
+dialog{background:var(--pan);color:var(--ink);border:1px solid var(--lin);border-radius:16px;width:min(440px,calc(100vw - 32px));padding:20px;max-height:88vh}dialog:not([open]){display:none}dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit-content;overflow:auto;z-index:5}dialog::backdrop{background:#04141799}#fr{flex:none}#fr svg,#fr img{width:130px;height:156px;object-fit:cover;border-radius:12px;display:block}.at{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;border-top:1px solid var(--lin);min-height:50px;font:500 17px "Alegreya Sans",sans-serif}dialog ul{padding-left:20px;margin:6px 0}
+</style>
+<header><div><button data-ir="inicio">Sair</button><div id="mini"></div><div><div id="hn"></div><div class="barra"><i id="pv"></i></div><div id="hs"></div></div><div class="linha" style="flex-wrap:nowrap;gap:6px"><button id="bd" aria-label="Rolar dados"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="display:block"><path d="M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16L21.5 17M18 16L12 22.5L6 16L2.5 17M2.5 7L6 16"/></svg></button><button id="bf">Ficha</button></div></div></header>
+<div id="log" aria-live="polite"></div>
+<div id="pe"><div><div id="ini" hidden><span></span><div class="barra"><i></i></div></div><div id="ops"></div><form id="ac"><input id="txt" maxlength="300" autocomplete="off" aria-label="Sua ação" placeholder="Ou escreva o que você faz"><button class="forte" id="env">Agir</button></form></div></div>
+<dialog id="ficha" aria-label="Ficha do personagem"><div style="display:flex;gap:14px"><div id="fr"></div><div><h2 id="fn"></h2><p class="dica" id="fi"></p></div></div><p class="dica" id="fo"></p><div id="fa"></div><p style="margin:14px 0 0"><b>Itens</b></p><ul id="ft"></ul><button id="ff" class="forte" style="width:100%;margin-top:12px">Fechar</button></dialog></section>
+
+<style>
+#mesa svg{display:block;width:120px;height:120px;margin:4px auto 0}#mesa.rola svg{animation:gira .5s ease-out}@keyframes gira{from{transform:rotate(-300deg) scale(.6)}}
+#mt{text-align:center;font:500 16px/1.4 "Alegreya Sans",sans-serif;min-height:46px;overflow-wrap:anywhere}#md{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}#md button{padding:10px 4px;font-weight:700}.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mh{list-style:none;padding:0;margin:12px 0;max-height:92px;overflow:auto;font:15px "Alegreya Sans",sans-serif;color:var(--fraco)}#mh li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--lin)}#mh b{color:var(--ink)}
+</style>
+<dialog id="mesa" aria-labelledby="mtt"><h2 id="mtt">Mesa de dados</h2>
+<svg viewBox="0 0 100 100" aria-hidden="true"><path id="mf" stroke="#ffd9b0" stroke-width="2" stroke-linejoin="round" fill="#b2492f"/><path id="ml2" stroke="#ffd9b0" stroke-width="1.2" stroke-linejoin="round" fill="none" opacity=".55"/><text id="mn2" x="50" text-anchor="middle" fill="#fff" font-family="Alegreya Sans,sans-serif" font-weight="700">20</text></svg>
+<div id="mt" role="status">Escolha um dado para rolar.</div><div id="md"></div>
+<div class="dois"><label>Quantidade<input id="mq" type="number" inputmode="numeric" min="1" max="20" value="1"></label><label>Bônus<input id="mb2" type="number" min="-99" max="99" value="0"></label></div>
+<ul id="mh" aria-label="Últimas rolagens"></ul><button id="mx" style="width:100%">Fechar</button></dialog>
+<script src="motor.js"></script>
+<script>{
+const $ = i => document.getElementById(i), cria = (t, p, ...f) => { const e = Object.assign(document.createElement(t), p); e.append(...f); return e; };
+const hot = window.claude && window.claude.hot, troca = (e, ...f) => { e.textContent = ''; e.append(...f); };
+let jogo = null, campanhas = {}, salvar = async () => {}, apagar = async () => {}, mundoSel = 'valdoria', semente = 1, foto = null, pensando = false;
+
+// ----- Salvamento: no próprio navegador.
+const avisa = t => { $('aviso').textContent = t; };
+const guardaLocal = () => {
+  const K = 'taverna:';
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K)) campanhas[k.slice(K.length)] = JSON.parse(localStorage.getItem(k)); } } catch { avisa('Este navegador não permite salvar. A aventura dura até fechar a página.'); }
+  salvar = async s => localStorage.setItem(K + s.id, JSON.stringify(s)); apagar = async id => localStorage.removeItem(K + id);
+};
+let fila = Promise.resolve();
+const grava = s => { campanhas[s.id] = s; const copia = JSON.parse(JSON.stringify(s)); fila = fila.then(() => salvar(copia)).then(() => avisa(''), () => avisa('Não consegui salvar a última jogada. Vou tentar de novo na próxima.')); };
+
+// ----- Telas
+function ir(t) { for (const x of ['inicio', 'criar', 'jogo']) $(x).hidden = x !== t; if (t === 'inicio') { jogo = null; pintaInicio(); } if (t === 'criar') pintaRetrato(); scrollTo(0, 0); }
+document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
+const poe = (el, h, cores) => { if (h.foto && /^data:image\/jpeg;base64,/.test(h.foto)) troca(el, cria('img', { src: h.foto, alt: 'Retrato de ' + (h.nome || 'personagem') })); else el.innerHTML = retratoSvg(h, cores); };
+const SILH = { valdoria: 'M0 92V70L30 60V40H36V30H42V40H48V58L90 66L110 50V22L118 8L126 22V52L170 64L215 56V92Z', nevoa: 'M0 92V74Q30 64 50 70V34L108 12L166 34V70Q190 64 215 72V92ZM70 44h10v12H70zM102 44h10v12h-10zM134 44h10v12h-10z', cinturao: 'M0 92V80H215V92ZM60 62a48 15 0 1 0 96 0a48 15 0 1 0-96 0M100 60V20H116V60ZM106 20V6H110V20ZM24 24l9-6 8 7-6 9-10-1z', sertao: 'M0 92V76Q60 66 110 76T215 72V92ZM50 78V28H58V78ZM38 40H44V52H52V58H38ZM64 36H70V54H56V48H64ZM140 74V50L158 38L176 50V74Z', meu: 'M0 92V70Q50 40 100 66Q150 30 215 60V92ZM104 14l4 10 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z' };
+const cena = (id, c) => `<svg viewBox="0 0 215 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="215" height="92" fill="${c[0]}"/><circle cx="165" cy="58" r="34" fill="${c[1]}"/><path d="${SILH[id]}" fill="#0a1f24" fill-rule="evenodd"/></svg>`;
+for (const [id, w] of [...Object.entries(MUNDOS), ['meu', { nome: 'Criar meu mundo', desc: 'Você dá os lugares, os inimigos e o vilão.', cores: ['#6d3a4e', '#ffc58f'] }]]) {
+  const b = cria('button', { onclick: () => { mundoSel = id; $('meu').hidden = id !== 'meu'; $('mn').required = id === 'meu'; $('tm').textContent = w.nome; ir('criar'); } });
+  b.innerHTML = cena(id, w.cores); b.append(cria('span', {}, cria('b', { textContent: w.nome }), w.desc)); $('mundos').append(b);
+}
+function pintaInicio() {
+  const l = Object.values(campanhas).sort((a, b) => b.em - a.em); $('salvas').hidden = !l.length;
+  troca($('lista'), ...l.map(s => {
+    const r = cria('div'), x = cria('button', { textContent: 'Apagar' }); poe(r, s.h, mundoDe(s).cores);
+    x.onclick = () => { if (x.textContent === 'Apagar') { x.textContent = 'Confirmar'; setTimeout(() => { x.textContent = 'Apagar'; }, 4000); return; } delete campanhas[s.id]; fila = fila.then(() => apagar(s.id)).catch(() => avisa('Não consegui apagar. Tente de novo.')); pintaInicio(); };
+    return cria('div', { className: 'camp' }, r, cria('div', {}, cria('b', { textContent: s.h.nome }), cria('div', { className: 'dica', textContent: `${mundoDe(s).nome}, capítulo ${s.cap}, nível ${s.h.niv}` })), cria('div', { className: 'linha' }, cria('button', { className: 'forte', textContent: 'Jogar', onclick: () => abre(s) }), x));
+  }));
+}
+
+// ----- Criação
+const radios = (el, nome, obj, sub) => Object.entries(obj).forEach(([k, v], i) => el.append(cria('label', {}, cria('input', { type: 'radio', name: nome, value: k, checked: !i, id: nome + '-' + k }), ' ' + v.n, cria('small', { textContent: sub(v) }))));
+radios($('cl'), 'classe', CLASSES, v => v.d); radios($('or'), 'origem', ORIGENS, v => '+1 em ' + ATR[v.a]);
+for (const [id, w] of Object.entries(MUNDOS)) $('mb').append(cria('option', { value: id, textContent: w.nome }));
+const coresSel = () => MUNDOS[mundoSel === 'meu' ? $('mb').value : mundoSel].cores;
+function pintaRetrato() {
+  const h = { desc: $('desc').value, semente, foto, nome: $('nome').value }; poe($('ret'), h, coresSel());
+  const r = lerRetrato(h.desc, semente).reconhecido;
+  $('rec').textContent = foto ? 'Usando a sua foto.' : r.length ? 'Reconheci: ' + r.join(', ') + '.' : 'Descreva pele, cabelo, olhos, barba, roupa e acessórios.';
+}
+$('desc').oninput = () => { foto = null; pintaRetrato(); }; $('mb').onchange = pintaRetrato;
+$('outra').onclick = () => { foto = null; semente = 1 + rnd(1e6); pintaRetrato(); }; $('foto').onclick = () => $('arq').click();
+$('arq').onchange = async () => {
+  const a = $('arq').files[0]; $('arq').value = ''; if (!a) return;
+  try { const b = new Image(); b.src = URL.createObjectURL(a); await new Promise((ok, no) => { b.onload = ok; b.onerror = no; }); const c = cria('canvas', { width: 300, height: 360 }), k = Math.max(300 / b.width, 360 / b.height); c.getContext('2d').drawImage(b, (300 - b.width * k) / 2, (360 - b.height * k) / 2, b.width * k, b.height * k); foto = c.toDataURL('image/jpeg', .8); pintaRetrato(); } catch { $('rec').textContent = 'Não consegui abrir essa imagem. Tente um JPG ou PNG.'; }
+};
+$('f').onsubmit = e => {
+  e.preventDefault(); const v = n => document.querySelector(`[name=${n}]:checked`).value;
+  const mundo = mundoSel === 'meu' ? criarMundo({ base: $('mb').value, nome: $('mn').value, lugares: $('ml').value, inimigos: $('mi').value, vilao: $('mv').value }) : { id: mundoSel };
+  const s = novoJogo({ mundo, nome: $('nome').value.trim() || 'Sem Nome', classe: v('classe'), origem: v('origem'), desc: $('desc').value, semente, foto });
+  s.id = 'c' + Date.now().toString(36) + rnd(1e6).toString(36); s.em = Date.now(); grava(s); $('f').reset(); foto = null; semente = 1 + rnd(1e6); abre(s);
+};
+
+// ----- Jogo
+function abre(s) { jogo = s; ir('jogo'); troca($('log'), ...s.log.map(l => cria('p', { className: l.k, textContent: l.t }))); poe($('mini'), s.h, mundoDe(s).cores); pinta(); scrollTo(0, s.log.length < 12 ? 0 : document.body.scrollHeight); }
+function pinta() {
+  const s = jogo, h = s.h, c = s.cena, luta = c.t === 'luta';
+  $('hn').textContent = h.nome; $('pv').style.width = h.pv / h.max * 100 + '%'; $('hs').textContent = `Vida ${h.pv}/${h.max}, ${h.ouro} ${mundoDe(s).moeda}`;
+  $('bf').textContent = h.pts ? 'Ficha (+' + h.pts + ')' : 'Ficha';
+  $('ini').hidden = !luta; if (luta) { $('ini').children[0].textContent = artigo('O', c.ini); $('ini').querySelector('i').style.width = c.pv / c.max * 100 + '%'; }
+  troca($('ops'), ...opcoes(s).map(o => { const b = cria('button', { textContent: o.l, className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => age(() => jogar(s, o.id)) }); if (o.a) b.append(cria('small', { textContent: ATR[o.a] + ' +' + bonus(s, o.a) })); return b; }));
+  $('ops').scrollLeft = 0; $('txt').disabled = $('env').disabled = pensando; $('env').textContent = pensando ? 'Narrando' : 'Agir';
+}
+function age(f) {
+  const s = jogo, ult = s.log[s.log.length - 1]; f(); s.em = Date.now(); grava(s);
+  const novos = s.log.slice(s.log.lastIndexOf(ult) + 1).map(l => cria('p', { className: l.k, textContent: l.t }));
+  $('log').append(...novos); pinta(); const y = novos[0].getBoundingClientRect().top + scrollY - 84; scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+// Texto digitado vai ao servidor (Gemini). Sem servidor, sem cota ou com erro, o motor próprio responde.
+let semServidor = !!window.claude;
+async function narraIA(ped) {
+  if (semServidor) return null;
+  const c = new AbortController(), prazo = setTimeout(() => c.abort(), 25000);
+  try {
+    const r = await fetch('api/narrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ped), signal: c.signal });
+    if (r.status === 404 || r.status === 501) semServidor = true;
+    return r.ok ? await r.json() : null;
+  } catch { return null; } finally { clearTimeout(prazo); }
+}
+$('ac').onsubmit = async e => {
+  e.preventDefault(); const t = $('txt').value.trim(), s = jogo; if (!t || pensando) return;
+  const p = preparaIA(s, t); pensando = true; pinta();
+  const r = p && await narraIA(p.pedido); pensando = false;
+  if (jogo !== s) return;
+  $('txt').value = ''; age(() => { if (!r || !aplicaIA(s, t, p, r)) livre(s, t); }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
+};
+const mostra = d => d.showModal ? d.showModal() : d.setAttribute('open', ''), fecha = d => d.close ? d.close() : d.removeAttribute('open');
+$('bf').onclick = () => { pintaFicha(); mostra($('ficha')); }; $('ff').onclick = () => fecha($('ficha'));
+// ----- Mesa de dados: rolagem livre, não muda o resultado das ações da aventura.
+const FORMA = { 4: ['M50 8L94 86H6Z', '', 70], 6: ['M14 14H86V86H14Z', '', 62], 8: ['M50 4L92 50L50 96L8 50Z', 'M8 50L50 66L92 50', 54], 10: ['M50 4L94 42L82 66L50 96L18 66L6 42Z', 'M6 42L26 62L50 70L74 62L94 42', 52], 12: ['M50 4L80 14L97 40V62L80 87L50 96L20 87L3 62V40L20 14Z', 'M50 24L75 42L66 71H34L25 42Z', 60], 20: ['M50 3L92 26V74L50 97L8 74V26Z', 'M50 22L76 66H24ZM50 3V22M8 26L50 22L92 26L76 66L92 74M76 66L50 97L24 66L8 74M8 26L24 66', 59] };
+const desenhaDado = (l, v) => { const f = FORMA[l] || FORMA[10]; $('mf').setAttribute('d', f[0]); $('ml2').setAttribute('d', f[1]); $('mn2').textContent = v; $('mn2').setAttribute('y', f[2]); $('mn2').setAttribute('font-size', String(v).length > 2 ? 18 : 25); };
+desenhaDado(20, 20);
+for (const l of [4, 6, 8, 10, 12, 20, 100]) $('md').append(cria('button', { textContent: 'd' + l, className: l === 20 ? 'forte' : '', onclick: () => {
+  const r = rolar(l, $('mq').value, $('mb2').value), so = r.dados.length === 1;
+  desenhaDado(l, so ? r.dados[0] : r.total);
+  $('mesa').className = ''; void $('mesa').offsetWidth; $('mesa').className = 'rola';
+  $('mt').textContent = `${r.nome} = ${r.total}` + (so ? l === 20 && r.dados[0] === 20 ? '. Acerto crítico!' : l === 20 && r.dados[0] === 1 ? '. Falha crítica!' : '' : ` (${r.dados.join(', ')})`);
+  $('mh').prepend(cria('li', {}, r.nome, cria('b', { textContent: r.total }))); if ($('mh').children.length > 20) $('mh').lastChild.remove();
+} }));
+$('bd').onclick = $('bdi').onclick = () => mostra($('mesa')); $('mx').onclick = () => fecha($('mesa'));
+function pintaFicha() {
+  const s = jogo, h = s.h; poe($('fr'), h, mundoDe(s).cores); $('fn').textContent = h.nome;
+  $('fi').textContent = `${CLASSES[h.classe].n}, ${ORIGENS[h.origem].n.toLowerCase()}. Nível ${h.niv}, ${h.xp} de ${h.niv * 60} de experiência. Reputação ${reputacao(s)}.`;
+  $('fo').textContent = `Objetivo: ${s.miss.obj}. Pistas: ${s.pist} de 3.` + (h.pts ? ` Você tem ${h.pts} ponto(s) para gastar.` : '');
+  troca($('fa'), ...Object.keys(ATR).map(a => cria('div', { className: 'at' }, ATR[a], cria('b', { textContent: '+' + bonus(s, a) }), h.pts ? cria('button', { textContent: 'Aumentar', ariaLabel: 'Aumentar ' + ATR[a], onclick: () => { h.at[a]++; h.pts--; grava(s); pintaFicha(); pinta(); } }) : '')));
+  troca($('ft'), ...[`${mundoDe(s).cura}: ${h.cura}`, ...h.itens.map(i => `${i.n} (+1 em ${ATR[i.a]})`)].map(t => cria('li', { textContent: t })));
+}
+
+// ----- Início, e volta ao mesmo ponto quando a página é atualizada
+const campos = ['nome', 'desc', 'mn', 'mb', 'ml', 'mi', 'mv', 'txt'];
+if (hot && hot.snapshot) hot.snapshot(() => ({ id: jogo && jogo.id, criando: !$('criar').hidden, mundoSel, semente, foto, c: campos.map(i => $(i).value), r: [...document.querySelectorAll('#f :checked[type=radio]')].map(x => x.id) }));
+const comeca = async d => {
+  guardaLocal(); pintaInicio(); if (d && d.c) { campos.forEach((i, k) => { $(i).value = d.c[k]; }); d.r.forEach(i => { $(i).checked = true; }); semente = d.semente; foto = d.foto; }
+  if (d && d.criando) [...$('mundos').children][[...Object.keys(MUNDOS), 'meu'].indexOf(d.mundoSel)].click();
+  if (d && d.id && campanhas[d.id]) abre(campanhas[d.id]);
+};
+hot && hot.ready ? hot.ready(comeca) : comeca(hot && hot.data);
+}</script></body></html>

@@ -1,0 +1,655 @@
+// Motor de narração da Taverna Sem Fim: textos próprios + regras. Nenhuma IA é chamada.
+// Marcadores nos textos: {o:x} {O:x} {de:x} {em:x} {a:x} {por:x}, com x = ini, npc, lug, vil, tes.
+
+const ATR = { For: 'Força', Agi: 'Agilidade', Men: 'Mente', Pre: 'Presença' };
+const CLASSES = {
+  combatente: { n: 'Combatente', d: 'Resolve de frente', at: { For: 3, Agi: 1, Men: 0, Pre: 1 } },
+  sombra: { n: 'Sombra', d: 'Rápido e silencioso', at: { For: 0, Agi: 3, Men: 1, Pre: 1 } },
+  erudito: { n: 'Erudito', d: 'Vê o que ninguém vê', at: { For: 0, Agi: 1, Men: 3, Pre: 1 } },
+  lider: { n: 'Líder', d: 'Convence e inspira', at: { For: 1, Agi: 0, Men: 1, Pre: 3 } },
+};
+const ORIGENS = {
+  rua: { n: 'Cria da rua', a: 'Agi', t: 'Você cresceu sem teto certo e aprendeu cedo a ler saídas antes de ler rostos.' },
+  soldo: { n: 'Veterania de guerra', a: 'For', t: 'Você serviu numa guerra que ninguém comemora, e o corpo ainda acorda antes do perigo.' },
+  livros: { n: 'Aprendiz de arquivo', a: 'Men', t: 'Você passou anos copiando documentos dos outros, até um deles citar o seu nome.' },
+  palco: { n: 'Vida de estrada', a: 'Pre', t: 'Você viveu de contar histórias em troca de jantar, e sabe quando uma plateia vai virar.' },
+};
+
+const MUNDOS = {
+  valdoria: {
+    nome: 'Coroa Partida', desc: 'Fantasia sombria. Um reino sem rei, onde três sinos tocam sozinhos.', cores: ['#0f5257', '#e8956f'], moeda: 'moedas', cura: 'frasco de erva-de-prata',
+    clima: ['Chove fino, do tipo que não molha mas pesa.', 'A lua está baixa e cor de osso.', 'Um vento frio traz cheiro de fogueira apagada.', 'Os corvos calaram faz pouco tempo.'],
+    lugares: [
+      ['a Ponte dos Enforcados', 'Cordas velhas pendem das vigas, e alguém amarrou fitas novas em cada uma.'],
+      ['o Bosque de Vidro', 'As folhas congelaram há sete invernos e tilintam quando você respira perto delas.'],
+      ['a vila de Trespoços', 'Dois poços têm água. O terceiro foi coberto com uma porta de igreja.'],
+      ['o Mosteiro Afundado', 'Só a torre aparece acima do lago, com uma vela acesa na janela mais alta.'],
+      ['a Estrada do Sal', 'Carroças abandonadas formam fila, todas apontadas para o lado de onde você veio.'],
+      ['o Salão sem Trono', 'Há um retângulo claro no chão, onde o trono ficou por trezentos anos.']],
+    inimigos: [
+      ['o cavaleiro oco', 'A armadura anda, e pela viseira aberta não se vê ninguém.'],
+      ['a loba de cinza', 'Cada passo dela deixa no chão uma pegada que ainda fumega.'],
+      ['o cobrador de ossos', 'Ele carrega uma balança e já separou um prato para você.'],
+      ['a bruxa do junco', 'Ela sai da água sem fazer onda, costurando algo com cabelo.'],
+      ['o bandido da fita vermelha', 'Ele sorri como quem já contou quantos amigos tem atrás das árvores.']],
+    npcs: [
+      ['a ferreira Dalva', 'Dalva martela uma espada que nunca fica pronta.', ['"Fiz a última coroa deste reino. Tinha uma rachadura. Avisei, e me pagaram para calar."', '"Meu martelo só esquenta quando alguém mente perto dele. Hoje está morno."']],
+      ['o sineiro Anselmo', 'Anselmo usa cera nos ouvidos e responde lendo lábios.', ['"Os sinos tocam por quem ainda vai morrer. Ontem foram doze. Hoje, treze."', '"Eu cortei as cordas. Continuaram tocando. Aí entendi que nunca fui eu."']],
+      ['a menina Iara do Poço', 'Iara joga pedras no terceiro poço e conta até ouvir a resposta.', ['"Lá embaixo tem outra vila. Eles também têm uma menina que joga pedras para cima."', '"O rei passou por aqui. Estava sem sombra e pediu a minha emprestada."']],
+      ['o velho soldado Bento', 'Bento guarda um portão que já não tem muro.', ['"Minha ordem era ficar até trocarem a guarda. Faz trinta e um anos."', '"Eu vi quem levou o trono. Eram quatro, e nenhum deles fazia força."']]],
+    tesouros: [['a adaga de lua', 'Agi'], ['o anel do último juiz', 'Pre'], ['a manopla de ferro frio', 'For'], ['o livro sem capa', 'Men'], ['a capa de corvo', 'Agi'], ['o selo real partido', 'Pre']],
+    vil: ['a Regente de Cera', 'O rosto dela derrete devagar, e por baixo há outro rosto esperando a vez.'],
+    perigos: [
+      ['O chão cede e revela um poço cheio de sinos quebrados. Você fica pendendo da beira.', ['Subir no braço', 'For', 'Seus dedos encontram uma raiz, e você sai do buraco com terra até nos dentes.', 'A raiz arrebenta. Os sinos amortecem a queda, mas cobram em cortes.'], ['Balançar até a escada', 'Agi', 'Você pega impulso e alcança os degraus antes de a beira desabar.', 'O degrau era podre. Você desce mais rápido do que queria.']],
+      ['Uma névoa prateada cobre o caminho, e dela saem vozes com o seu nome.', ['Descobrir a voz falsa', 'Men', 'Uma delas erra um detalhe da sua infância. Você segue na direção contrária e sai.', 'Todas acertam tudo. Você anda em círculos até o frio entrar nos ossos.'], ['Ordenar silêncio', 'Pre', 'Sua voz racha a névoa ao meio, e as outras se calam, ofendidas.', 'Elas riem. A névoa entra pela sua boca aberta e queima.']]],
+    dilema: ['Um desertor ferido pede abrigo. Atrás dele, três soldados perguntam se você viu alguém.', ['Esconder o desertor', 2, 'Você aponta para o lado errado sem piscar. Quando os soldados somem, o homem chora em silêncio e beija suas mãos.'], ['Entregar o desertor', -2, 'Você indica o arbusto. Os soldados pagam o combinado e não agradecem. O homem olha para você até sumir na curva.', 15]],
+  },
+  nevoa: {
+    nome: 'Hotel Santa Úrsula', desc: 'Terror. Um hotel na serra que tem um andar a mais toda noite.', cores: ['#3a2338', '#c96a75'], moeda: 'fichas', cura: 'ampola de cânfora',
+    clima: ['A luz do corredor pisca em um ritmo que parece código.', 'Alguém arrasta um móvel no andar de cima, que não existe.', 'A neblina encosta nas janelas como quem quer entrar.', 'O rádio toca baixinho uma valsa que falha sempre no mesmo compasso.'],
+    lugares: [
+      ['o saguão', 'As chaves de todos os quartos estão no quadro, exceto a do seu.'],
+      ['o corredor do 7º andar', 'O carpete está úmido e morno, como se respirasse.'],
+      ['a cozinha industrial', 'Quarenta pratos servidos, nenhum tocado, todos ainda quentes.'],
+      ['a piscina coberta', 'A água está perfeitamente parada, mesmo quando você joga uma moeda.'],
+      ['a lavanderia', 'As máquinas giram sem roupa, e do lado de dentro alguém escreveu no vidro.'],
+      ['o elevador de serviço', 'O painel tem um botão a mais, sem número e gasto de tanto uso.']],
+    inimigos: [
+      ['a hóspede sem rosto', 'Ela inclina a cabeça lisa para você, como quem tenta lembrar.'],
+      ['o camareiro torcido', 'Ele vem andando de costas e, mesmo assim, olha direto para você.'],
+      ['a criança do ralo', 'Primeiro sai a mão, pequena demais. Depois sai o resto, comprido demais.'],
+      ['o homem do espelho', 'Seu reflexo sai do vidro e não repete mais os seus gestos.'],
+      ['a noiva do 7º andar', 'O véu chega antes dela, rastejando pelas paredes.']],
+    npcs: [
+      ['a recepcionista Celeste', 'Celeste carimba fichas de hóspedes sem levantar os olhos.', ['"O senhor ou a senhora já fez o check-out em 1962. Vou ter que cobrar a diferença."', '"Não suba depois das três. Não porque é perigoso. Porque eles ficam com ciúme."']],
+      ['o zelador Olavo', 'Olavo leva um molho com mais chaves do que o hotel tem portas.', ['"Eu tranco o sétimo andar toda noite. De manhã, quem está trancado sou eu."', '"Se ouvir a minha voz sem ver a minha lanterna, não sou eu."']],
+      ['a hóspede Marta', 'Marta está de malas prontas, sentada, há muito tempo.', ['"Meu marido foi buscar o carro. O hotel nem tinha garagem naquela época."', '"Conte os degraus ao descer. Se der número ímpar, suba de novo."']],
+      ['o pianista cego Teodoro', 'Teodoro toca sem som: falta cada uma das cordas.', ['"Eles dançam quando eu paro. Por isso eu não paro."', '"Você tem passos de duas pessoas. A outra veio com você?"']]],
+    tesouros: [['a chave sem número', 'Agi'], ['o terço de dentes', 'Pre'], ['o pé de cabra do zelador', 'For'], ['o livro de hóspedes', 'Men'], ['a lanterna azul', 'Men'], ['o sino da recepção', 'Pre']],
+    vil: ['o Gerente', 'Ele veste um terno impecável e tem a voz de alguém que você perdeu.'],
+    perigos: [
+      ['As portas do corredor batem uma a uma, cada vez mais perto de você.', ['Segurar a última porta', 'For', 'O impacto treme até os ombros, mas a porta para. Do outro lado, algo suspira e vai embora.', 'A porta vence. Você acorda no chão, com a maçaneta marcada na testa.'], ['Correr pelo vão', 'Agi', 'Você passa de lado no último segundo e deixa para trás só um botão da roupa.', 'A quina pega o seu ombro, e o corredor inteiro parece rir.']],
+      ['O elevador para entre dois andares. Um telefone toca dentro da parede.', ['Atender e escutar', 'Men', 'A voz recita andares. Você aperta os botões na mesma ordem, e as portas se abrem.', 'A voz descreve a sua morte com tanta calma que você sente a primeira dor.'], ['Exigir que abram', 'Pre', 'Você fala como quem é dono do prédio. O elevador obedece, envergonhado.', 'O elevador despenca meio andar, só para mostrar quem manda.']]],
+    dilema: ['Uma voz de criança pede que você abra o quarto 704. O zelador deixou um aviso na porta: "nunca".', ['Abrir a porta', 2, 'Um menino de pijama antigo sai, agradece e se desfaz em luz no meio do corredor. O aviso cai da porta em branco.'], ['Levar as fichas do capacho e ir embora', -2, 'Você enche o bolso. Os pedidos continuam atrás de você, cada vez mais educados.', 15]],
+  },
+  cinturao: {
+    nome: 'Estação Cinturão-9', desc: 'Ficção científica. Uma estação de mineração onde a noite dura um turno a mais.', cores: ['#17324d', '#5fb8a5'], moeda: 'créditos', cura: 'injetor médico',
+    clima: ['A gravidade falha por meio segundo, e tudo flutua um dedo.', 'O reciclador de ar tosse e volta a trabalhar.', 'Lá fora, o sol é só mais uma estrela.', 'Um alarme distante toca, e ninguém parece ligar.'],
+    lugares: [
+      ['a doca 14', 'Uma nave sem registro está atracada, com o motor ainda morno.'],
+      ['o jardim hidropônico', 'Os tomates cresceram virados para uma parede sem janela.'],
+      ['o poço de mineração', 'O elevador desce quatro quilômetros, e o cabo mostra marcas de unha.'],
+      ['o mercado baixo', 'Vende-se de tudo aqui, até o nome de quem comprou ontem.'],
+      ['a sala dos servidores', 'Mil luzes piscam juntas quando você entra, e depois fingem que não.'],
+      ['o observatório', 'O telescópio está travado em um ponto vazio do céu. Alguém soldou o eixo.']],
+    inimigos: [
+      ['o drone de despejo', 'Ele lê em voz alta uma ordem judicial enquanto aquece a serra.'],
+      ['a mercenária de cromo', 'Metade do rosto dela é espelho, e você se vê com medo ali.'],
+      ['o minerador vazio', 'O capacete está cheio de poeira brilhante que se mexe por conta própria.'],
+      ['a coisa do duto', 'Ela dobra o metal como papel e imita o som do seu comunicador.'],
+      ['o agente da Companhia', 'Ele oferece um contrato com uma das mãos e esconde a outra.']],
+    npcs: [
+      ['a mecânica Juno', 'Juno conserta um braço mecânico que ainda tenta apertar mãos.', ['"A Companhia diz que somos trezentos aqui. Eu conto trezentos e um pratos todo dia."', '"Já desmontei esta estação inteira no papel. Sobra uma sala. Sempre sobra."']],
+      ['o médico Ravi', 'Ravi atende em um contêiner e nunca anota nomes.', ['"Os mineradores do poço voltam sem sonhar. Clinicamente, isso é impossível."', '"Operei alguém com o seu rosto na semana passada. Não era você, era?"']],
+      ['a inteligência VESTA', 'VESTA fala por um alto-falante de elevador e escolhe as pausas com cuidado.', ['"Fui proibida de mentir. Ninguém me proibiu de esperar a pergunta certa."', '"Há onze segundos apagados da minha memória. Eu mesma os apaguei."']],
+      ['o contrabandista Tico', 'Tico ri de tudo, menos da porta atrás dele.', ['"Trouxe uma caixa pesada de fora do sistema. Na chegada, ela pesava menos."', '"Vendo rotas de fuga. A última cliente devolveu a dela, por dentro da parede."']]],
+    tesouros: [['a luva magnética', 'For'], ['o crachá do diretor', 'Pre'], ['o núcleo de memória', 'Men'], ['as botas de impulso', 'Agi'], ['o decodificador preto', 'Men'], ['a lâmina de plasma', 'For']],
+    vil: ['o Diretor Nulo', 'O corpo dele é um traje bem passado. A voz vem de todos os alto-falantes.'],
+    perigos: [
+      ['O casco rasga, e o ar começa a fugir com um assobio agudo.', ['Fechar a comporta na mão', 'For', 'A manivela range, cede e fecha. O assobio morre junto com o seu fôlego.', 'A comporta fecha tarde. Você cai de joelhos com gosto de metal na boca.'], ['Refazer o circuito', 'Men', 'Dois fios, uma faísca e a comporta desce sozinha. Elegante.', 'A faísca estava do lado errado, bem na sua mão.']],
+      ['Uma carga solta gira pelo corredor sem gravidade, vindo na sua direção.', ['Passar entre as caixas', 'Agi', 'Você se encolhe, gira junto e sai do outro lado quase com graça.', 'Uma quina encontra as suas costelas, no silêncio.'], ['Pedir ajuda no rádio', 'Pre', 'Um operador que nem conhece você liga a gravidade na hora exata.', 'O operador pede o seu número de funcionário. A caixa não espera.']]],
+    dilema: ['Uma cápsula de fuga tem uma vaga. Uma família de mineradores e um executivo disputam o lugar com você olhando.', ['Dar a vaga à família', 2, 'Eles se espremem três onde cabia um. A menina gruda a mão no vidro até a cápsula virar um ponto.'], ['Vender a vaga ao executivo', -2, 'A transferência cai antes de a porta fechar. O corredor inteiro viu, e ninguém diz nada.', 20]],
+  },
+  sertao: {
+    nome: 'Sertão de Ferro', desc: 'Fantasia brasileira. Uma seca de cem anos, um trem sem trilho e um trato mal feito.', cores: ['#8c3b2a', '#f0b27a'], moeda: 'mil-réis', cura: 'garrafada de umburana',
+    clima: ['O sol está parado no mesmo lugar desde ontem.', 'Um redemoinho cruza a estrada com pressa de gente.', 'O chão estala de seco, e às vezes responde.', 'Vem do longe um apito de trem, e não há trilho por aqui.'],
+    lugares: [
+      ['a estação de Boa Morte', 'O relógio anda para trás, e os bilhetes são todos de ida.'],
+      ['o açude seco', 'No fundo rachado aparece uma igreja, de portas abertas.'],
+      ['a feira de Pedra Rasa', 'Vende-se água em gotas, e há fila para olhar.'],
+      ['a casa-grande vazia', 'As redes balançam no alpendre, todas no mesmo compasso.'],
+      ['o lajedo das pinturas', 'As figuras na pedra mudaram de lugar desde a última vez.'],
+      ['a mata branca', 'Os galhos secos formam letras para quem olha de longe.']],
+    inimigos: [
+      ['o vaqueiro de ferro', 'Homem e cavalo foram fundidos em uma peça só, e os dois bufam.'],
+      ['a onça de barro', 'Ela racha ao se mexer, e por dentro tem brasa.'],
+      ['o jagunço sem sombra', 'Ele vendeu a sombra e quer a sua para repor.'],
+      ['a mulher do redemoinho', 'Ela dança no meio da poeira e chama você pelo apelido de infância.'],
+      ['o coronel empalhado', 'A palha sai pelos punhos, mas o chicote é novo.']],
+    npcs: [
+      ['a rezadeira Quitéria', 'Quitéria benze com um galho que ainda dá flor.', ['"Essa seca não é castigo, é cobrança. Alguém assinou por nós."', '"Já rezei contra o trem. Ele parou, desceu um passageiro e pediu licença."']],
+      ['o cordelista Zé Fagulha', 'Zé Fagulha pendura folhetos em um barbante, e todos estão em branco.', ['"Escrevo o que ainda não aconteceu. O seu eu vendi ontem."', '"Final feliz é mais caro. É a rima que encarece."']],
+      ['a maquinista Severina', 'Severina tem carvão nas mãos e um relógio parado no pescoço.', ['"O trem corre onde houve rio. Por isso ele chora no apito."', '"Eu largo a máquina no dia em que chover. Meu contrato foi esperto."']],
+      ['o menino Damião', 'Damião puxa um bode que ele chama de doutor.', ['"O doutor só anda para onde tem água. Faz um ano que está sentado."', '"Vi o homem do trato. Tinha pé de gente, mas os dois do mesmo lado."']]],
+    tesouros: [['a peixeira de meteoro', 'For'], ['o gibão de couro encantado', 'For'], ['a viola de sete cordas', 'Pre'], ['o folheto que muda', 'Men'], ['a alpercata do vento', 'Agi'], ['o patuá de prata', 'Pre']],
+    vil: ['o Homem do Trato', 'Chapéu branco, dente de ouro e um papel com a letra de cada pessoa daqui.'],
+    perigos: [
+      ['O trem sem trilho surge da poeira, bem em cima de você.', ['Saltar para o estribo', 'Agi', 'Você agarra a barra, sobe e desce na curva seguinte, com as pernas bambas.', 'A barra queima de tão quente. Você solta e rola pelo cascalho.'], ['Mandar parar', 'Pre', 'Você ergue a mão. O trem freia a um palmo do seu nariz e apita baixinho.', 'O trem hesita, mas não para. O vento dele joga você longe.']],
+      ['O chão rachado se abre, e uma água negra sobe pela fenda.', ['Entender o desenho das rachaduras', 'Men', 'É um mapa. Você pisa só nos rios antigos e chega ao outro lado sem se molhar.', 'Era um mapa, mas de cabeça para baixo. A água morde o seu tornozelo.'], ['Arrancar uma laje e tapar', 'For', 'A pedra pesa como um boi, e fecha a fenda com um baque.', 'A laje escapa e leva junto a pele dos seus dedos.']]],
+    dilema: ['Você encontra um pote de água fresca, com um bilhete: "para os meninos da estação".', ['Levar o pote até lá', 2, 'Você caminha uma légua sem derramar. Os meninos bebem em ordem de tamanho, e o menor guarda um gole para você.'], ['Vender a água na feira', -2, 'O pote rende um bom dinheiro. O bilhete, você dobra e não consegue jogar fora.', 20]],
+  },
+};
+
+const T = {
+  missoes: [
+    ['{O:npc} segura seu braço: alguém roubou {o:tes}, e as pegadas levam {a:lug}. O nome que todos evitam é o {de:alvo}.', 'Recuperar {o:tes}'],
+    ['Três pessoas sumiram perto {de:lug} em três noites. {O:npc} viu a última delas acompanhada {por:alvo}.', 'Descobrir o que houve com os desaparecidos'],
+    ['Um bilhete sem assinatura chega até você: "{O:alvo} vai agir {em:lug}. Ninguém mais vai acreditar em mim."', 'Impedir {o:alvo}'],
+    ['{O:npc} confessa uma dívida antiga. A cobrança chegou, e quem veio cobrar foi {o:alvo}.', 'Quitar a dívida {de:npc}'],
+    ['Um mapa rasgado marca {o:lug} com um círculo. No verso, escrito às pressas: "não deixe {o:alvo} chegar primeiro".', 'Chegar antes {de:alvo}'],
+    ['Todos acordaram com o mesmo sonho: {o:lug} em chamas, e {o:alvo} no meio de tudo. Só você acordou com cinza nas mãos.', 'Evitar que o sonho aconteça'],
+  ],
+  vilao: ['Os rastros dos últimos capítulos apontam para o mesmo nome. {O:vil}. {vild} Desta vez não há intermediário entre vocês.', 'Enfrentar {o:vil}'],
+  pistas: [
+    'Entre os restos, você acha uma anotação com a letra trêmula de alguém que conhecia {o:alvo}.',
+    'Uma marca na parede se repete aqui. Você já viu esse sinal, e agora sabe quem o deixa: {o:alvo}.',
+    'Um detalhe não encaixa, e é justamente ele que explica o resto. {O:alvo} passou por este lugar.',
+    'Você encontra um objeto quebrado ao meio. A outra metade deve estar com {o:alvo}.',
+    'Alguém tentou apagar um nome. Apagou mal. Você lê, contra a luz, o rastro {de:alvo}.',
+    'O silêncio daqui tem um motivo: todo mundo foi avisado sobre {o:alvo}. Todo mundo, menos você.',
+  ],
+  pronto: 'As peças se juntam. Você já sabe onde encontrar {o:alvo}: {em:lug}. Pode ir quando quiser.',
+  entrada: ['Você não veio só até aqui.', 'O ar muda antes de você entender o motivo.', 'Algo se mexe no canto do seu olho.', 'Um estalo, e depois outro, mais perto.'],
+  ok: {
+    For: ['Você entra com o peso do corpo inteiro, e {o:ini} recua um passo que não queria dar.', 'O golpe acerta em cheio. O som é mais feio que o ferimento.', 'Você apara, trava e devolve com o dobro da força {a:ini}.'],
+    Agi: ['Quando {o:ini} ataca, você já está do outro lado, e o seu corte chegou antes.', 'Um passo curto, um giro, um acerto limpo.', 'Você finge cansaço. {O:ini} acredita, e paga por isso.'],
+    Men: ['Você percebe o padrão: sempre a mesma pausa antes do ataque. É nela que você acerta.', 'O ambiente vira sua arma. Algo pesado cai exatamente onde você queria.', 'Você toca no ponto fraco {de:ini}, e até você se surpreende com o efeito.'],
+    Pre: ['Você diz uma única frase, baixinho. {O:ini} vacila, e a dúvida machuca mais que lâmina.', 'Você avança sem piscar. {O:ini} tropeça na própria pressa de recuar.', 'Sua voz enche o lugar. Por um instante, quem está em perigo é {o:ini}.'],
+  },
+  ruim: {
+    For: ['Você põe força demais, e {o:ini} usa isso contra você.', 'O golpe morre no ar. A resposta, não.', '{O:ini} aguenta o impacto e devolve sem pressa.'],
+    Agi: ['O chão trai o seu pé. {O:ini} não perde a chance.', 'Você desvia do primeiro ataque, e direto para o segundo.', 'Rápido, mas previsível. {O:ini} estava esperando.'],
+    Men: ['Você enxerga o padrão um segundo tarde demais.', 'O plano era bom. {O:ini} não leu o plano.', 'Enquanto você calcula, {o:ini} age.'],
+    Pre: ['Sua ameaça fica sem resposta. O ataque é a resposta.', 'A voz falha na palavra mais importante, e {o:ini} percebe.', '{O:ini} escuta até o fim, e ataca mesmo assim.'],
+  },
+  critico: 'Acerto perfeito. Alguém vai contar isso numa mesa de bar, e ninguém vai acreditar.',
+  desastre: 'Desastre completo. Por um instante, até o seu inimigo sente pena.',
+  caiu: ['{O:ini} cai de joelhos, sem defesa. A decisão agora é sua.', 'Acabou. {O:ini} respira com dificuldade e espera o que você vai fazer.'],
+  fim: ['Você termina o que começou. Depois, o silêncio parece alto demais.', 'Um último movimento, e está feito. Você não olha para trás tão cedo.'],
+  poupa: ['Você baixa a guarda. {O:ini} demora a entender, e some sem dar as costas.', '"Vá." É só isso que você diz. {O:ini} vai, e leva essa palavra junto.'],
+  volta: ['Uma sombra conhecida bloqueia o seu caminho: {o:ini}, que você poupou. Em vez de atacar, deixa algo no chão e some. "Agora estamos quites."'],
+  foge: ['Você corre sem elegância nenhuma, e funciona.', 'Você derruba o que encontra pela frente e ganha os segundos de que precisava.'],
+  preso: ['Você tenta sair, mas {o:ini} fecha a passagem e cobra a tentativa.', 'Três passos. É tudo o que {o:ini} deixa você correr.'],
+  achado: ['Atrás de uma tábua solta, alguém escondeu o que não conseguiu carregar.', 'Você quase passa direto. Quase. Um brilho pequeno denuncia o esconderijo.', 'Há uma bolsa aqui, dobrada com cuidado por alguém que pretendia voltar.'],
+  descanso: ['Você dorme com um olho aberto, e mesmo assim sonha.', 'Você se encosta, fecha os olhos e, por algumas horas, ninguém precisa de você.', 'O descanso é curto, mas honesto. As feridas param de reclamar.'],
+  chega: ['Você chega {a:lug}.', 'O caminho termina {em:lug}.', 'Depois de um bom trecho, surge {o:lug}.'],
+  nada: ['Você procura com cuidado e só encontra o próprio rastro.', 'Nada. Mas você tem a impressão de que o lugar também estava procurando você.'],
+  morte: 'Tudo escurece. Você acorda {em:lug}, com curativos que não fez e os bolsos mais leves. Alguém decidiu que a sua história não acaba hoje.',
+  venceu: ['Capítulo encerrado. A notícia corre mais rápido que você, e já chega aumentada no próximo lugar.', 'Está feito. {O:npc} não diz obrigado: apenas guarda o seu lugar à mesa.', 'O perigo passou, e o mundo finge que nunca teve medo. Você sabe a verdade.'],
+  oi: {
+    '-1': ['{O:npc} vê você e recolhe o que tem de valor. "Você. De novo."', '"Tem coragem de voltar", diz {o:npc}, sem oferecer cadeira.'],
+    0: ['{O:npc} mede você de cima a baixo. "Pois não?"', '"Rosto novo", comenta {o:npc}. "Isso costuma ser mau sinal."'],
+    1: ['{O:npc} reconhece você e abre espaço. "Achei que não voltaria mais."', '"Lembro de você", diz {o:npc}. "Senta. Conta."'],
+    3: ['{O:npc} sorri antes mesmo de você chegar. "Guardei uma coisa para você."', '"Se perguntarem, eu nunca vi você", diz {o:npc}, com uma piscada. "Do que precisa?"'],
+  },
+  generico: {
+    atacar: ['Você ataca o ar, e o ar não revida. Não há inimigo aqui agora.'],
+    conversar: ['Você fala em voz alta. Ninguém responde, o que já é uma resposta.'],
+    fugir: ['Você confere as saídas. Por enquanto, nada está atrás de você.'],
+    investigar: ['Você observa com calma, mas a situação pede uma decisão, e não um estudo.'],
+    esconder: ['Você se funde às sombras por um momento. Ninguém nota, e nada muda.'],
+    descansar: ['Não dá para descansar no meio disto.'],
+    curar: ['Você não tem com o que se tratar agora, ou não precisa.'],
+    viajar: ['Primeiro é preciso resolver o que está na sua frente.'],
+    comprar: ['Não há ninguém vendendo nada aqui.'],
+    ajudar: ['A intenção é boa. Falta alguém para receber.'],
+    '?': ['A ideia passa pela sua cabeça, mas o momento pede outra coisa.', 'Você tenta, e o mundo não sabe bem como reagir. Talvez de um jeito mais direto.'],
+  },
+  enigmas: [
+    ['Uma inscrição pergunta: "Quanto mais você tira de mim, maior eu fico."', 'Um buraco', ['Uma dívida', 'Uma sombra']],
+    ['Uma voz sussurra: "Tenho cidades sem gente e rios sem água."', 'Um mapa', ['Um sonho', 'Um espelho']],
+    ['Está riscado na porta: "Ando sem pernas e nunca volto atrás."', 'O tempo', ['O vento', 'O rio']],
+    ['Um mecanismo mostra a frase: "Quem me tem não me mostra. Quem me mostra já não me tem."', 'Um segredo', ['Um tesouro', 'O medo']],
+    ['Uma placa antiga diz: "Sou leve como pluma, e nem o mais forte me segura por muito tempo."', 'O fôlego', ['A fumaça', 'O sono']],
+    ['Letras surgem na poeira: "Sigo você o dia inteiro e fujo quando a luz se apaga."', 'A sombra', ['A culpa', 'O eco']],
+    ['Um cofre pergunta: "Falo sem boca e só respondo a quem fala primeiro."', 'O eco', ['O livro', 'O sino']],
+    ['Um bilhete propõe: "Quanto mais seco eu deixo os outros, mais eu me molho."', 'A toalha', ['A chuva', 'O sal']],
+  ],
+  dilemas: [
+    ['Alguém deixou cair uma bolsa cheia e segue andando, sem perceber.', ['Correr e devolver', 2, 'A pessoa conta o dinheiro na sua frente, chora e promete lembrar do seu nome.'], ['Guardar a bolsa', -1, 'Pesada. Mais do que devia. Você fecha o bolso e muda de caminho.', 18]],
+    ['Dois irmãos brigam por uma herança e pedem que você decida, na hora.', ['Dividir ao meio', 1, 'Ninguém fica feliz, e os dois voltam para casa juntos. Deve ser isso a justiça.'], ['Cobrar pela decisão', -1, 'Eles pagam, e a briga agora é contra você. Pelo menos concordam em algo.', 12]],
+    ['Um animal ferido prende a pata em uma armadilha. O dono da armadilha pode voltar a qualquer momento.', ['Soltar o animal', 1, 'Ele manca até a beira do mato, para, olha para você e só então vai.'], ['Esperar o dono e negociar', -1, 'O dono divide o lucro. Você evita olhar para a armadilha.', 10]],
+  ],
+};
+
+const rnd = n => Math.floor(Math.random() * n);
+// Rola qtd dados de n lados e soma o bônus. Limites valem para qualquer valor vindo da tela.
+function rolar(lados, qtd = 1, mais = 0) {
+  const lim = (v, a, b) => Math.max(a, Math.min(b, Math.trunc(Number(v)) || 0));
+  const q = lim(qtd, 1, 20), m = lim(mais, -99, 99), dados = Array.from({ length: q }, () => 1 + rnd(lados));
+  return { nome: `${q}d${lados}${m ? (m > 0 ? ' + ' : ' − ') + Math.abs(m) : ''}`, dados, total: dados.reduce((a, b) => a + b, m) };
+}
+const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const mundoDe = s => s.mundo.base ? { ...MUNDOS[s.mundo.base], ...s.mundo } : MUNDOS[s.mundo.id];
+
+// "o lobo" -> "do lobo", "no lobo", "ao lobo", "pelo lobo"
+function artigo(k, nome) {
+  const m = /^(os|as|o|a) (.+)$/i.exec(nome), a = m ? m[1].toLowerCase() : '', n = m ? m[2] : nome;
+  if (k === 'o') return nome;
+  if (k === 'O') return nome[0].toUpperCase() + nome.slice(1);
+  if (!a) return { de: 'de ', em: 'em ', a: 'a ', por: 'por ' }[k] + n;
+  if (k === 'a') return { o: 'ao', a: 'à', os: 'aos', as: 'às' }[a] + ' ' + n;
+  return { de: 'd', em: 'n', por: 'pel' }[k] + a + ' ' + n;
+}
+function encher(s, txt) {
+  const w = mundoDe(s), m = s.miss || {}, c = s.cena || {};
+  const v = { ini: c.ini, npc: w.npcs[c.npc != null ? c.npc : m.npc || 0][0], lug: w.lugares[c.t === 'local' && !txt.includes('alvo') || m.lug == null ? s.lug : m.lug][0], vil: w.vil[0], tes: m.tes, alvo: m.alvo };
+  return txt.replace('{vild}', w.vil[1]).replace(/\{(\w+):(\w+)\}/g, (_, k, x) => artigo(k, v[x] || 'alguém'));
+}
+// Sorteia sem repetir as falas mais recentes da mesma lista.
+function sorteia(s, chave, lista) {
+  const rec = s.rec[chave] = s.rec[chave] || [];
+  const livres = lista.map((_, i) => i).filter(i => !rec.includes(i));
+  const i = livres[rnd(livres.length)];
+  rec.push(i);
+  while (rec.length > Math.min(lista.length - 1, Math.ceil(lista.length / 2))) rec.shift();
+  return i;
+}
+const diz = (s, t, k = 'n') => { s.log.push({ k, t: k === 'n' ? encher(s, t) : t }); };
+const fala = (s, chave, lista) => diz(s, lista[sorteia(s, chave, lista)]);
+const bonus = (s, a) => s.h.at[a] + Math.min(3, s.h.itens.filter(i => i.a === a).length);
+const cdDe = s => Math.min(16, 10 + Math.floor(s.cap / 2));
+
+function teste(s, a, cd = cdDe(s)) {
+  const d = 1 + rnd(20), b = bonus(s, a), ok = d === 20 || (d > 1 && d + b >= cd);
+  diz(s, `${ATR[a]}: dado ${d} + ${b} = ${d + b}, precisava de ${cd}. ${ok ? 'Sucesso' : 'Falha'}.`, ok ? 'ok' : 'ruim');
+  return { ok, crit: d === 20, desastre: d === 1 };
+}
+function xp(s, n) {
+  s.h.xp += n;
+  while (s.h.xp >= s.h.niv * 60) {
+    s.h.xp -= s.h.niv * 60; s.h.niv++; s.h.pts++; s.h.max += 4; s.h.pv = s.h.max;
+    diz(s, `Nível ${s.h.niv}. Vida restaurada e 1 ponto de atributo para gastar na ficha.`, 'ganho');
+  }
+}
+const ouro = (s, n) => { s.h.ouro = Math.max(0, s.h.ouro + n); diz(s, `${n > 0 ? '+' : '−'}${Math.abs(n)} ${mundoDe(s).moeda}`, 'ganho'); };
+function dano(s, n) {
+  s.h.pv = Math.max(0, s.h.pv - n);
+  diz(s, `Você perde ${n} de vida.`, 'ruim');
+  if (s.h.pv > 0) return false;
+  s.lug = rnd(mundoDe(s).lugares.length); s.cena = { t: 'local' };
+  s.h.pv = Math.ceil(s.h.max / 2); s.h.ouro = Math.floor(s.h.ouro / 2);
+  diz(s, T.morte);
+  return true;
+}
+function pista(s) {
+  if (s.pist >= 3) return;
+  s.pist++;
+  fala(s, 'pistas', T.pistas);
+  diz(s, `Pista ${s.pist} de 3`, 'ganho');
+  if (s.pist === 3) diz(s, T.pronto);
+}
+function premio(s) {
+  const w = mundoDe(s), faltam = w.tesouros.filter(t => !s.h.itens.some(i => i.n === t[0]));
+  if (faltam.length && rnd(3) === 0) {
+    const [n, a] = faltam[rnd(faltam.length)];
+    s.h.itens.push({ n, a });
+    diz(s, `Você guarda ${n} (+1 em ${ATR[a]}).`, 'ganho');
+  } else if (rnd(3) === 0) { s.h.cura++; diz(s, `+1 ${w.cura}`, 'ganho'); } else ouro(s, 5 + rnd(8) + s.cap);
+}
+const local = s => { s.cena = { t: 'local' }; };
+
+function novaMissao(s) {
+  const w = mundoDe(s), chefao = s.cap % 3 === 0, r = rnd(w.tesouros.length);
+  const lug = (s.lug + 1 + rnd(w.lugares.length - 1)) % w.lugares.length;
+  const m = chefao ? T.vilao : T.missoes[sorteia(s, 'missoes', T.missoes)];
+  s.pist = 0;
+  s.miss = { npc: sorteia(s, 'npc', w.npcs), lug, tes: w.tesouros[r][0], alvo: chefao ? w.vil[0] : w.inimigos[sorteia(s, 'alvo', w.inimigos)][0], chefao };
+  s.cena = { t: 'local' };
+  // O lugar da missão é onde o alvo está, não onde o herói está.
+  const pos = s.lug; s.lug = lug;
+  s.miss.obj = encher(s, m[1]);
+  diz(s, `Capítulo ${s.cap}`, 'cap');
+  diz(s, m[0]);
+  s.lug = pos;
+  diz(s, `Objetivo: ${s.miss.obj}. Reúna 3 pistas.`, 'ganho');
+}
+function luta(s, nome, chefe) {
+  const w = mundoDe(s), i = w.inimigos.find(x => x[0] === nome) || w.vil;
+  const pv = Math.round(Math.min(34, 7 + s.cap * 2) * (chefe ? 1.7 : 1));
+  s.cena = { t: 'luta', ini: nome, pv, max: pv, chefe: !!chefe };
+  if (!chefe) fala(s, 'entrada', T.entrada);
+  diz(s, `{O:ini} está diante de você. ${i[1]}`);
+}
+function encontro(s) {
+  const w = mundoDe(s), r = rnd(100);
+  if (s.poup.length && r < 12) {
+    s.cena = { t: 'local', ini: s.poup.shift() };
+    fala(s, 'volta', T.volta); s.h.cura++; diz(s, `+1 ${w.cura}`, 'ganho'); pista(s); return local(s);
+  }
+  if (r < 42) return luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]);
+  if (r < 62) { const i = sorteia(s, 'perigo', w.perigos); s.cena = { t: 'perigo', i }; return diz(s, w.perigos[i][0]); }
+  if (r < 77) {
+    const i = sorteia(s, 'enigma', T.enigmas), e = T.enigmas[i], alts = [e[1], ...e[2]].sort(() => Math.random() - .5);
+    s.cena = { t: 'enigma', i, alts }; return diz(s, e[0]);
+  }
+  if (r < 88) {
+    const ds = [w.dilema, ...T.dilemas], i = sorteia(s, 'dilema', ds);
+    s.cena = { t: 'dilema', i }; return diz(s, ds[i][0]);
+  }
+  fala(s, 'achado', T.achado); premio(s); pista(s);
+}
+
+// Opções da cena atual: { id, l: rótulo, a: atributo testado, i: intenção reconhecida no texto livre }
+function opcoes(s) {
+  const w = mundoDe(s), c = s.cena;
+  const cura = s.h.cura && s.h.pv < s.h.max ? [{ id: 'cura', l: `Usar ${w.cura} (${s.h.cura})`, i: 'curar' }] : [];
+  if (c.t === 'local') return [
+    ...(s.pist >= 3 ? [{ id: 'climax', l: encher(s, 'Ir atrás {de:alvo}'), i: 'atacar', forte: 1 }] : []),
+    { id: 'explorar', l: 'Explorar o lugar', i: 'investigar' }, { id: 'falar', l: 'Procurar alguém para conversar', i: 'conversar' },
+    { id: 'viajar', l: 'Seguir viagem', i: 'viajar' }, { id: 'loja', l: 'Comprar suprimentos', i: 'comprar' }, { id: 'descansar', l: 'Descansar', i: 'descansar' }, ...cura];
+  if (c.t === 'viagem') return [...c.dest.map(d => ({ id: 'ir' + d, l: 'Ir ' + artigo('a', w.lugares[d][0]), i: 'viajar' })), { id: 'sair', l: 'Ficar por aqui', i: 'fugir' }];
+  if (c.t === 'luta') return [
+    { id: 'For', l: 'Atacar com força', a: 'For', i: 'atacar' }, { id: 'Agi', l: 'Golpe rápido', a: 'Agi', i: 'esconder' },
+    { id: 'Men', l: 'Explorar uma fraqueza', a: 'Men', i: 'investigar' }, { id: 'Pre', l: 'Intimidar', a: 'Pre', i: 'conversar' },
+    { id: 'fugir', l: 'Fugir', a: 'Agi', i: 'fugir' }, ...cura];
+  if (c.t === 'caido') return [{ id: 'poupar', l: 'Poupar', i: 'ajudar' }, { id: 'fim', l: 'Acabar com isso', i: 'atacar' }];
+  if (c.t === 'perigo') { const p = w.perigos[c.i]; return [1, 2].map(k => ({ id: 'p' + k, l: p[k][0], a: p[k][1], i: { For: 'atacar', Agi: 'fugir', Men: 'investigar', Pre: 'conversar' }[p[k][1]] })); }
+  if (c.t === 'enigma') return [...c.alts.map((l, k) => ({ id: 'e' + k, l })), { id: 'sair', l: 'Deixar para lá', i: 'fugir' }];
+  if (c.t === 'dilema') { const d = [w.dilema, ...T.dilemas][c.i]; return [{ id: 'd1', l: d[1][0], i: 'ajudar' }, { id: 'd2', l: d[2][0], i: 'comprar' }]; }
+  if (c.t === 'npc') return [
+    ...(c.perg ? [] : [{ id: 'info', l: encher(s, 'Perguntar sobre {o:alvo}'), a: 'Pre', i: 'conversar' }]),
+    ...(c.hist ? [] : [{ id: 'hist', l: 'Ouvir a sua história', i: 'investigar' }]),
+    ...(s.h.ouro >= 10 && !c.deu ? [{ id: 'dar', l: `Ajudar com 10 ${w.moeda}`, i: 'ajudar' }] : []),
+    { id: 'furtar', l: 'Tentar furtar', a: 'Agi', i: 'esconder' }, { id: 'sair', l: 'Despedir-se', i: 'fugir' }];
+  if (c.t === 'loja') return [
+    ...(s.h.ouro >= 12 ? [{ id: 'bcura', l: `Comprar ${w.cura} por 12`, i: 'comprar' }] : []),
+    ...(s.h.ouro >= 40 && c.item ? [{ id: 'bitem', l: `Comprar ${c.item[0]} por 40 (+1 ${ATR[c.item[1]]})` }] : []),
+    { id: 'sair', l: 'Sair da banca', i: 'fugir' }];
+}
+
+const INTENCOES = [
+  ['curar', /\b(cur|remedi|tratar|curativ|frasco|pocao|injet|ampola|garrafada)/], ['fugir', /\b(fug|corr|escap|recu|sair|sai|vou embora|ir embora|desist|despe)/],
+  ['descansar', /\b(descans|dorm|durm|acamp|sent|esper)/], ['comprar', /\b(compr|vend|loja|mercado|negoci|troc)/],
+  ['ajudar', /\b(ajud|poup|salv|dar|dou|doar|devolv|proteg|perdo|solt)/], ['esconder', /\b(escond|furt|roub|sorrat|silenci|esgueir|golpe rapido|esquiv|desvi)/],
+  ['conversar', /\b(convers|fal|pergunt|dig|diz|convenc|intimid|ameac|grit|persuad|cumpriment)/],
+  ['atacar', /\b(atac|bat|lut|mat|golp|soc|chut|cort|atir|acert|enfrent|empurr|quebr|avanc|derrot)/],
+  ['investigar', /\b(investig|procur|explor|olh|observ|examin|analis|estud|vasculh|busc|ler|leio|abr)/], ['viajar', /\b(viaj|vou|ir|and|caminh|segu|part|entr)/],
+];
+const intencao = t => (INTENCOES.find(([, r]) => r.test(semAcento(t))) || ['?'])[0];
+
+// Ação digitada: tenta casar com um rótulo da tela, depois com a intenção.
+function livre(s, texto) {
+  const ops = opcoes(s), t = semAcento(texto).trim();
+  const semArt = x => semAcento(x).replace(/^(ir (ao|a|aos|as)|os?|as?|uma?) /, '');
+  const i = intencao(texto);
+  const o = ops.find(o => semAcento(o.l) === t) || ops.find(o => /^(e\d|ir\d)/.test(o.id) && t.includes(semArt(o.l))) || (i !== '?' && ops.find(o => o.i === i));
+  diz(s, texto, 'eu');
+  if (o) executa(s, o.id); else fala(s, 'g' + i, T.generico[i]);
+  apara(s);
+}
+function jogar(s, id) {
+  const o = opcoes(s).find(o => o.id === id);
+  if (!o) return;
+  diz(s, o.l, 'eu'); executa(s, id); apara(s);
+}
+// shortcut: guarda só as últimas 200 falas por campanha; um diário completo exigiria um documento por capítulo
+const apara = s => { if (s.log.length > 200) s.log.splice(0, s.log.length - 200); };
+
+function executa(s, id) {
+  const w = mundoDe(s), c = s.cena;
+  if (id === 'cura') {
+    const v = Math.min(s.h.max - s.h.pv, 10 + s.h.niv * 2);
+    s.h.cura--; s.h.pv += v; diz(s, `Você recupera ${v} de vida.`, 'ok');
+    if (c.t === 'luta' && rnd(2)) { diz(s, '{O:ini} aproveita a sua distração.'); dano(s, 1 + rnd(3)); }
+    return;
+  }
+  if (id === 'sair') { diz(s, { npc: 'Vocês se despedem, e cada um volta aos próprios problemas.', loja: 'Você agradece e segue.', enigma: 'Há perguntas que podem esperar.', viagem: 'Melhor ficar mais um pouco.' }[c.t]); return local(s); }
+  if (c.t === 'local') {
+    if (id === 'explorar') return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada);
+    if (id === 'climax') { s.lug = s.miss.lug; fala(s, 'chega', T.chega); return luta(s, s.miss.alvo, true); }
+    if (id === 'viajar') {
+      const dest = w.lugares.map((_, i) => i).filter(i => i !== s.lug).sort(() => Math.random() - .5).slice(0, 3);
+      s.cena = { t: 'viagem', dest }; return diz(s, 'O caminho se divide. Para onde?');
+    }
+    if (id === 'falar') {
+      const npc = sorteia(s, 'conversa', w.npcs), r = s.rel[npc] || 0;
+      s.cena = { t: 'npc', npc };
+      diz(s, w.npcs[npc][1]);
+      const k = r < 0 ? '-1' : r >= 3 ? 3 : r > 0 ? 1 : 0;
+      return fala(s, 'oi' + k, T.oi[k]);
+    }
+    if (id === 'loja') {
+      const f = w.tesouros.filter(t => !s.h.itens.some(i => i.n === t[0]));
+      s.cena = { t: 'loja', item: f.length ? f[rnd(f.length)] : null };
+      return diz(s, s.h.ouro < 12 ? 'Quem vende olha para a sua bolsa magra e nem mostra a mercadoria boa.' : 'Alguém estende um pano no chão e exibe pouca coisa, mas coisa boa.');
+    }
+    if (id === 'descansar') {
+      fala(s, 'descanso', T.descanso);
+      if (rnd(4) === 0) return luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]);
+      s.h.pv = Math.min(s.h.max, s.h.pv + Math.ceil(s.h.max * .6));
+      return diz(s, `Vida: ${s.h.pv} de ${s.h.max}`, 'ok');
+    }
+  }
+  if (c.t === 'viagem') {
+    s.lug = +id.slice(2); local(s);
+    fala(s, 'chega', T.chega); diz(s, w.lugares[s.lug][1] + ' ' + w.clima[sorteia(s, 'clima', w.clima)]);
+    if (rnd(4) === 0) encontro(s);
+    return;
+  }
+  if (c.t === 'luta') {
+    const forte = 1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0);
+    if (id === 'fugir') { if (teste(s, 'Agi').ok) { fala(s, 'foge', T.foge); return local(s); } fala(s, 'preso', T.preso); dano(s, forte); return; }
+    const r = teste(s, id);
+    if (r.ok) {
+      const d = (2 + rnd(6) + bonus(s, id)) * (r.crit ? 2 : 1);
+      if (r.crit) diz(s, T.critico);
+      fala(s, 'ok' + id, T.ok[id]); c.pv = Math.max(0, c.pv - d);
+      if (c.pv === 0) { c.t = 'caido'; fala(s, 'caiu', T.caiu); }
+    } else { if (r.desastre) diz(s, T.desastre); fala(s, 'ruim' + id, T.ruim[id]); dano(s, forte + (r.desastre ? 2 : 0)); }
+    return;
+  }
+  if (c.t === 'caido') {
+    if (id === 'poupar') { fala(s, 'poupa', T.poupa); s.rep++; if (!c.chefe && !s.poup.includes(c.ini)) s.poup.push(c.ini); } else { fala(s, 'fim', T.fim); s.rep--; }
+    if (c.chefe) {
+      s.cena = { t: 'local' }; fala(s, 'venceu', T.venceu); ouro(s, 20 + s.cap * 3); xp(s, 45); s.cap++;
+      return novaMissao(s);
+    }
+    local(s); premio(s); xp(s, 15);
+    if (rnd(3)) pista(s);
+    return;
+  }
+  if (c.t === 'perigo') {
+    const p = w.perigos[c.i][+id[1]], r = teste(s, p[1]);
+    local(s); diz(s, r.ok ? p[2] : p[3]);
+    if (r.ok) { xp(s, 12); pista(s); } else dano(s, 2 + rnd(4));
+    return;
+  }
+  if (c.t === 'enigma') {
+    const certo = c.alts[+id[1]] === T.enigmas[c.i][1];
+    local(s);
+    if (certo) { diz(s, 'Algo destrava com um clique satisfeito. Resposta certa.'); xp(s, 15); premio(s); pista(s); } else { diz(s, `Um estalo seco, e a resposta errada cobra o seu preço. Era: ${T.enigmas[c.i][1].toLowerCase()}.`); dano(s, 2); }
+    return;
+  }
+  if (c.t === 'dilema') {
+    const d = [w.dilema, ...T.dilemas][c.i][+id[1]];
+    local(s); diz(s, d[2]); s.rep += d[1];
+    diz(s, `Reputação: ${reputacao(s)}`, 'ganho');
+    if (d[3]) ouro(s, d[3]); else { xp(s, 10); pista(s); }
+    return;
+  }
+  if (c.t === 'npc') {
+    const n = c.npc, rel = v => { s.rel[n] = (s.rel[n] || 0) + v; };
+    if (id === 'info') {
+      c.perg = 1;
+      const r = teste(s, 'Pre', cdDe(s) - Math.max(-3, Math.min(4, s.rel[n] || 0)));
+      if (r.ok) { diz(s, '{O:npc} olha em volta, abaixa a voz e conta o que sabe.'); pista(s); xp(s, 8); } else diz(s, '"Não sei de nada", responde {o:npc}, rápido demais.');
+    } else if (id === 'hist') { c.hist = 1; fala(s, 'h' + n, w.npcs[n][2]); rel(1); }
+    else if (id === 'dar') { c.deu = 1; ouro(s, -10); rel(1); s.rep++; diz(s, '{O:npc} fecha a mão sobre o que recebeu. "Não vou esquecer."'); }
+    else {
+      const r = teste(s, 'Agi', cdDe(s) + 1);
+      if (r.ok) { diz(s, 'Seus dedos trabalham enquanto os seus olhos concordam com a conversa.'); ouro(s, 8 + rnd(8)); s.rep--; } else { diz(s, '{O:npc} segura o seu pulso. "Saia daqui. E eu vou contar para todo mundo."'); rel(-3); s.rep -= 2; }
+      local(s);
+    }
+    return;
+  }
+  if (c.t === 'loja') {
+    if (id === 'bcura') { ouro(s, -12); s.h.cura++; diz(s, `+1 ${w.cura}`, 'ganho'); } else {
+      ouro(s, -40); s.h.itens.push({ n: c.item[0], a: c.item[1] }); diz(s, `Você guarda ${c.item[0]} (+1 em ${ATR[c.item[1]]}).`, 'ganho'); c.item = null;
+    }
+  }
+}
+const reputacao = s => s.rep <= -5 ? 'temida' : s.rep < 0 ? 'duvidosa' : s.rep < 3 ? 'desconhecida' : s.rep < 9 ? 'respeitada' : 'lendária';
+
+function novoJogo({ mundo, nome, classe, origem, desc, semente, foto }) {
+  const at = { ...CLASSES[classe].at }; at[ORIGENS[origem].a]++;
+  const s = {
+    v: 1, mundo, cap: 1, pist: 0, rep: 0, rel: {}, poup: [], rec: {}, log: [], cena: { t: 'local' },
+    h: { nome, classe, origem, desc, semente, foto: foto || null, at, pv: 20, max: 20, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [] },
+  };
+  const w = mundoDe(s);
+  s.lug = rnd(w.lugares.length);
+  diz(s, ORIGENS[origem].t);
+  diz(s, `Hoje, o caminho traz ${nome} até aqui: ${w.lugares[s.lug][0]}. ${w.lugares[s.lug][1]} ${w.clima[sorteia(s, 'clima', w.clima)]}`);
+  novaMissao(s);
+  return s;
+}
+
+// Mundo do jogador: nomes próprios sobre a base de um dos mundos prontos.
+function criarMundo({ base, nome, desc, lugares, inimigos, vilao }) {
+  const lista = t => String(t || '').split(/[,\n]/).map(x => x.trim().slice(0, 60)).filter(Boolean).map(comArtigo);
+  const b = MUNDOS[base], m = { base, id: 'meu', nome: nome.trim(), desc: (desc || '').trim() || 'Um mundo criado por você.' };
+  const l = lista(lugares), i = lista(inimigos), v = lista(vilao)[0];
+  if (l.length) m.lugares = [...l.map((n, k) => [n, b.lugares[k % b.lugares.length][1]]), ...b.lugares].slice(0, Math.max(3, l.length));
+  if (i.length) m.inimigos = [...i.map(n => [n, 'O olhar não promete conversa.']), ...b.inimigos].slice(0, Math.max(3, i.length));
+  if (v) m.vil = [v, 'Tudo o que deu errado por aqui leva a este rosto.'];
+  return m;
+}
+const comArtigo = n => /^(os?|as?) /i.test(n) ? n[0].toLowerCase() + n.slice(1) : (/a$/i.test(n.split(' ')[0]) ? 'a ' : 'o ') + n;
+
+// ---------- Retrato: lê a descrição e desenha. Todas as cores e formas saem destas tabelas. ----------
+const CORES = { preto: '#1d1a22', castanho: '#5b3824', loiro: '#d9ae5a', ruivo: '#b5482a', branco: '#e9e6e0', grisalho: '#a3a3a8', azul: '#2f6fae', verde: '#3f8a58', roxo: '#74479b', rosa: '#d9729b', vermelho: '#b3282d', prata: '#c3cad3', dourado: '#d8a53a', laranja: '#d9722e', cinza: '#7d828c', mel: '#b87a2b', violeta: '#7d58b8', marrom: '#6b4630' };
+const APELIDO = [[/pret|negr|escur/, 'preto'], [/castanh|moren/, 'castanho'], [/loir|louro|loura/, 'loiro'], [/ruiv/, 'ruivo'], [/branc|platinad/, 'branco'], [/grisalh/, 'grisalho'], [/azu/, 'azul'], [/verde/, 'verde'], [/rox/, 'roxo'], [/rosa/, 'rosa'], [/vermelh/, 'vermelho'], [/pratead|prata/, 'prata'], [/dourad/, 'dourado'], [/laranja/, 'laranja'], [/cinz/, 'cinza'], [/\bmel\b/, 'mel'], [/violeta/, 'violeta'], [/marro/, 'marrom']];
+const PELES = { clara: '#efc9a8', media: '#d49f74', parda: '#b97f55', escura: '#7a4b30', retinta: '#52311f', verde: '#7fa05e', azul: '#7fa3c4', cinza: '#a5a4ab' };
+
+function lerRetrato(desc, semente = 1) {
+  const d = semAcento(desc).replace(/\b(sem|nao tem|nao usa|nem) (?:\w+ (?:de|do|da) )?\w+/g, ' '), tem = r => r.test(d);
+  let x = (semente * 2654435761) >>> 0;
+  const acaso = l => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return l[Math.floor(x / 4294967296 * l.length)]; };
+  // Cor citada junto do substantivo, sem atravessar vírgula nem a próxima característica.
+  const cor = subst => {
+    const m = new RegExp(`(?:${subst})\\w*((?: (?!olho|cabel|barba|pele|capuz|capa|roupa|armadura|chapeu|casac)[\\w-]+){0,5})`).exec(d);
+    const a = m && APELIDO.find(([r]) => r.test(m[1]));
+    return a ? a[1] : null;
+  };
+  const r = [], nota = (c, t) => { if (c) r.push(t); return c; };
+  const fem = tem(/\b(mulher|menina|garota|moca|senhora|elfa|guerreira|bruxa|maga|feiticeira|cacadora|ladra|rainha|princesa|velha|ela|jovem negra|orquisa|androide feminin|feminin)/);
+  const masc = !fem && tem(/\b(homem|menino|garoto|moco|rapaz|senhor|elfo|guerreiro|bruxo|mago|feiticeiro|cacador|ladrao|rei|principe|velho|ele|masculin|barbad)/);
+  const g = fem ? 'f' : masc ? 'm' : acaso(['f', 'm']);
+  const velho = nota(tem(/\b(velh|idos|anci|enrugad|rugas)/), 'idade avançada');
+  let pele = null;
+  const corPele = cor('pele');
+  if (corPele === 'verde' || tem(/\b(orc|orqu|goblin)/)) pele = 'verde';
+  else if (corPele === 'azul') pele = 'azul';
+  else if (corPele === 'cinza') pele = 'cinza';
+  else if (tem(/retint/)) pele = 'retinta';
+  else if (corPele === 'preto' || tem(/\b(homem|mulher|jovem|rapaz|moca|garota|garoto|senhor|senhora|guerreir[oa]|pessoa) negr/)) pele = 'escura';
+  else if (tem(/\bpard[oa]|indigena|bronzead/) || corPele === 'marrom') pele = 'parda';
+  else if (corPele === 'castanho' || tem(/pele moren|\b(homem|mulher|moca|rapaz) moren/)) pele = 'media';
+  else if (corPele === 'branco' || tem(/pele clar|palid/)) pele = 'clara';
+  if (pele) r.push('tom de pele');
+  pele = pele || acaso(['clara', 'media', 'parda', 'escura', 'retinta']);
+
+  const careca = nota(tem(/\b(careca|calv|cabeca raspada|cabelos? raspad)/), 'careca');
+  let cab = cor('cabel') || cor('tranc') || cor('cachos') || cor('moicano') || (tem(/ruiv/) ? 'ruivo' : tem(/\bloir|\blour/) ? 'loiro' : tem(/grisalh/) ? 'grisalho' : null);
+  if (cab && !careca) r.push('cabelo ' + cab);
+  cab = cab || (velho ? 'grisalho' : acaso(['preto', 'castanho', 'castanho', 'loiro', 'ruivo']));
+  const estilos = [['moicano', /moicano/, 'moicano'], ['tranca', /tranc/, 'tranças'], ['coque', /coque/, 'coque'], ['afro', /\b(afro|black power|crespo)/, 'cabelo crespo'], ['cacheado', /(cachead|cachos|encaracolad)/, 'cabelo cacheado'], ['longo', /cabel\w*(?: [\w-]+){0,4} (long|comprid)|cabeludo/, 'cabelo longo'], ['curto', /cabel\w*(?: [\w-]+){0,4} curt/, 'cabelo curto']];
+  const e = !careca && estilos.find(q => tem(q[1]));
+  if (e) r.push(e[2]);
+  const estilo = careca ? 'careca' : e ? e[0] : g === 'f' ? acaso(['longo', 'cacheado', 'coque']) : acaso(['curto', 'curto', 'cacheado', 'longo']);
+  const corOlho = nota(cor('olho'), 'cor dos olhos') || acaso(['castanho', 'verde', 'azul', 'mel']);
+  const longa = tem(/barba(?: [\w-]+){0,3} (long|comprid|cheia|grande)/);
+  const barba = nota(tem(/\b(barb(a|udo|ado)|cavanhaque)\b/), longa ? 'barba longa' : 'barba') ? (longa ? 'longa' : /cavanhaque/.test(d) ? 'cavanhaque' : 'curta') : null;
+  const roupa = nota(cor('capuz') || cor('capa') || cor('armadura') || cor('roupa') || cor('manto') || cor('casac') || cor('vestid') || cor('jaqueta'), 'cor da roupa') || acaso(['vermelho', 'azul', 'verde', 'marrom', 'roxo']);
+  return {
+    g, velho, pele: PELES[pele], cab: CORES[cab], corBarba: CORES[cor('barba') || cab], estilo, olho: CORES[corOlho === 'preto' ? 'marrom' : corOlho], barba, roupa: CORES[roupa],
+    bigode: nota(tem(/bigod/), 'bigode'), cicatriz: nota(tem(/cicatri/), 'cicatriz'), tapa: nota(tem(/tapa-?\s?olho|caolh|um olho so/), 'tapa-olho'),
+    oculos: nota(tem(/oculos/), 'óculos'), capuz: nota(tem(/capuz|encapuzad/), 'capuz'), chapeu: nota(tem(/chapeu/), 'chapéu'), coroa: nota(tem(/\b(coroa|tiara)/), 'coroa'),
+    armadura: nota(tem(/armadura|couraca|cota de malha/), 'armadura'), orelha: nota(tem(/\belf|orelhas? pontud/), 'orelhas pontudas'), chifre: nota(tem(/chifre|demoni|tiefling/), 'chifres'),
+    presa: nota(tem(/\b(presas?|orc|orquisa|vampir)/), 'presas'), metal: nota(tem(/(ciborgue|cyborg|implante|robo|androide|mecanic)/), 'implante'),
+    brinco: nota(tem(/brinco/), 'brincos'), tatuagem: nota(tem(/tatuag|tatuad|pintura (de guerra|no rosto|facial)/), 'marca no rosto'), sardas: nota(tem(/sarda/), 'sardas'), sorriso: nota(tem(/sorri/), 'sorriso'), bravo: nota(tem(/\b(serio|seria|brav|raiv|carrancud|sever)/), 'expressão séria'),
+    boca: acaso([0, 3, 5]), nariz: acaso([0, 2, 4]), reconhecido: r,
+  };
+}
+const tom = (hex, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f))).toString(16).padStart(2, '0')).join('');
+
+let nSvg = 0;
+function desenhar(p, cores = ['#0f5257', '#e8956f']) {
+  const id = 'r' + ++nSvg, sb = tom(p.pele, .8), cs = tom(p.cab, .72), cl = tom(p.cab, 1.25), rs = tom(p.roupa, .7), rl = tom(p.roupa, 1.25), f = p.g === 'f';
+  const rosto = f ? 'M62 92Q62 50 100 50Q138 50 138 92Q138 128 118 145Q108 154 100 154Q92 154 82 145Q62 128 62 92Z' : 'M60 90Q60 48 100 48Q140 48 140 90L138 122Q134 142 116 153Q108 158 100 158Q92 158 84 153Q66 142 62 122Z';
+  const q = (d, c, x = '') => `<path d="${d}" fill="${c}" ${x}/>`, l = (d, c, w = 2.5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const olho = x => `<path d="M${x - 11} 98Q${x} 88 ${x + 11} 98Q${x} 105 ${x - 11} 98Z" fill="#f7f1ea"/><circle cx="${x}" cy="97" r="5.4" fill="${p.olho}"/><circle cx="${x}" cy="97" r="2.5" fill="#120d10"/><circle cx="${x + 1.8}" cy="95" r="1.4" fill="#fff"/>` + l(`M${x - 12} 98Q${x} 86 ${x + 12} 97`, '#241a1c', f ? 3 : 2.2);
+  const bolas = (pts, c) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
+  const atras = p.capuz ? '' : {
+    longo: q('M54 88Q48 34 100 32Q152 34 146 88Q146 150 158 192L42 192Q54 150 54 88Z', cs),
+    cacheado: bolas([[58, 78, 20], [52, 104, 19], [52, 130, 18], [142, 78, 20], [148, 104, 19], [148, 130, 18], [100, 48, 28], [74, 56, 22], [126, 56, 22]], cs),
+    afro: `<circle cx="100" cy="76" r="58" fill="${cs}"/>`, coque: `<circle cx="100" cy="30" r="19" fill="${cs}"/>` + l('M88 26Q100 18 112 27', cl, 2),
+    tranca: q('M56 84Q52 36 100 36Q148 36 144 84L146 130L54 130Z', cs) + [54, 146].map(x => [0, 1, 2, 3, 4].map(k => `<ellipse cx="${x}" cy="${122 + k * 15}" rx="${9 - k * .7}" ry="9.5" fill="${k % 2 ? p.cab : cs}"/>`).join('') + `<circle cx="${x}" cy="195" r="4" fill="#d8a53a"/>`).join(''),
+  }[p.estilo] || '';
+  const frente = p.estilo === 'careca' ? l('M80 60Q92 53 106 54', tom(p.pele, 1.15), 4) : p.estilo === 'moicano' ? q('M86 62Q82 14 104 8Q122 20 114 62Q100 56 86 62Z', p.cab) + l('M98 54Q96 30 104 16', cl, 2)
+    : p.estilo === 'afro' ? q('M58 92Q56 42 100 40Q144 42 142 92Q136 68 116 65Q100 61 84 65Q64 68 58 92Z', p.cab) + bolas([[72, 50, 13], [94, 40, 14], [118, 43, 14], [134, 60, 11]], p.cab)
+    : p.estilo === 'cacheado' ? bolas([[66, 72, 13], [78, 58, 14], [96, 52, 15], [116, 56, 14], [132, 70, 13]], p.cab) + l('M72 58Q80 48 90 52', cl, 2)
+    : p.estilo === 'curto' ? q('M58 94Q50 38 100 36Q150 38 142 94L136 78Q130 66 112 67Q90 68 78 60Q68 72 64 80Z', p.cab) + l('M76 50Q94 40 116 46', cl, 2.5)
+    : q('M57 100Q50 40 100 37Q150 40 143 100Q140 74 112 58Q98 76 70 79Q61 86 57 100Z', p.cab) + l('M110 52Q92 66 72 70', cl, 2) + l('M118 48Q134 58 138 76', cl, 2);
+  const sob = p.bravo ? [l('M66 82L90 89', cs, 4), l('M134 82L110 89', cs, 4)] : [l('M66 86Q77 78 90 84', cs, f ? 2.8 : 4), l('M110 84Q123 78 134 86', cs, f ? 2.8 : 4)];
+  const orelhas = p.orelha ? q('M62 94Q42 84 28 64Q36 104 62 116Z', p.pele) + q('M138 94Q158 84 172 64Q164 104 138 116Z', sb) : `<ellipse cx="60" cy="102" rx="8" ry="13" fill="${p.pele}"/><ellipse cx="140" cy="102" rx="8" ry="13" fill="${sb}"/>`;
+  const barba = !p.barba ? '' : p.barba === 'cavanhaque' ? q('M88 142Q100 137 112 142Q112 164 100 170Q88 164 88 142Z', p.corBarba)
+    : q(`M60 104Q66 126 82 130Q100 124 118 130Q134 126 140 104Q142 140 ${p.barba === 'longa' ? '126 172Q112 208 100 212Q88 208 74 172' : '118 160Q108 168 100 168Q92 168 82 160'}Q58 140 60 104Z`, p.corBarba) + (p.barba === 'longa' ? l('M88 160Q92 184 98 200M112 160Q108 184 102 200', tom(p.corBarba, 1.3), 1.8) : '');
+  const boca = p.sorriso ? q('M86 136Q100 142 114 136Q110 149 100 149Q90 149 86 136Z', '#6d2428') + q('M89 138Q100 143 111 138L109 141Q100 145 91 141Z', '#fff') : p.bravo ? l('M88 141Q100 136 112 141', tom(p.pele, .5), 3) : f ? q(`M87 138Q94 133 100 136Q106 133 113 138Q100 ${146 + p.boca / 2} 87 138Z`, '#a8434a') : l(`M87 138Q100 ${139 + p.boca} 113 138`, tom(p.pele, .5), 3);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cores[0]}"/><stop offset="1" stop-color="${cores[1]}"/></linearGradient><clipPath id="${id}c"><path d="${rosto}"/></clipPath></defs><rect width="200" height="240" fill="url(#${id}g)"/><circle cx="142" cy="70" r="46" fill="#fff" opacity=".14"/>`
+    + q('M0 190Q40 150 78 176Q130 140 200 184V240H0Z', cores[0], 'opacity=".55"')
+    + (p.capuz ? q('M40 200Q28 24 100 14Q172 24 160 200Z', rs) : '') + (p.chifre ? q('M70 58Q44 46 46 12Q58 34 86 46Z', '#d8cbb5') + q('M130 58Q156 46 154 12Q142 34 114 46Z', '#a99a83') : '') + atras
+    + q('M80 138H120V178Q100 194 80 178Z', sb) + q('M80 150Q100 172 120 150V160Q100 178 80 160Z', tom(p.pele, .62), 'opacity=".6"')
+    + q('M12 240Q14 192 66 180Q100 200 134 180Q186 192 188 240Z', p.roupa) + q('M134 180Q186 192 188 240H128Q142 212 134 180Z', rs)
+    + (p.armadura ? q('M10 226Q10 186 58 180Q74 204 56 230Z', '#b9c1ca') + q('M190 226Q190 186 142 180Q126 204 144 230Z', '#828c98') + l('M20 210Q36 196 60 196M180 210Q164 196 140 196', '#5b6470') + q('M66 186Q100 206 134 186L128 240H72Z', '#9ea8b3') + l('M100 200V240', '#6a7480') : l('M66 181Q82 216 100 224Q118 216 134 181', rl, 5))
+    + orelhas + q(rosto, p.pele) + `<g clip-path="url(#${id}c)">` + q('M118 40Q132 90 112 160H150V40Z', sb, 'opacity=".55"') + `<ellipse cx="74" cy="116" rx="11" ry="7" fill="#d2543f" opacity=".16"/>` + '</g>'
+    + (p.brinco ? '<circle cx="58" cy="119" r="4.5" fill="none" stroke="#e2b23f" stroke-width="2.5"/><circle cx="142" cy="119" r="4.5" fill="none" stroke="#e2b23f" stroke-width="2.5"/>' : '')
+    + (p.velho ? l('M80 70Q100 66 120 70M66 108Q70 112 78 111M134 108Q130 112 122 111M84 124Q79 130 80 138M116 124Q121 130 120 138', tom(p.pele, .65), 1.8) : '')
+    + (p.sardas ? bolas([[74, 112, 1.3], [80, 115, 1.3], [86, 112, 1.3], [114, 112, 1.3], [120, 115, 1.3], [126, 112, 1.3]], tom(p.pele, .6)) : '') + (p.tatuagem ? l('M68 108L82 122M66 116L78 128', '#1f5a72', 3.5) + l('M100 56V74', '#1f5a72', 4) : '')
+    + olho(78) + (p.tapa ? q('M108 90Q122 84 136 90Q136 110 122 111Q109 110 108 90Z', '#17141a') + l('M108 91L62 74M136 91L141 88', '#17141a', 3) : olho(122))
+    + (p.metal ? q('M112 82H139L137 116L120 118L112 106Z', '#9aa6b2') + '<circle cx="123" cy="98" r="8" fill="#29323b"/><circle cx="123" cy="98" r="4" fill="#ff5d4a"/>' + l('M120 118L122 134L134 128', '#6c7883', 2) : '')
+    + sob.join('') + l(`M101 98Q${107 + p.nariz} 114 ${104 + p.nariz / 2} 120Q100 124 95 121`, tom(p.pele, .62), 2.5) + barba + boca + (p.presa ? q('M89 139L92 130L95 139Z', '#fff') + q('M105 139L108 130L111 139Z', '#fff') : '')
+    + (p.bigode ? q('M100 127Q84 124 74 137Q90 139 100 132Q110 139 126 137Q116 124 100 127Z', p.corBarba) : '')
+    + (p.cicatriz ? l('M64 80L86 122', '#8f3b38', 3) + l('M67 93L75 89M73 105L82 101', '#8f3b38', 2) : '') + (p.oculos ? '<g fill="#fff" fill-opacity=".16" stroke="#2b2226" stroke-width="3"><circle cx="78" cy="98" r="16"/><circle cx="122" cy="98" r="16"/><path d="M94 96Q100 92 106 96M62 95L58 92M138 95L142 92" fill="none"/></g>' : '')
+    + (p.capuz ? q('M58 100Q56 58 100 52Q144 58 142 100Q134 72 100 66Q66 72 58 100Z', p.cab) + q('M36 208Q20 16 100 8Q180 16 164 208Q150 190 146 120Q148 50 100 46Q52 50 54 120Q50 190 36 208Z', p.roupa) + l('M54 120Q52 50 100 46Q148 50 146 120', rl, 3) : frente)
+    + (p.chapeu && !p.capuz ? q('M62 58Q62 12 100 14Q138 12 138 58Z', '#6b4630') + q('M62 46H138V58H62Z', '#33211a') + q('M22 66Q60 46 100 52Q140 46 178 66Q140 72 100 68Q60 72 22 66Z', '#7d5338') : '') + (p.coroa ? q('M66 58L62 26L80 42L100 18L120 42L138 26L134 58Q100 48 66 58Z', '#e2b23f') + '<circle cx="100" cy="42" r="5" fill="#b3282d"/>' : '') + '</svg>';
+}
+const retratoSvg = (h, cores) => desenhar(lerRetrato(h.desc, h.semente), cores);
+
+// ---------- Texto digitado com IA: o dado e as regras continuam aqui; a IA só escolhe o atributo e narra. ----------
+function preparaIA(s, texto) {
+  const ops = opcoes(s), w = mundoDe(s), c = s.cena, t = semAcento(texto).trim();
+  if (ops.some(o => semAcento(o.l) === t)) return null; // é o mesmo que clicar no botão
+  const dado = 1 + rnd(20), cd = cdDe(s), testes = {};
+  for (const a in ATR) testes[a] = dado === 20 || (dado > 1 && dado + bonus(s, a) >= cd) ? 'sucesso' : 'falha';
+  return { dado, pedido: {
+    acao: texto, testes, cena: c.t,
+    mundo: `${w.nome}. ${w.desc}`, lugar: w.lugares[s.lug].join(': '), objetivo: `${s.miss.obj} (pistas: ${s.pist} de 3)`,
+    heroi: `${s.h.nome}, ${CLASSES[s.h.classe].n}. ${ORIGENS[s.h.origem].t} Aparência: ${s.h.desc || 'não descrita'}. Vida ${s.h.pv}/${s.h.max}. Reputação ${reputacao(s)}. Itens: ${s.h.itens.map(i => i.n).join(', ') || 'nenhum'}.`,
+    presente: c.t === 'luta' || c.t === 'caido' ? `${c.ini}, inimigo, ${Math.round(c.pv / c.max * 100)}% da vida` : c.t === 'npc' ? w.npcs[c.npc].slice(0, 2).join(': ') : 'ninguém em especial',
+    opcoes: c.t === 'luta' ? [] : ops.map(o => ({ id: o.id, texto: o.l })),
+    historia: s.log.slice(-16).map(l => (l.k === 'eu' ? 'Jogador: ' : '') + l.t).join('\n').slice(-5000),
+  } };
+}
+// Devolve false se a resposta não servir; nesse caso o motor próprio responde.
+function aplicaIA(s, texto, p, r) {
+  const c = s.cena, txt = r && typeof r.narracao === 'string' ? r.narracao.trim().slice(0, 1500) : '';
+  if (!txt) return false;
+  const op = c.t !== 'luta' && opcoes(s).find(o => o.id === r.opcao), a = Object.keys(ATR).includes(r.atributo) ? r.atributo : null;
+  diz(s, texto, 'eu'); s.log.push({ k: 'n', t: txt });
+  if (op) { executa(s, op.id); apara(s); return true; }
+  const ok = a && p.pedido.testes[a] === 'sucesso', b = a && bonus(s, a);
+  if (a) diz(s, `${ATR[a]}: dado ${p.dado} + ${b} = ${p.dado + b}, precisava de ${cdDe(s)}. ${ok ? 'Sucesso' : 'Falha'}.`, ok ? 'ok' : 'ruim');
+  if (a && c.t === 'luta') {
+    if (!ok) dano(s, 1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0));
+    else if (r.efeito === 'escapar') local(s);
+    else { c.pv = Math.max(0, c.pv - (2 + rnd(6) + b) * (p.dado === 20 ? 2 : 1)); if (!c.pv) { c.t = 'caido'; fala(s, 'caiu', T.caiu); } }
+  } else if (a && c.t === 'perigo') { local(s); if (ok) { xp(s, 12); pista(s); } else dano(s, 2 + rnd(4)); }
+  else if (ok && (c.t === 'local' || c.t === 'npc')) {
+    if (r.efeito === 'pista') { xp(s, 8); pista(s); } else if (r.efeito === 'achado') ouro(s, 3 + rnd(6));
+    else if (r.efeito === 'amizade' && c.t === 'npc') s.rel[c.npc] = (s.rel[c.npc] || 0) + 1;
+  } else if (a && !ok && r.efeito === 'dano') dano(s, 1 + rnd(3));
+  apara(s);
+  return true;
+}

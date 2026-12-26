@@ -1,0 +1,42 @@
+// node teste.js: joga milhares de rodadas ao acaso e confere textos, regras e leitura do retrato.
+const fs = require('fs'), assert = require('assert');
+const M = new Function(fs.readFileSync(__dirname + '/public/motor.js', 'utf8') + ';return {MUNDOS,CLASSES,ORIGENS,novoJogo,jogar,livre,opcoes,criarMundo,lerRetrato,desenhar,artigo,intencao,CORES,preparaIA,aplicaIA,rolar}')();
+const meu = M.criarMundo({ base: 'sertao', nome: 'Meu', lugares: 'praia, o farol', inimigos: 'sereia', vilao: 'Capitão Negro' });
+const mundos = [...Object.keys(M.MUNDOS).map(id => ({ id })), meu], cenas = {};
+let maxCap = 0, caps = 0, n = 0;
+for (let k = 0; k < 100; k++) {
+  const s = M.novoJogo({ mundo: mundos[k % 5], nome: 'Ana', classe: Object.keys(M.CLASSES)[k % 4], origem: Object.keys(M.ORIGENS)[k % 4], desc: '', semente: k });
+  for (let i = 0; i < 600; i++, n++) {
+    const o = M.opcoes(s); assert(o.length, 'sem opções em ' + s.cena.t); cenas[s.cena.t] = (cenas[s.cena.t] || 0) + 1;
+    s.log.length = 0;
+    if (i % 25 === 0) M.livre(s, ['quero atacar', 'xyz', 'fujo correndo', 'converso com alguém', 'durmo'][i / 25 % 5]);
+    else M.jogar(s, (o.find(x => x.id === 'climax') || o[Math.floor(Math.random() * o.length)]).id);
+    assert(s.log.length >= 2, 'ação sem resposta: ' + JSON.stringify(s.log));
+    for (const l of s.log) assert(l.t && !/undefined|null|NaN|[{}]|alguém está/.test(l.t), l.t);
+    assert(s.h.pv > 0 && s.h.pv <= s.h.max && s.h.ouro >= 0 && s.h.cura >= 0 && s.pist <= 3);
+    JSON.parse(JSON.stringify(s));
+  }
+  maxCap = Math.max(maxCap, s.cap); caps += s.cap;
+}
+assert.equal(M.artigo('de', 'a loba'), 'da loba'); assert.equal(M.artigo('a', 'a feira'), 'à feira'); assert.equal(M.artigo('por', 'o lobo'), 'pelo lobo');
+const r = M.lerRetrato('Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto, sem capuz, capa azul');
+assert(r.g === 'f' && r.cab === M.CORES.ruivo && r.estilo === 'longo' && r.olho === M.CORES.verde && r.cicatriz && !r.capuz && r.roupa === M.CORES.azul, JSON.stringify(r));
+const b = M.lerRetrato('homem velho com barba longa branca e chapéu, sem óculos'); assert(b.barba === 'longa' && b.corBarba === M.CORES.branco && b.chapeu && !b.oculos && b.velho);
+for (const l of [4, 6, 8, 10, 12, 20, 100]) {
+  const v = new Set(); for (let i = 0; i < 20000; i++) { const d = M.rolar(l).total; assert(d >= 1 && d <= l); v.add(d); }
+  assert.equal(v.size, l);
+}
+const rr = M.rolar(6, 3, -2); assert.equal(rr.total, rr.dados.reduce((a, b) => a + b) - 2); assert.equal(rr.nome, '3d6 − 2');
+assert.equal(M.rolar(20, 'abc', '').dados.length, 1); assert.equal(M.rolar(20, 999).dados.length, 20);
+// Respostas da IA, boas e ruins, nunca quebram as regras.
+for (let k = 0; k < 4000; k++) {
+  const s = M.novoJogo({ mundo: { id: 'nevoa' }, nome: 'Bia', classe: 'sombra', origem: 'rua', desc: '', semente: k });
+  for (let i = 0; i < 6; i++) { const o = M.opcoes(s); M.jogar(s, o[Math.floor(Math.random() * o.length)].id); }
+  const p = M.preparaIA(s, 'jogo a cadeira no lustre'), e = ['nada', 'pista', 'achado', 'amizade', 'escapar', 'dano', 'x'][k % 7];
+  assert(M.aplicaIA(s, 'x', p, { narracao: 'Texto {o:ini} <b>', atributo: ['For', 'nenhum', '__proto__', 'Pre'][k % 4], efeito: e, opcao: k % 3 ? '' : M.opcoes(s)[0].id }));
+  assert(M.opcoes(s).length && s.h.pv > 0 && s.h.pv <= s.h.max && s.pist <= 3);
+  assert.equal(M.aplicaIA(s, 'x', p, { narracao: '' }), false); assert.equal(M.aplicaIA(s, 'x', p, null), false);
+}
+console.log({ n, cenas, maxCap, mediaCap: caps / 100 });
+const ds = ['Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto, capa azul', 'Homem velho com barba longa branca e chapéu', 'Elfa de cabelo prateado longo, olhos violeta, tiara', 'Orc careca com presas, armadura, sério', 'Homem ruivo, barba, tapa-olho, capuz verde', 'Mulher de tranças pretas, óculos, sorrindo', 'Ciborgue de moicano rosa', 'Rapaz negro de cabelo crespo, brincos, jaqueta vermelha', 'Guerreira de coque loiro, sardas', 'Demônio de pele azul com chifres, cabelo curto preto', 'homem de cabelo cacheado castanho, bigode', ''];
+fs.writeFileSync('/tmp/retratos.html', '<body style="margin:0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px">' + ds.map((d, i) => M.desenhar(M.lerRetrato(d, i + 1))).join(''));
