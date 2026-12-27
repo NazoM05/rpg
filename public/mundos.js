@@ -88,3 +88,9 @@ Object.assign(MAIS_MUNDOS.farois, {
   r.npcs[2][2].push('"A primeira regra é conferir a fonte. A minha fonte morreu na terça e me ligou na quinta."', '"Escute o fundo do áudio. Tem um trem ali, e a linha foi arrancada em 1970."');
   r.npcs[3][2].push('"Tem morador que paga condomínio adiantado até 2090. Pontual, viu?"', '"O elevador de serviço é teimoso, mas honesto. O social eu não garanto."');
 }
+// Itens secretos: +2 no atributo. Não vendem, não caem de inimigo: só um 20 natural fora da luta encontra.
+const SECRETOS = {
+  valdoria: [['a coroa sem rachadura', 'Pre'], ['o quarto sino', 'Sab']], nevoa: [['a planta do andar que falta', 'Men'], ['o paletó do primeiro hóspede', 'Con']],
+  cinturao: [['a chave da sala que sobra', 'Men'], ['o braço mecânico de Juno', 'For']], sertao: [['a chuva engarrafada', 'Con'], ['a sombra de reserva', 'Agi']],
+  farois: [['o fósforo do nono farol', 'Sab'], ['o arpão que volta', 'For']], ramal: [['a agenda com números de amanhã', 'Men'], ['a ficha que nunca cai', 'Pre']],
+};

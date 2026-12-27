@@ -78,6 +78,7 @@ function fechaRelogios(s) {
 const relogioDoCapitulo = s => { s.relogios = s.relogios.filter(r => !r.cap); s.relogios.unshift({ n: `Plano ${artigo('de', s.miss.alvo)}`, tipo: 'ameaca', v: 0, t: 6, cap: 1 }); s.tensao = s.miss.chefao ? 4 : 2; };
 // Turno resolvido só pelo motor: a tensão e o relógio do capítulo seguem o resultado dos dados.
 function andamento(s, desde, cap) {
+  resolveCriticos(s);
   if (s.cap === cap) {
     const meus = s.log.slice(desde).filter(l => l.d && !l.d.quem), falhas = meus.filter(l => !l.d.ok).length;
     if (falhas) { mudaTensao(s, 1); avancaRelogio(s, s.relogios.find(r => r.cap), 1); } else if (meus.length) mudaTensao(s, -1);

@@ -89,6 +89,9 @@ try:
         # Classes e carga
         c = pagina(); c.locator('#mundos button').first.click(); ok(c.locator('.classe').count() == 7 and c.locator('.classe .fraco').count() == 7, 'sete classes com a fraqueza à vista'); c.click('#classe-mago'); c.fill('#nome', 'Zé'); c.click('#pvai'); c.click('#pvai'); c.click('#pfim'); c.wait_for_selector('#escolhas button'); c.click('#bf'); tx = c.inner_text('#l-ficha'); ok('Mago' in tx and '12/12' in tx and '1/6' in tx and 'grimório' in tx, 'vida, carga e item vêm da classe'); audita(c, 'ficha da classe')
         b1 = c.locator('button.it').first; b1.click(); ok('Largar?' in b1.inner_text(), 'largar pede confirmação'); b1.click(); c.wait_for_timeout(100); ok('0/6' in c.inner_text('#l-ficha'), 'largar alivia a carga')
+        # Críticos naturais
+        def sorte(n): c.evaluate("n=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);s.cena={t:'local'};s.esc=null;s.ant=null;s.guardado=null;s.fila=[n,10,10];s.h.pv=s.h.max;localStorage[k]=JSON.stringify(s)}", n); c.reload(); c.wait_for_timeout(300); c.click('text=Jogar'); c.click('#escolhas >> text=Explorar o lugar'); c.wait_for_function(PRONTO); c.wait_for_timeout(150)
+        for n, t in ((20, 'Vinte natural'), (1, 'Um natural')): sorte(n); ok(t in c.inner_text('#log') and c.locator('.dado.critico').count() >= 1, f'{n} natural'); c.screenshot(path=f'{IMG}/16-natural-{n}.png')
         # Frente 3
         todos = lambda: [json.loads(x) for x in open(LOG)]
         m = pagina(); m.click('#ja'); m.wait_for_selector('#escolhas button'); m.wait_for_timeout(150); ok(m.locator('#hn').inner_text() != '', 'um toque: personagem pronto já em jogo'); audita(m, 'palco'); m.screenshot(path=f'{IMG}/10-cena.png')

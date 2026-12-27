@@ -273,7 +273,7 @@ const lerDado = l => { if (l.d) return l.d; const m = /^(\S+): dado (\d+) \+ (-?
 const bomPraMim = d => d.quem ? !d.ok : d.ok;
 const veredito = d => d.quem ? (d.n === 20 ? 'Golpe crítico em você' : d.n === 1 ? 'Errou feio' : d.ok ? 'Acertou você' : 'Errou você') : d.n === 20 ? 'Sucesso crítico' : d.n === 1 ? 'Falha crítica' : d.ok ? 'Sucesso' : 'Falha';
 function cartaoDado(d) {
-  const e = cria('div', { className: 'dado' + (d.quem ? ' dele' : '') + (bomPraMim(d) ? '' : ' mal') }), face = cria('div', { className: 'face' });
+  const e = cria('div', { className: 'dado' + (d.quem ? ' dele' : '') + (bomPraMim(d) ? '' : ' mal') + (d.n === 20 || d.n === 1 ? ' critico' : '') }), face = cria('div', { className: 'face' });
   face.innerHTML = d20(d.n, !bomPraMim(d));
   const nome = cria('strong', { textContent: d.titulo }); nome.insertAdjacentHTML('afterbegin', d.quem ? ic('atacar') : ic2(IT[d.titulo] || IT[d.atr] || IT[{ Agilidade: 'Destreza', Mente: 'Inteligência', 'Presença': 'Carisma' }[d.atr]] || IT.Fuga)); e.append(nome, cria('small', { textContent: d.quem ? `${artigo('O', d.quem)} ataca. Sua Defesa: ${d.dt}` : `Teste de ${d.atr}, DT ${d.dt}` }), ...(d.usando ? [cria('small', { className: 'usa', textContent: 'Usando: ' + d.usando })] : []), face,
     cria('div', { className: 'res' }, cria('b', { textContent: `${veredito(d)}: ${d.tot}` }), cria('span', { textContent: `Dado ${d.n} + ${d.base} de ${d.atr}` + (d.itens ? ` ${d.itens < 0 ? '−' : '+'} ${Math.abs(d.itens)} ${d.extra ? d.itens < 0 ? 'pela sua defesa' : 'por guarda aberta' : 'de itens'}` : '') + (d.ajt ? ' ' + d.ajt : '') + ` = ${d.tot}` })));
