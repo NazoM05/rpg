@@ -3,7 +3,7 @@ import json, os, re, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); IMG = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(); LOG = tempfile.mktemp()
 CHROME = next((c for c in ('/usr/bin/google-chrome', '/usr/bin/chromium') if os.path.exists(c)), None)
-procs = [subprocess.Popen(['node', 'testes/gemini-falso.js'], cwd=RAIZ, env={**os.environ, 'PORT': '4001', 'DIARIO': LOG}), subprocess.Popen(['node', 'servidor.js'], cwd=RAIZ, env={**os.environ, 'PORT': '3100', 'GEMINI_API_KEY': 'x', 'GEMINI_URL': 'http://localhost:4001'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
+procs = [subprocess.Popen(['node', 'testes/gemini-falso.js'], cwd=RAIZ, env={**os.environ, 'PORT': '4001', 'DIARIO': LOG}), subprocess.Popen(['node', 'servidor.js'], cwd=RAIZ, env={**os.environ, 'PORT': '3100', 'GEMINI_API_KEY': 'x', 'GEMINI_URL': 'http://localhost:4001'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), subprocess.Popen(['node', 'servidor.js'], cwd=RAIZ, env={**os.environ, 'PORT': '3102', 'AZURE_SPEECH_KEY': 'k', 'AZURE_SPEECH_ENDPOINT': 'http://localhost:4001'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
 time.sleep(1.2); URL = 'http://localhost:3100/'; erros = []; feitos = []
 def ok(c, nome):
     assert c, nome
@@ -92,6 +92,15 @@ try:
         # Críticos naturais
         def sorte(n): c.evaluate("n=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);s.cena={t:'local'};s.esc=null;s.ant=null;s.guardado=null;s.fila=[n,10,10];s.h.pv=s.h.max;localStorage[k]=JSON.stringify(s)}", n); c.reload(); c.wait_for_timeout(300); c.click('text=Jogar'); c.click('#escolhas >> text=Explorar o lugar'); c.wait_for_function(PRONTO); c.wait_for_timeout(150)
         for n, t in ((20, 'Vinte natural'), (1, 'Um natural')): sorte(n); ok(t in c.inner_text('#log') and c.locator('.dado.critico').count() >= 1, f'{n} natural'); c.screenshot(path=f'{IMG}/16-natural-{n}.png')
+        # Voz realista: modelo sem cota é pulado, a Azure assume quando tem chave, e o aviso aparece quando tudo acaba
+        import urllib.request, urllib.error
+        def voz(porta, texto):
+            try: r = urllib.request.urlopen(urllib.request.Request(f'http://localhost:{porta}/api/voz', json.dumps({'texto': texto, 'estilo': 'calmo'}).encode(), {'Content-Type': 'application/json'})); return r.status, r.headers['Content-Type'], r.read()
+            except urllib.error.HTTPError as x: return x.code, '', b''
+        dv = lambda k: [json.loads(x)[k] for x in open(LOG) if k in json.loads(x)]
+        ok(voz(3100, 'Oi.')[0] == 200 and dv('voz') == ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'], 'voz: sem cota, tenta o modelo seguinte'); voz(3100, 'Oi de novo.'); ok(dv('voz')[2:] == ['gemini-3.8-flash-tts'], 'voz: não insiste no modelo esgotado')
+        a = voz(3102, 'Ela disse "corra" & fugiu <já>.'); z = json.loads([x for x in open(LOG) if 'azure' in x][-1]); ok(a[:2] == (200, 'audio/mpeg') and z['chave'] == 'k' and '<já>' not in z['azure'] and 'pt-BR-FranciscaNeural' in z['azure'], 'voz: Azure com texto escapado')
+        ok(voz(3100, 'TUDO ESGOTADO')[0] == 429, 'voz: tudo esgotado responde 429')
         # Frente 3
         todos = lambda: [json.loads(x) for x in open(LOG)]
         m = pagina(); m.click('#ja'); m.wait_for_selector('#escolhas button'); m.wait_for_timeout(150); ok(m.locator('#hn').inner_text() != '', 'um toque: personagem pronto já em jogo'); audita(m, 'palco'); m.screenshot(path=f'{IMG}/10-cena.png')
