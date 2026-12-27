@@ -64,7 +64,7 @@ const joga = (s, v) => { for (let i = 0; i < v; i++) { const o = M.opcoes(s); M.
 for (let k = 0; k < 1500; k++) {
   const s = joga(novo(k), k % 40), limpo = x => { const { ant, fila, ...r } = x; return JSON.parse(JSON.stringify(r)); };
   // Sempre três escolhas distintas; as que não são opções da cena valem como texto escrito.
-  const o = M.opcoes(s), e = M.escolhas(s); assert.equal(e.length, 3, s.cena.t); if (e[2].escrita) { const c = JSON.parse(JSON.stringify(s)); M.livre(c, e[2].l); assert(c.log.some(l => l.d)); } assert.equal(new Set(e.map(x => x.id)).size, e.length); assert(e.every(x => x.escrita || o.some(y => y.id === x.id)));
+  const o = M.opcoes(s), e = M.escolhas(s); assert.equal(e.length, 3, s.cena.t); if (e[2].escrita) { const c = JSON.parse(JSON.stringify(s)); M.livre(c, e[2].l, 'agir', e[2].per); assert(c.log.some(l => l.d)); } assert.equal(new Set(e.map(x => x.id)).size, e.length); assert(e.every(x => x.escrita || o.some(y => y.id === x.id)));
   // Desfazer volta exatamente ao que era, e a mesma ação repete os mesmos dados.
   s.id = 'c1'; const antes = limpo(s); M.fotografa(s, {}); M.livre(s, ['ataco', 'escalo', 'falo com ela', 'mais combate'][k % 4], ['agir', 'agir', 'falar', 'guiar'][k % 4]); const d1 = s.log.filter(l => l.d).slice(-1).map(l => l.d.n), dados = s.ant.dados.slice();
   const a = M.desfaz(s); assert.deepEqual(limpo(s), antes); assert.deepEqual(a.dados, dados); assert.equal(M.desfaz(s), null);
