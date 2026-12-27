@@ -35,6 +35,7 @@ A mesa de dados (d4 a d100) fica no botão com o ícone de d20 e na tela inicial
 - `public/estado.js`: esquema fixo da resposta do Gemini, validação e aplicação na ficha. Usado pelo servidor e pelo navegador.
 - `public/classes.js`: classes, vida, carga, tipos de item e o que cada classe soma ou perde nos testes.
 - `public/mundos.js`: mundos novos e personagens prontos. `public/memoria.js`: cartões, memória em camadas, busca e diário de sessão.
+- `public/golpes.js`: marca de cada golpe dos inimigos e desenho das armas do herói. Inimigo novo: some uma linha em `GOLPES`.
 - `public/palco.js`: arte dos lugares e som ambiente, gerados no aparelho.
 - `public/campanha.js`: formato da campanha salva, migração, desfazer, escolhas, limites, resumo, diário e importar/exportar.
 - `public/sw.js` e `public/manifest.webmanifest`: instalação e uso sem rede. Arquivo novo em `public/` entra sozinho no servidor; para abrir sem rede, some à lista do `sw.js`.
