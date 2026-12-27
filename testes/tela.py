@@ -32,7 +32,7 @@ try:
         p = pagina(); audita(p, 'início'); p.locator('#mundos button').first.click(); p.wait_for_timeout(100); audita(p, 'criação'); p.screenshot(path=f'{IMG}/1-criacao.png', full_page=True); p.click('#pvai'); ok(p.is_visible('#nome'), 'não avança sem nome'); p.fill('#nome', 'Eldrin'); p.click('#pvai'); audita(p, 'aparência'); p.click('#pvai'); audita(p, 'combinados')
         p.check('#ln-criancas'); p.fill('#ln-livre', 'aranhas gigantes'); p.select_option('#ln-tom', 'leve'); p.click('#pfim'); p.wait_for_selector('#escolhas button'); p.wait_for_timeout(200)
         # 1. três escolhas, com o texto livre sempre à mão
-        ok(p.locator('#escolhas button').count() == 3 and p.is_visible('#txt'), 'três escolhas e campo livre'); ok(not p.is_visible('#ops'), 'mais ações recolhidas no celular'); audita(p, 'conversa'); p.screenshot(path=f'{IMG}/2-conversa.png')
+        ok('Requer teste de: Mente' in p.inner_text('#escolhas'), 'aviso do teste'); ok(p.locator('#escolhas button').count() == 3 and p.is_visible('#txt'), 'três escolhas e campo livre'); ok(not p.is_visible('#ops'), 'mais ações recolhidas no celular'); audita(p, 'conversa'); p.screenshot(path=f'{IMG}/2-conversa.png')
         p.click('#mais'); ok(p.is_visible('#ops') and p.locator('#ops button').count() >= 2, 'mais ações abrem'); p.click('#mais')
         # 2. modos
         diz(p, 'escalo o muro'); p.click('#modos >> text=Falar'); diz(p, 'Quem mandou você?'); ok(p.locator('.fala.eu').last.get_attribute('data-m') == 'falar' and 'Persuasão' in p.locator('.dado').last.inner_text(), 'falar')
@@ -73,7 +73,7 @@ try:
         for _ in range(8):
             if est()['esc']: break
             diz(e, 'olho em volta')
-        t3 = e.locator('#escolhas button').first.inner_text().split('\n')[0]; n = len(pedidos()); e.screenshot(path=f'{IMG}/9-escolhas-ia.png'); e.locator('#escolhas button').first.click(); e.wait_for_function(PRONTO); ok(t3.startswith('Sigo a trilha') and pedidos()[-1]['acao'] == t3 and len(pedidos()) == n + 1, 'escolha da IA vira ação')
+        t3 = e.locator('#escolhas button').first.inner_text().split('\n')[0]; n = len(pedidos()); e.screenshot(path=f'{IMG}/9-escolhas-ia.png'); e.locator('#escolhas button').first.click(); e.wait_for_function(PRONTO); ok('Investigação' in e.locator('.dado').last.inner_text() and pedidos()[-1]['periciaRolada'] == 'Investigação', 'teste avisado é o teste rolado'); ok(t3.startswith('Sigo a trilha') and pedidos()[-1]['acao'] == t3 and len(pedidos()) == n + 1, 'escolha da IA vira ação')
         def torto(acao, vezes, aplica):
             for _ in range(20):
                 if est()['cena']['t'] == 'local': break

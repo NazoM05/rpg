@@ -11,7 +11,7 @@ const DELTA = OBJ({
   relogios: LISTA(OBJ({ nome: TXT, tipo: UM('ameaca', 'progresso'), avanca: INT(-1, 2), total: INT(4, 8) }), 2),
   tensao: INT(-2, 3),
 });
-const FINAL = OBJ({ narracao: TXT, escolhas: LISTA(TXT, 3), delta: DELTA });
+const FINAL = OBJ({ narracao: TXT, escolhas: LISTA(TXT, 3), testes: LISTA(UM(...Object.keys(PERICIAS)), 3), delta: DELTA });
 const FORMATO_IA = OBJ({ pericia: UM(...Object.keys(PERICIAS)), usando: TXT, opcao: TXT, efeito: UM('nada', 'pista', 'escapar'), sucesso: FINAL, falha: FINAL });
 
 // Devolve o primeiro problema encontrado, ou '' se x segue o esquema f.
@@ -34,7 +34,7 @@ function validaResposta(x, modo, ids) {
   const so1 = modo === 'guiar' || (modo === 'agir' && ids.includes(x.opcao)), r = { pericia: x.pericia, usando: curto(x.usando, 40), opcao: so1 && modo === 'agir' ? x.opcao : '', efeito: x.efeito };
   for (const k of ['sucesso', 'falha']) {
     const f = x[k], d = f.delta, nomes = l => l.map(i => curto(i, 60)).filter(Boolean), itens = l => l.map(i => ({ ...i, nome: curto(i.nome, 60), nota: curto(i.nota || '', 160) })).filter(i => i.nome);
-    r[k] = { narracao: f.narracao.trim().slice(0, 1500), escolhas: nomes(f.escolhas.map(e => curto(e, 90))), delta: { ...d, ganha: nomes(d.ganha), perde: nomes(d.perde), missoes: itens(d.missoes), npcs: itens(d.npcs), relogios: itens(d.relogios) } };
+    r[k] = { narracao: f.narracao.trim().slice(0, 1500), escolhas: nomes(f.escolhas.map(e => curto(e, 90))), testes: f.testes.length === 3 ? [...f.testes] : [], delta: { ...d, ganha: nomes(d.ganha), perde: nomes(d.perde), missoes: itens(d.missoes), npcs: itens(d.npcs), relogios: itens(d.relogios) } };
     if (k === 'falha' && so1) continue;
     if (!r[k].narracao) return { erro: `resposta.${k}.narracao está vazia` };
     if (new Set(r[k].escolhas).size !== 3) return { erro: `resposta.${k}.escolhas precisa de 3 textos diferentes` };

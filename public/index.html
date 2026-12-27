@@ -172,6 +172,10 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 const $ = i => document.getElementById(i), cria = (t, p, ...f) => { const e = Object.assign(document.createElement(t), p); e.append(...f); return e; };
 const mostra = d => d.showModal ? d.showModal() : d.setAttribute('open', ''), fecha = d => d.close ? d.close() : d.removeAttribute('open');
 const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k] || IC.estrela}"/></svg>`;
+// Um ícone por tipo de teste: 15 perícias, os 4 atributos e a fuga.
+const IT = { Atletismo: 'M2 12H22M5 7V17M8 5V19M16 5V19M19 7V17', 'Luta corpo a corpo': 'M6 11V7a2 2 0 0 1 4 0a2 2 0 0 1 4 0a2 2 0 0 1 4 0V13Q18 20 12 20Q6 20 6 13ZM10 7V11M14 7V11M6 13H12', Pontaria: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 1V5M12 19V23M1 12H5M19 12H23', Acrobacia: 'M15 3a2 2 0 1 0 0 4a2 2 0 1 0 0-4M4 10L9 7L14 10L11 15L16 21M11 15L5 20M14 10L20 12', Furtividade: 'M3 12Q12 3 21 12Q12 21 3 12ZM4 20L20 4', Furto: 'M8 8Q3 14 5 19Q12 22 19 19Q21 14 16 8ZM8 8H16M9 8L7 3H17L15 8M12 12V17', 'Investigação': 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21', 'Percepção': 'M2 12Q12 2 22 12Q12 22 2 12ZM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', Conhecimento: 'M12 6Q8 3 3 4V19Q8 18 12 21Q16 18 21 19V4Q16 3 12 6V21', Medicina: 'M9 3H15V9H21V15H15V21H9V15H3V9H9Z', Arcanismo: 'M4 20L15 9M13 7L17 11M19 2V6M17 4H21M8 3V7M6 5H10M20 14V18M18 16H22', 'Persuasão': 'M4 4H20V16H11L6 20V16H4ZM8 9H16M8 12H13', 'Intimidação': 'M5 10a7 7 0 0 1 14 0V15L16 17V20H8V17L5 15ZM9 10V12M15 10V12M12 14V16', 'Enganação': 'M4 5Q12 8 20 5V12Q18 20 12 21Q6 20 4 12ZM8 11H10M14 11H16M9 16Q12 14 15 16', 'Atuação': 'M9 18a3 3 0 1 0-6 0a3 3 0 1 0 6 0V5L20 3V16M20 16a3 3 0 1 0-6 0a3 3 0 1 0 6 0M9 9L20 7', Fuga: 'M13 4H5V20H13M10 12H21M17 8L21 12L17 16',
+  'Força': 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', Agilidade: 'M5 21Q6 9 19 3Q20 15 9 16M5 21L14 9', Mente: 'M9 20V17Q4 15 4 10Q4 3 12 3Q19 3 19 10L21 14H19V17H15V20M9 9Q12 6 15 9Q15 11 12 12V13', 'Presença': 'M4 19L3 7L8 11L12 4L16 11L21 7L20 19Z' };
+const ic2 = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, icT = t => ic2(IT[t.per] || IT[ATR[t.a]]);
 const IC = { atacar: 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', investigar: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21', conversar: 'M4 4H20V16H11L6 20V16H4Z', viajar: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M15.5 8.5L13.5 13.5L8.5 15.5L10.5 10.5Z', comprar: 'M5 8H19L20 21H4ZM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8', descansar: 'M20 14A8.5 8.5 0 1 1 10 4A7 7 0 0 0 20 14Z', fugir: 'M7 3V14L4 17V20H20V17L13 14V3Z', curar: 'M9.5 3H14.5M10.5 3V9L5.5 17A3 3 0 0 0 8 21H16A3 3 0 0 0 18.5 17L13.5 9V3M8 15H16', ajudar: 'M12 20L4 12A5 5 0 0 1 12 6.5A5 5 0 0 1 20 12Z', esconder: 'M3 7Q12 3 21 7Q20 17 12 21Q4 17 3 7ZM7 11Q9 9 11 11M13 11Q15 9 17 11', For: 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', Agi: 'M5 21Q6 9 19 3Q20 15 9 16M5 21L14 9', Men: 'M12 6Q8 3 3 4V19Q8 18 12 21Q16 18 21 19V4Q16 3 12 6V21', Pre: 'M4 19L3 7L8 11L12 4L16 11L21 7L20 19Z', moeda: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7L15 12L12 17L9 12Z', estrela: 'M12 3L14.7 9L21 9.7L16.3 14L17.7 20.5L12 17L6.3 20.5L7.7 14L3 9.7L9.3 9Z', mestre: 'M12 3Q5 5 5 14L3 21H21L19 14Q19 5 12 3ZM8.5 13Q12 8 15.5 13Q12 18 8.5 13', som: 'M4 9.5V14.5H8L13 19V5L8 9.5ZM16 9Q18 12 16 15M18.5 6.5Q22.5 12 18.5 17.5', mudo: 'M4 9.5V14.5H8L13 19V5L8 9.5ZM16.5 9.5L21.5 14.5M21.5 9.5L16.5 14.5', pausa: 'M8 5V19M16 5V19', mic: 'M12 3a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21H15.5', parar: 'M7 7H17V17H7Z', refazer: 'M20 5V10H15M19.5 10A8 8 0 1 0 20 14', desfazer: 'M4 5V10H9M4.5 10A8 8 0 1 1 4 14', baixar: 'M12 4V15M7.5 11L12 15.5L16.5 11M5 20H19', copiar: 'M9 9H19V20H9ZM15 9V5H5V16H9', diario: 'M6 4H18V20H6ZM9.5 8H14.5M9.5 12H14.5M9.5 4V20', escudo: 'M12 3L20 6Q20 16 12 21Q4 16 4 6Z', onda: 'M3 12Q5.5 5 8 12T13 12T18 12T21 12M3 17Q5.5 13 8 17T13 17T18 17T21 17', semOnda: 'M3 12Q5.5 5 8 12T13 12T18 12T21 12M4 20L20 4', dado: 'M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16M18 16L12 22.5L6 16M2.5 7L6 16' };
 </script>
 <script src="voz-ui.js"></script>
@@ -265,7 +269,7 @@ const veredito = d => d.quem ? (d.n === 20 ? 'Golpe crítico em você' : d.n ===
 function cartaoDado(d) {
   const e = cria('div', { className: 'dado' + (d.quem ? ' dele' : '') + (bomPraMim(d) ? '' : ' mal') }), face = cria('div', { className: 'face' });
   face.innerHTML = d20(d.n, !bomPraMim(d));
-  e.append(cria('strong', { textContent: d.titulo }), cria('small', { textContent: d.quem ? `${artigo('O', d.quem)} ataca. Sua Defesa: ${d.dt}` : `Teste de ${d.atr}, DT ${d.dt}` }), ...(d.usando ? [cria('small', { className: 'usa', textContent: 'Usando: ' + d.usando })] : []), face,
+  const nome = cria('strong', { textContent: d.titulo }); nome.insertAdjacentHTML('afterbegin', d.quem ? ic('atacar') : ic2(IT[d.titulo] || IT[d.atr] || IT.Mente)); e.append(nome, cria('small', { textContent: d.quem ? `${artigo('O', d.quem)} ataca. Sua Defesa: ${d.dt}` : `Teste de ${d.atr}, DT ${d.dt}` }), ...(d.usando ? [cria('small', { className: 'usa', textContent: 'Usando: ' + d.usando })] : []), face,
     cria('div', { className: 'res' }, cria('b', { textContent: `${veredito(d)}: ${d.tot}` }), cria('span', { textContent: `Dado ${d.n} + ${d.base} de ${d.atr}` + (d.itens ? ` + ${d.itens} ${d.extra ? 'por guarda aberta' : 'de itens'}` : '') + ` = ${d.tot}` })));
   e.rola = () => { const cv = cria('canvas', { width: 260, height: 260 }); face.textContent = ''; face.append(cv); return rolaD20(cv, d.n, { ms: d.quem ? 1150 : 1600, cor: bomPraMim(d) ? 'ouro' : 'ferro' }); };
   if (d.guardado) delete e.rola;
@@ -311,7 +315,7 @@ function pinta() {
     const sp = ini.querySelector('.spr'), pv = c.ini + c.pv; if (ini.dataset.n !== c.ini) { ini.dataset.n = c.ini; sp.innerHTML = spriteInimigo(c.ini); } else if (ini.dataset.pv !== pv) { ini.classList.remove('leva'); void ini.offsetWidth; ini.classList.add('leva'); }
     ini.dataset.pv = pv; ini.classList.toggle('fora', c.t === 'caido'); ini.querySelector('span').textContent = `${artigo('O', c.ini)}: ${c.pv}/${c.max}`; ini.querySelector('i').style.width = c.pv / c.max * 100 + '%';
   } else ini.dataset.n = '';
-  const tres = escolhas(s), botao = o => { const b = cria('button', { type: 'button', className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => o.escrita ? envia(o.l, 'agir') : age(() => jogar(s, o.id), { op: o.id }) }); b.innerHTML = ic(o.i); return b; }, sub = o => o.a ? [cria('small', { textContent: ATR[o.a] + ' +' + bonus(s, o.a) })] : [];
+  const tres = escolhas(s), botao = o => { const b = cria('button', { type: 'button', className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => o.escrita ? envia(o.l, 'agir', o.per || '') : age(() => jogar(s, o.id), { op: o.id }) }); const t = testeDe(s, o); b.innerHTML = t ? icT(t) : ic(o.i); return b; }, sub = o => { const t = testeDe(s, o); return t ? [cria('small', { className: 'req', textContent: `Requer teste de: ${ATR[t.a]} +${bonus(s, t.a)}` })] : []; };
   troca($('escolhas'), ...tres.map(o => { const b = botao(o); b.append(cria('span', { textContent: o.l }), ...sub(o)); return b; }));
   troca($('ops'), ...opcoes(s).filter(o => !tres.some(x => x.id === o.id)).map(o => { const b = botao(o); b.append(o.l, ...sub(o)); return b; }));
   const volta = (k, t, f) => { const b = cria('button', { type: 'button', disabled: pensando || !s.ant, onclick: f }); b.innerHTML = ic(k); b.append(t); return b; };
@@ -371,11 +375,11 @@ async function pede(rota, ped) {
   } catch { return null; } finally { clearTimeout(prazo); }
 }
 $('ac').onsubmit = e => { e.preventDefault(); const t = $('txt').value.replace(/\s+/g, ' ').trim(); if (!t || pensando) return; revisa(false); $('menc').hidden = true; envia(t, modo); };
-async function envia(t, m) {
-  const s = jogo, p = preparaIA(s, t, m), meu = ++turno; pensando = true; pinta();
+async function envia(t, m, per = '') {
+  const s = jogo, p = preparaIA(s, t, m, per), meu = ++turno; pensando = true; pinta();
   const r = p && await pede('api/narrar', p.pedido);
   if (jogo !== s || meu !== turno) return; pensando = false;
-  if ($('txt').value.replace(/\s+/g, ' ').trim() === t) { $('txt').value = ''; cresce(); } age(() => { if (!r || !aplicaIA(s, t, r, m)) livre(s, t, m); }, { texto: t, modo: m }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
+  if ($('txt').value.replace(/\s+/g, ' ').trim() === t) { $('txt').value = ''; cresce(); } age(() => { if (!r || !aplicaIA(s, t, r, m, per)) livre(s, t, m, per); }, { texto: t, modo: m, per }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
 }
 // ----- Modos de entrada
 const MODOS = { agir: ['Agir', 'O que você faz?'], falar: ['Falar', 'Escreva a sua fala...'], guiar: ['Guiar', 'Oriente o mestre...'] };
@@ -389,7 +393,7 @@ const larga = matchMedia('(min-width:860px)'), mostraMais = l => { $('mais').set
 function volta1() { const a = desfaz(jogo); if (a) { tts.para(); pintaLog(); } return a; }
 function refaz() {
   const s = jogo, a = volta1(); if (!a) return; const c = a.acao || {}; pinta();
-  if (c.texto) envia(c.texto, c.modo); else if (c.ficha) rolaDaFicha(c.ficha[0], c.ficha[1]); else if (c.pulo) $('pula').click(); else if (c.op && opcoes(s).some(o => o.id === c.op)) age(() => jogar(s, c.op), c);
+  if (c.texto) envia(c.texto, c.modo, c.per); else if (c.ficha) rolaDaFicha(c.ficha[0], c.ficha[1]); else if (c.pulo) $('pula').click(); else if (c.op && opcoes(s).some(o => o.id === c.op)) age(() => jogar(s, c.op), c);
 }
 $('pula').onclick = () => { const s = jogo; turno++; pensando = false; stt.cancela(); [...$('log').children].forEach(x => { x.hidden = false; x.classList.remove('rolando'); }); age(() => pulaCena(s), { pulo: 1 }); };
 function rolaDaFicha(a, per) {
@@ -540,7 +544,7 @@ function pintaFicha() {
   const trava = pensando || !!s.guardado;
   troca($('fa'), ...Object.keys(ATR).map(a => { const b = cria('button', { type: 'button', className: 'at', disabled: trava, onclick: () => rolaDaFicha(a, '') }, cria('b', { textContent: '+' + bonus(s, a) }), ATR[a]); b.setAttribute('aria-label', `Rolar ${ATR[a]}, bônus ${bonus(s, a)}`); return b; }));
   troca($('fg'), ...(h.pts ? Object.keys(ATR).map(a => { const b = cria('button', { type: 'button', textContent: '+1', onclick: () => { h.at[a]++; h.pts--; s.ant = null; grava(s); pinta(); } }); b.setAttribute('aria-label', 'Aumentar ' + ATR[a]); return b; }) : []));
-  troca($('fe'), ...Object.entries(PERICIAS).map(([p, a]) => cria('button', { type: 'button', disabled: trava, onclick: () => rolaDaFicha(a, p) }, p, cria('b', { textContent: '+' + bonus(s, a) }))));
+  troca($('fe'), ...Object.entries(PERICIAS).map(([p, a]) => (() => { const b = cria('button', { type: 'button', disabled: trava, onclick: () => rolaDaFicha(a, p) }, cria('span', { textContent: p }), cria('b', { textContent: '+' + bonus(s, a) })); b.insertAdjacentHTML('afterbegin', icT({ per: p, a })); return b; })()));
   const it = (i, n, x) => html('it', ic(i), n, cria('small', { textContent: x }));
   troca($('ft'), it('moeda', w.moeda, h.ouro), it('curar', w.cura, h.cura), ...h.itens.map(i => it(i.a, i.n.replace(/^(os?|as?) /, ''), '+1 ' + ATR[i.a])), ...h.bolsa.map(n => it('estrela', n.replace(/^(os?|as?) /, ''), 'da história')), ...(h.trof || []).map(x => it('comprar', x.n, `${x.q > 1 ? x.q + ' x ' : ''}vale ${x.v}`)));
   pintaMapa(s); pintaMemoria();
