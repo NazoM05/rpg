@@ -4,9 +4,9 @@
 // Para plugar outra API de voz, basta criar um motor com { nome, disponivel(), fala(texto, opções), para() }.
 
 const ESTILOS_VOZ = {
-  epico: { n: 'Narrador épico', d: 'Grave e firme', tom: .65, ritmo: .95 },
-  misterioso: { n: 'Misterioso', d: 'Baixo e arrastado', tom: .8, ritmo: .82 },
-  calmo: { n: 'Calmo', d: 'Suave e sem pressa', tom: 1.05, ritmo: .9 },
+  epico: { n: 'Narrador épico', d: 'Grave e firme', tom: .94, ritmo: 1 },
+  misterioso: { n: 'Misterioso', d: 'Baixo e tenso', tom: .9, ritmo: .93 },
+  calmo: { n: 'Calmo', d: 'Suave e sem pressa', tom: 1, ritmo: .96 },
 };
 const VELOCIDADES = [1, 1.25, 1.5];
 
@@ -22,7 +22,8 @@ function partesDaFala(texto) {
   for (const frase of String(texto).replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]*["”']*\s*/g) || []) {
     let r = frase;
     while (r.length > 180) { const i = r.lastIndexOf(' ', 180), c = i > 0 ? i + 1 : 180; partes.push(r.slice(0, c)); r = r.slice(c); }
-    if (r.trim()) partes.push(r);
+    // Frases curtas vão juntas: falar uma por vez abre um buraco entre elas e soa como robô.
+    const u = partes.length - 1; if (u >= 0 && partes[u].length + r.length <= 180) partes[u] += r; else if (r.trim()) partes.push(r);
   }
   return partes;
 }
@@ -30,7 +31,10 @@ function partesDaFala(texto) {
 // ----- Motor grátis: a voz do próprio aparelho.
 function motorNavegador() {
   const s = window.speechSynthesis; let vez = 0, relogio = null, espera = 0;
-  const vozes = () => s ? s.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => /BR/i.test(b.lang) - /BR/i.test(a.lang)) : [];
+  // Vozes neurais e aprimoradas primeiro. As sintéticas do iPhone (Eloquence) por último: só quando não há outra.
+  const nota = v => (/BR/i.test(v.lang) ? 10 : 0) + (/natural|neural|premium|enhanced|aprimorad|siri/i.test(v.name + v.voiceURI) ? 4 : 0) + (/google|online/i.test(v.name) ? 2 : 0) - (sintetica(v) ? 8 : 0);
+  const sintetica = v => /eloquence/i.test(v.voiceURI) || /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|vov[oó]|vov[oô])\b/i.test(v.name);
+  const vozes = () => s ? s.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => nota(b) - nota(a)) : [];
   const para = () => { vez++; clearInterval(relogio); clearTimeout(espera); if (s) s.cancel(); };
   return {
     nome: 'navegador', vozes, para, disponivel: () => !!s,
@@ -40,7 +44,7 @@ function motorNavegador() {
       const proxima = () => {
         if (minha !== vez) return; clearInterval(relogio);
         if (i >= partes.length) return aoFim();
-        const p = partes[i], u = new SpeechSynthesisUtterance(p), v = vozes(); u.lang = 'pt-BR'; u.voice = v.find(x => x.voiceURI === voz) || v[0] || null; u.pitch = e.tom; u.rate = e.ritmo * vel;
+        const p = partes[i], u = new SpeechSynthesisUtterance(p), v = vozes(); u.lang = 'pt-BR'; u.voice = v.find(x => x.voiceURI === voz) || v[0] || null; u.pitch = u.voice && sintetica(u.voice) ? 1 : e.tom; u.rate = e.ritmo * vel;
         let comecou = 0, marca = 0;
         u.onstart = () => { if (minha !== vez) return; clearTimeout(espera); comecou = Date.now(); aoTocar(); clearInterval(relogio); relogio = setInterval(() => { if (!marca) aoProgresso((feito + Math.min(p.length, (Date.now() - comecou) / 1000 * 14 * u.rate)) / total); }, 200); };
         u.onboundary = x => { if (minha === vez) { marca = 1; aoProgresso((feito + x.charIndex) / total); } };
@@ -57,16 +61,18 @@ function motorNavegador() {
 
 // ----- Motor de voz realista: o servidor fala com ElevenLabs ou OpenAI em /api/voz.
 function motorServidor({ rota = 'api/voz', disponivel }) {
-  let vez = 0; const som = new Audio(), guarda = new Map();
+  // volta: sem cota, só pergunta de novo depois de alguns minutos
+  let vez = 0, volta = 0; const som = new Audio(), guarda = new Map();
   const para = () => { vez++; som.pause(); };
   return {
-    nome: 'servidor', disponivel, para, som,
+    nome: 'servidor', disponivel: () => disponivel() && Date.now() > volta, para, som,
     async fala(texto, { estilo, vel, inicio, aoTocar, aoProgresso, aoFim, aoErro }) {
       para(); const minha = vez, chave = estilo + '|' + texto;
       try {
         let url = guarda.get(chave);
         if (!url) {
           const r = await fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto, estilo }) });
+          if (r.status === 429) volta = Date.now() + 3e5;
           if (!r.ok) throw Error('voz ' + r.status);
           url = URL.createObjectURL(await r.blob()); guarda.set(chave, url);
           if (guarda.size > 20) { const [k, u] = guarda.entries().next().value; URL.revokeObjectURL(u); guarda.delete(k); }
@@ -82,14 +88,14 @@ function motorServidor({ rota = 'api/voz', disponivel }) {
 }
 
 // Tenta os motores na ordem recebida; se um falha, passa para o próximo.
-function useTextToSpeech({ motores, prefs, aoErro }) {
+function useTextToSpeech({ motores, prefs, aoErro, aoTrocar = () => {} }) {
   const est = criaEstado({ id: null, fase: 'parado', progresso: 0 }); let texto = '', fila = [], atual = null;
   const para = () => { fila = []; if (atual) atual.para(); est.muda({ id: null, fase: 'parado', progresso: 0 }); };
   function comeca(inicio) {
-    const p = prefs(), id = est.le().id, usaveis = motores.filter(m => m.disponivel() && (p.motorVoz !== 'navegador' || m.nome === 'navegador'));
+    const p = prefs(), id = est.le().id, usaveis = motores.filter(m => m.disponivel() && (p.motorVoz === 'auto' || m.nome === p.motorVoz));
     const tenta = k => {
       const m = usaveis[k]; if (!m) { para(); return aoErro('falhou'); }
-      if (atual) atual.para(); atual = m; est.muda({ fase: 'gerando', progresso: inicio });
+      if (atual) atual.para(); atual = m; est.muda({ fase: 'gerando', progresso: inicio }); if (m.nome === 'navegador' && p.motorVoz === 'auto') aoTrocar();
       m.fala(texto, { estilo: p.estilo, vel: p.vel, voz: p.voz, inicio,
         aoTocar: () => est.muda({ fase: 'tocando' }), aoProgresso: v => est.muda({ progresso: Math.max(0, Math.min(1, v)) }),
         aoFim: () => { est.muda({ id: null, fase: 'parado', progresso: 0 }); const f = fila.shift(); if (f) toca(f.id, f.texto, true); },

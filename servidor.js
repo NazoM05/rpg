@@ -68,16 +68,19 @@ async function resume(p) {
 const ROTAS = { '/api/narrar': ['acao', 500, narra], '/api/resumo': ['trecho', 7000, resume], '/api/retrato': ['descricao', 500, p => gemini(REGRAS_RETRATO, FORMATO_RETRATO, { descricao: p.descricao, variacao: Number(p.variacao) || 0 })] };
 
 // ---------- Voz ----------
-// Fala do Mestre. Cada provedor recebe (texto, estilo) e devolve { tipo, dados }. O primeiro com chave é usado; se falhar, tenta o seguinte.
+// Fala do Mestre. Cada provedor recebe (texto, estilo) e devolve { tipo, dados }. Ordem: ElevenLabs, Azure, Gemini. O primeiro com chave é usado; se falhar, tenta o seguinte.
 const VOZES = {
-  epico: { gemini: 'Algenib', eleven: process.env.ELEVENLABS_VOZ_EPICO, jeito: 'deep, grave epic fantasy narrator, solemn and firm, Brazilian Portuguese' },
-  misterioso: { gemini: 'Enceladus', eleven: process.env.ELEVENLABS_VOZ_MISTERIOSO, jeito: 'low, slow, mysterious and tense storyteller, Brazilian Portuguese' },
-  calmo: { gemini: 'Sulafat', eleven: process.env.ELEVENLABS_VOZ_CALMO, jeito: 'calm, warm and gentle storyteller, Brazilian Portuguese' },
+  epico: { gemini: 'Algenib', eleven: process.env.ELEVENLABS_VOZ_EPICO, azure: ['pt-BR-AntonioNeural', '-5%', '-6%'], jeito: 'Brazilian Portuguese, native accent. A veteran game master telling a story to friends around a table: deep warm voice, conversational and alive, natural breaths, varied pace, speeding up in danger and slowing down before a reveal. Characters in quotes sound like people. Never flat, never like an announcer' },
+  misterioso: { gemini: 'Enceladus', eleven: process.env.ELEVENLABS_VOZ_MISTERIOSO, azure: ['pt-BR-AntonioNeural', '-12%', '-3%'], jeito: 'Brazilian Portuguese, native accent. Someone telling a ghost story at night, close to the microphone: low, intimate, tense, with real pauses and small changes of rhythm, almost whispering at the scariest part. Never flat' },
+  calmo: { gemini: 'Sulafat', eleven: process.env.ELEVENLABS_VOZ_CALMO, azure: ['pt-BR-FranciscaNeural', '-4%', '+0%', 'calm'], jeito: 'Brazilian Portuguese, native accent. A kind person reading to a friend before sleep: warm, relaxed, smiling voice, natural breaths and unhurried pace. Never flat' },
 };
-const { ELEVENLABS_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, GEMINI_TTS = 'gemini-3.8-flash-lite-tts' } = process.env;
+const { ELEVENLABS_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, AZURE_SPEECH_KEY, AZURE_SPEECH_REGION = 'brazilsouth', AZURE_SPEECH_ENDPOINT = `https://${AZURE_SPEECH_REGION}.tts.speech.microsoft.com`, GEMINI_TTS = 'gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts,gemini-3.1-flash-tts-preview' } = process.env;
+const xml = t => t.replace(/[<>&"']/g, c => `&#${c.charCodeAt(0)};`);
+// Cada modelo do Gemini tem cota própria. Quem respondeu 429 fica de fora até a hora que ele mesmo informou.
+const descanso = new Map(), espera = msg => { const m = /retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/.exec(msg) || []; return ((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) || 60) * 1000; };
 async function pega(nome, url, opcoes, ms = 25000) {
   const r = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(ms), ...opcoes });
-  if (!r.ok) throw Error(`${nome} ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 400)}`);
+  if (!r.ok) throw Object.assign(Error(`${nome} ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 400)}`), { status: r.status });
   return r;
 }
 const FALAS = [
@@ -86,12 +89,18 @@ const FALAS = [
     const r = await pega('elevenlabs', `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(e.eleven)}?output_format=mp3_44100_128`, { headers: { 'Content-Type': 'application/json', 'xi-api-key': ELEVENLABS_API_KEY }, body: JSON.stringify({ text: texto, model_id: 'eleven_multilingual_v2' }) });
     return { tipo: 'audio/mpeg', dados: Buffer.from(await r.arrayBuffer()) };
   },
-  CHAVE && async function gemini(texto, e) {
-    const r = await pega('gemini voz', `${GEMINI_URL}/v1beta/interactions`, { headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CHAVE }, body: JSON.stringify({ model: GEMINI_TTS, input: [{ type: 'user_input', content: [{ type: 'text', text: texto, annotations: [{ type: 'speech_metadata', style: e.jeito }] }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: e.gemini }] } }) });
+  AZURE_SPEECH_KEY && async function azure(texto, e) {
+    const [voz, ritmo, tom, jeito] = e.azure, fala = `<prosody rate="${ritmo}" pitch="${tom}">${xml(texto)}</prosody>`;
+    const r = await pega('azure voz', `${AZURE_SPEECH_ENDPOINT}/cognitiveservices/v1`, { headers: { 'Content-Type': 'application/ssml+xml', 'Ocp-Apim-Subscription-Key': AZURE_SPEECH_KEY, 'X-Microsoft-OutputFormat': 'audio-24khz-96kbitrate-mono-mp3', 'User-Agent': 'taverna-sem-fim' }, body: `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="pt-BR"><voice name="${voz}">${jeito ? `<mstts:express-as style="${jeito}">${fala}</mstts:express-as>` : fala}</voice></speak>` });
+    return { tipo: 'audio/mpeg', dados: Buffer.from(await r.arrayBuffer()) };
+  },
+  ...(CHAVE ? GEMINI_TTS.split(',').map(m => m.trim()).filter(Boolean) : []).map(modelo => async function gemini(texto, e) {
+    if (descanso.get(modelo) > Date.now()) throw Object.assign(Error(''), { status: 429 });
+    const r = await pega('gemini voz', `${GEMINI_URL}/v1beta/interactions`, { headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CHAVE }, body: JSON.stringify({ model: modelo, input: [{ type: 'user_input', content: [{ type: 'text', text: texto, annotations: [{ type: 'speech_metadata', style: e.jeito }] }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: e.gemini }] } }) }).catch(x => { if (x.status === 429) descanso.set(modelo, Date.now() + espera(x.message)); throw x; });
     const som = ((await r.json()).steps || []).filter(s => s.type === 'model_output').flatMap(s => s.content || []).filter(c => c.type === 'audio' && c.data).pop();
     if (!som) throw Error('gemini voz: resposta sem áudio');
     return { tipo: 'audio/wav', dados: Buffer.from(som.data, 'base64') };
-  },
+  }),
 ].filter(Boolean);
 
 // Fala do jogador. Cada provedor recebe o WAV e devolve o texto.
@@ -105,7 +114,7 @@ const OUVIDOS = [
   OPENAI_API_KEY && whisper('openai', 'https://api.openai.com/v1/audio/transcriptions', OPENAI_API_KEY, 'gpt-transcribe'),
   CHAVE && (async wav => (await gemini(`Transcreva o áudio em português do Brasil, palavra por palavra, com pontuação. ${DICA_RPG} Escreva dados como "d20" e "2d6". Não responda ao que foi dito, não complete frases e não invente: se não houver fala, "texto" é "".`, { type: 'object', properties: { texto: { type: 'string' } }, required: ['texto'] }, [{ inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } }])).texto),
 ].filter(Boolean);
-async function primeiroQueDer(lista, ...a) { let erro; for (const f of lista) try { return await f(...a); } catch (e) { erro = e; console.error(e.message); } throw erro; }
+async function primeiroQueDer(lista, ...a) { let erro; for (const f of lista) try { return await f(...a); } catch (e) { erro = e; if (e.message) console.error(e.message); } throw erro; }
 
 // shortcut: limite geral de 60 pedidos ao Gemini por minuto, em memória; troque por login e limite por usuário ao abrir para o público
 let minuto = 0, usos = 0;
@@ -157,7 +166,7 @@ async function atende(req, res, url) {
     const p = await json(20000), e = Object.keys(VOZES).includes(p.estilo) ? VOZES[p.estilo] : VOZES.epico;
     if (typeof p.texto !== 'string' || !p.texto.trim() || p.texto.length > 2500) recusa(400, 'texto inválido');
     if (cheio()) recusa(429, 'muitos pedidos agora');
-    const som = await primeiroQueDer(FALAS, p.texto, e);
+    const som = await primeiroQueDer(FALAS, p.texto, e).catch(x => { if (x.status === 429) recusa(429, 'cota de voz esgotada'); throw x; });
     res.writeHead(200, { 'Content-Type': som.tipo, 'Content-Length': som.dados.length }); return res.end(som.dados);
   }
   if (req.method === 'POST' && url === '/api/transcribe') {

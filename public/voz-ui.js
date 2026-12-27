@@ -73,10 +73,10 @@ function VoiceSettingsModal({ el, prefs, tts, vozes, servidor, aoMudar }) {
       cria('button', { type: 'button', textContent: 'Ouvir exemplo', style: 'width:100%', onclick: () => tts.toca('exemplo', 'A porta da taverna range. Lá dentro, todos param de falar e olham para você.') }),
       liga('cfg-auto', 'Auto-Narrar', 'Lê cada nova resposta do Mestre', 'auto'), liga('cfg-envia', 'Enviar automaticamente ao parar de falar', 'Sem isso, você confere o texto antes', 'enviarSozinho'),
       lista('cfg-vel', 'Velocidade', 'vel', VELOCIDADES.map(x => [x, String(x).replace('.', ',') + 'x'])),
-      lista('cfg-motor', 'Voz do Mestre', 'motorVoz', [['auto', srv.voz ? 'Realista' : 'Do aparelho (a realista não está ligada)'], ['navegador', 'Só a do aparelho']]),
+      lista('cfg-motor', 'Voz do Mestre', 'motorVoz', [['auto', srv.voz ? 'Realista' : 'Do aparelho (a realista não está ligada)'], ['servidor', 'Só a realista (sem voz quando a cota acabar)'], ['navegador', 'Só a do aparelho']]),
       ...(v.length ? [lista('cfg-voz', 'Voz do aparelho', 'voz', [['', 'Automática'], ...v.map(x => [x.voiceURI, x.name])])] : []),
       lista('cfg-fala', 'Microfone', 'motorFala', [['auto', srv.transcricao ? 'Transcrição do jogo' : 'Do navegador'], ['navegador', 'Só a do navegador']]),
-      cria('p', { className: 'dica', textContent: 'A voz realista envia o texto do Mestre, e a transcrição envia a sua gravação, para um serviço de IA (Gemini, do Google, por padrão). O jogo não guarda os áudios.' }),
+      cria('p', { className: 'dica', textContent: 'A voz realista tem uma cota grátis por dia. Quando acaba, entra a do aparelho, que no iPhone costuma soar robótica. A voz realista envia o texto do Mestre, e a transcrição envia a sua gravação, para um serviço de IA (Google ou Microsoft). O jogo não guarda os áudios.' }),
       cria('button', { type: 'button', className: 'forte', textContent: 'Fechar', style: 'width:100%', onclick: () => { tts.para(); fecha(el); } }));
   };
   el.querySelector('h2').id = 'vt';

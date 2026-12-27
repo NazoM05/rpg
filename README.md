@@ -49,7 +49,9 @@ A mesa de dados (d4 a d100) fica no botão com o ícone de d20 e na tela inicial
 
 O primeiro provedor com chave é usado, e o seguinte entra se ele falhar. Sem nenhum, o navegador fala e ouve sozinho.
 
-- Fala: ElevenLabs (`ELEVENLABS_API_KEY` e `ELEVENLABS_VOZ_EPICO`, `ELEVENLABS_VOZ_MISTERIOSO`, `ELEVENLABS_VOZ_CALMO` com os IDs das vozes), depois Gemini (`GEMINI_API_KEY`; modelo em `GEMINI_TTS`).
+- Azure (voz neural, 500 mil caracteres grátis por mês no plano F0): crie um recurso Speech, plano F0, e defina `AZURE_SPEECH_KEY` e `AZURE_SPEECH_REGION` (ex.: `brazilsouth`).
+- Gemini: `GEMINI_TTS` aceita vários modelos separados por vírgula. Cada um tem cota própria, e o esgotado descansa até a hora informada pelo Google.
+- Fala: ElevenLabs (`ELEVENLABS_API_KEY` e `ELEVENLABS_VOZ_EPICO`, `ELEVENLABS_VOZ_MISTERIOSO`, `ELEVENLABS_VOZ_CALMO` com os IDs das vozes), depois Azure e Gemini (`GEMINI_API_KEY`).
 - Transcrição: Groq (`GROQ_API_KEY`), OpenAI (`OPENAI_API_KEY`), depois Gemini.
 - Outro provedor: acrescente uma função em `FALAS` (texto, estilo -> `{ tipo, dados }`) ou em `OUVIDOS` (WAV -> texto). A tela não muda.
 - A OpenAI anunciou o fim de `/audio/speech` para 6/1/2027, por isso ela não está em `FALAS`.

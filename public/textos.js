@@ -4,7 +4,7 @@ const MAIS_TEXTOS = {
     ['Uma criança entrega um embrulho e sai correndo. Dentro há terra {de:lug} e um nome escrito a carvão: {o:alvo}.', 'Descobrir quem mandou o aviso'],
     ['{O:npc} aposta que você não passa uma noite {em:lug}. A última pessoa que aceitou encontrou {o:alvo}.', 'Vencer a aposta {de:npc}'],
     ['Alguém anda usando o seu nome {em:lug} e deixou contas para você pagar. A descrição lembra demais {o:alvo}.', 'Limpar o seu nome'],
-    ['{O:npc} guardou um segredo por vinte anos: {o:tes} nunca se perdeu, foi levado para {o:lug}. {O:alvo} acabou de descobrir isso.', 'Achar {o:tes} antes que seja tarde'],
+    ['{O:npc} guardou um segredo por vinte anos: {o:tes} nunca se perdeu. Alguém levou para {o:lug}. {O:alvo} acabou de descobrir isso.', 'Achar {o:tes} antes que seja tarde'],
     ['Os caminhos se fecharam um a um, e só restou o que leva {a:lug}. Quem conhece a região diz que isso é coisa {de:alvo}.', 'Reabrir os caminhos'],
     ['Chega um convite para jantar {em:lug}. A assinatura é {de:alvo}. A tinta ainda está quente.', 'Aceitar o convite e sobreviver'],
     ['{O:npc} acorda sem lembrar o próprio nome. A última coisa que viu foi {o:alvo}, a caminho {de:lug}.', 'Recuperar a memória {de:npc}'],
