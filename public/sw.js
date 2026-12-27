@@ -1,6 +1,6 @@
 // Rede primeiro, cópia guardada quando não há rede. Só guarda respostas do próprio jogo (cabeçalho X-Taverna):
 // a tela de espera da hospedagem nunca substitui a página, e o app abre na hora mesmo com o servidor dormindo.
-const CAIXA = 'taverna-v1', BASE = ['/', 'conversa.css', 'textos.js', 'inimigos.js', 'mundos.js', 'estado.js', 'memoria.js', 'campanha.js', 'palco.js', 'motor.js', 'dado3d.js', 'voz.js', 'voz-ui.js', 'manifest.webmanifest', 'icone-192.png'];
+const CAIXA = 'taverna-v1', BASE = ['/', 'conversa.css', 'textos.js', 'inimigos.js', 'classes.js', 'mundos.js', 'estado.js', 'memoria.js', 'campanha.js', 'palco.js', 'motor.js', 'dado3d.js', 'voz.js', 'voz-ui.js', 'manifest.webmanifest', 'icone-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CAIXA).then(c => Promise.all(BASE.map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok && r.headers.get('X-Taverna') ? c.put(u, r) : null).catch(() => null))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CAIXA).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
