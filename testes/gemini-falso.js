@@ -1,11 +1,16 @@
-// Gemini de mentira para os testes de tela. A ação do jogador escolhe o comportamento: "FALHA" devolve erro, "LENTO" demora.
-let n = 0; const http = require('http');
+// Gemini de mentira para os testes de tela. Palavras na ação escolhem o comportamento:
+// FALHA erro da API; LENTO demora; TORTO1 erra o esquema só na primeira vez; TORTO2 erra sempre; CORTADO manda JSON pela metade; SEMESQUEMA recusa o esquema grande.
+let n = 0; const http = require('http'), fs = require('fs');
+const D0 = { hp: 0, ganha: [], perde: [], missoes: [], npcs: [], relogios: [], tensao: 0 }, fin = (narracao, d) => ({ narracao, escolhas: narracao ? [`Sigo a trilha ${n}`, 'Espero e observo a porta', 'Chamo quem estiver ouvindo'] : [], delta: { ...D0, ...d } });
 http.createServer((q, r) => { let b = ''; q.on('data', d => { b += d; }).on('end', () => {
   const p = JSON.parse(b), t = p.contents[0].parts[0].text, j = t ? JSON.parse(t) : {}, manda = (o, ms = 60) => setTimeout(() => r.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof o === 'string' ? o : JSON.stringify(o) }] } }] })), ms);
-  if (process.env.DIARIO) require('fs').appendFileSync(process.env.DIARIO, JSON.stringify(j) + '\n');
+  if (process.env.DIARIO) fs.appendFileSync(process.env.DIARIO, JSON.stringify(j) + '\n');
   if (j.descricao) return manda({ g: 'f' });
-  if (/FALHA/.test(j.acao)) { r.writeHead(400); return r.end('x'); }
-  n++; const ms = /LENTO/.test(j.acao) ? 4000 : 60;
-  if (j.modo === 'guiar') return manda({ pericia: 'Percepção', usando: '', opcao: '', narracao: `Rumo novo ${n}.`, sucesso: '', falha: '', efeito: 'nada', falhaMachuca: false }, ms);
-  manda({ pericia: j.modo === 'falar' ? 'Persuasão' : 'Atletismo', usando: 'corda', opcao: '', narracao: '', sucesso: `Deu certo ${n}.`, falha: `Deu errado ${n}.`, efeito: 'nada', falhaMachuca: false }, ms);
+  if (/FALHA/.test(j.acao) || /SEMESQUEMA/.test(j.acao) && p.generationConfig.responseJsonSchema) { r.writeHead(400); return r.end('x'); }
+  n++; const guia = j.modo === 'guiar', x = { pericia: j.modo === 'falar' ? 'Persuasão' : 'Atletismo', usando: guia ? '' : 'corda', opcao: '', efeito: 'nada',
+    sucesso: fin(guia ? `Rumo novo ${n}.` : `Deu certo ${n}.`, { ganha: ['a chave de osso'], missoes: [{ nome: 'Achar o gato da vizinha', situacao: 'nova', nota: 'Sumiu perto do poço' }], npcs: [{ nome: 'Tereza', atitude: 1, nota: 'Vende chás' }], relogios: [{ nome: 'A maré sobe', tipo: 'ameaca', avanca: 1, total: 6 }], tensao: 1 }),
+    falha: guia ? fin('') : fin(`Deu errado ${n}.`, { hp: -2, npcs: [{ nome: 'Tereza', atitude: -1, nota: 'Vende chás' }], relogios: [{ nome: 'A maré sobe', tipo: 'ameaca', avanca: 1, total: 6 }], tensao: 1 }) };
+  if (/TORTO2/.test(j.acao) || /TORTO1/.test(j.acao) && !j.correcao) { x.sucesso.delta.hp = 'muito'; x.falha.delta.hp = 'muito'; }
+  if (/CORTADO/.test(j.acao)) { const s = JSON.stringify(x); return manda(s.slice(0, s.length - 90)); }
+  manda(x, /LENTO/.test(j.acao) ? 4000 : 60);
 }); }).listen(process.env.PORT || 4001);

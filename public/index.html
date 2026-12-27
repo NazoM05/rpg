@@ -138,7 +138,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 <div class="lado"><div class="bl" id="fx"><div id="fb"></div><div id="fr" class="av"></div><h2 id="fn"></h2><p class="dica" id="fi"></p><div id="fm"></div></div>
 <div class="bl"><h3 id="fp">Atributos</h3><p class="dica dica-ficha">Toque para rolar. O resultado vale para a próxima ação que você escrever.</p><div id="fa"></div><div id="fg"></div><div id="fe" role="group" aria-label="Perícias"></div></div><div class="bl"><h3>Inventário</h3><div id="ft"></div></div></div>
 <div class="lado"><div class="bl"><h3>Mapa tático</h3><div id="mapa"></div><p class="dica" id="ml3" style="margin-top:8px"></p></div>
-<div class="bl"><h3>Diário</h3><p id="fo"></p><div id="pis"></div><p class="dica" id="fd"></p></div>
+<div class="bl"><h3>Missões</h3><p id="fo"></p><div id="pis"></div><p class="dica" id="fd"></p><div id="fmi"></div></div><div class="bl"><h3>Tensão<span id="tent"></span></h3><div id="ten" class="barra" role="meter" aria-label="Tensão" aria-valuemin="0" aria-valuemax="10"><i></i></div><p class="dica" style="margin:9px 0 4px">Sobe quando os testes falham e baixa quando você acerta ou descansa. Acima de 6, os inimigos atacam com +1.</p><div id="frl"></div></div>
 <div class="bl"><h3>Histórico de dados</h3><div id="fh"></div></div><div class="bl"><h3>Conhecidos</h3><div id="fc"></div></div><div class="bl" style="border:0"><h3>Campanha</h3><div class="lista-b" id="fk"></div><button id="fq" style="width:100%;margin-top:8px">Refazer retrato</button></div></div></aside></section>
 
 <dialog id="vozes" aria-labelledby="vt"></dialog>
@@ -155,6 +155,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 <ul id="mh" aria-label="Últimas rolagens"></ul><button id="mx" style="width:100%">Fechar</button></dialog>
 <script src="textos.js"></script>
 <script src="inimigos.js"></script>
+<script src="estado.js"></script>
 <script src="campanha.js"></script>
 <script src="motor.js"></script>
 <script src="dado3d.js"></script>
@@ -286,7 +287,7 @@ function pinta() {
     const sp = ini.querySelector('.spr'), pv = c.ini + c.pv; if (ini.dataset.n !== c.ini) { ini.dataset.n = c.ini; sp.innerHTML = spriteInimigo(c.ini); } else if (ini.dataset.pv !== pv) { ini.classList.remove('leva'); void ini.offsetWidth; ini.classList.add('leva'); }
     ini.dataset.pv = pv; ini.classList.toggle('fora', c.t === 'caido'); ini.querySelector('span').textContent = `${artigo('O', c.ini)}: ${c.pv}/${c.max}`; ini.querySelector('i').style.width = c.pv / c.max * 100 + '%';
   } else ini.dataset.n = '';
-  const tres = escolhas(s), botao = o => { const b = cria('button', { type: 'button', className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => age(() => jogar(s, o.id), { op: o.id }) }); b.innerHTML = ic(o.i); return b; }, sub = o => o.a ? [cria('small', { textContent: ATR[o.a] + ' +' + bonus(s, o.a) })] : [];
+  const tres = escolhas(s), botao = o => { const b = cria('button', { type: 'button', className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => o.escrita ? envia(o.l, 'agir') : age(() => jogar(s, o.id), { op: o.id }) }); b.innerHTML = ic(o.i); return b; }, sub = o => o.a ? [cria('small', { textContent: ATR[o.a] + ' +' + bonus(s, o.a) })] : [];
   troca($('escolhas'), ...tres.map(o => { const b = botao(o); b.append(cria('span', { textContent: o.l }), ...sub(o)); return b; }));
   troca($('ops'), ...opcoes(s).filter(o => !tres.some(x => x.id === o.id)).map(o => { const b = botao(o); b.append(o.l, ...sub(o)); return b; }));
   const volta = (k, t, f) => { const b = cria('button', { type: 'button', disabled: pensando || !s.ant, onclick: f }); b.innerHTML = ic(k); b.append(t); return b; };
@@ -295,6 +296,7 @@ function pinta() {
   $('ops').scrollLeft = 0; $('txt').disabled = $('env').disabled = $('mic').disabled = pensando; $('txt').placeholder = pensando ? 'O mestre está narrando...' : MODOS[modo][1]; $('env').className = 'forte' + (pensando ? ' pensa' : '');
   pintaFicha();
 }
+const nomeTensao = n => n < 3 ? 'calma' : n < 7 ? 'alerta' : 'perigo';
 const semMovimento = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rolaAte = (e, folga = 84) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - folga, behavior: semMovimento() ? 'auto' : 'smooth' });
 async function age(f, acao) {
@@ -337,7 +339,7 @@ function pintaMapa(s) {
 let semServidor = !!window.claude;
 async function pede(rota, ped) {
   if (semServidor) return null;
-  const c = new AbortController(), prazo = setTimeout(() => c.abort(), 25000);
+  const c = new AbortController(), prazo = setTimeout(() => c.abort(), 48000);
   try {
     const r = await fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ped), signal: c.signal });
     if (r.status === 404 || r.status === 501) semServidor = true;
@@ -349,7 +351,7 @@ async function envia(t, m) {
   const s = jogo, p = preparaIA(s, t, m), meu = ++turno; pensando = true; pinta();
   const r = p && await pede('api/narrar', p.pedido);
   if (jogo !== s || meu !== turno) return; pensando = false;
-  $('txt').value = ''; cresce(); age(() => { if (!r || !aplicaIA(s, t, r, m)) livre(s, t, m); }, { texto: t, modo: m }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
+  if ($('txt').value.replace(/\s+/g, ' ').trim() === t) { $('txt').value = ''; cresce(); } age(() => { if (!r || !aplicaIA(s, t, r, m)) livre(s, t, m); }, { texto: t, modo: m }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
 }
 // ----- Modos de entrada
 const MODOS = { agir: ['Agir', 'O que você faz?'], falar: ['Falar', 'Escreva a sua fala...'], guiar: ['Guiar', 'Oriente o mestre...'] };
@@ -464,15 +466,19 @@ function pintaFicha() {
   troca($('fg'), ...(h.pts ? Object.keys(ATR).map(a => { const b = cria('button', { type: 'button', textContent: '+1', onclick: () => { h.at[a]++; h.pts--; s.ant = null; grava(s); pinta(); } }); b.setAttribute('aria-label', 'Aumentar ' + ATR[a]); return b; }) : []));
   troca($('fe'), ...Object.entries(PERICIAS).map(([p, a]) => cria('button', { type: 'button', disabled: trava, onclick: () => rolaDaFicha(a, p) }, p, cria('b', { textContent: '+' + bonus(s, a) }))));
   const it = (i, n, x) => html('it', ic(i), n, cria('small', { textContent: x }));
-  troca($('ft'), it('moeda', w.moeda, h.ouro), it('curar', w.cura, h.cura), ...h.itens.map(i => it(i.a, i.n.replace(/^(os?|as?) /, ''), '+1 ' + ATR[i.a])), ...(h.trof || []).map(x => it('comprar', x.n, `${x.q > 1 ? x.q + ' x ' : ''}vale ${x.v}`)));
+  troca($('ft'), it('moeda', w.moeda, h.ouro), it('curar', w.cura, h.cura), ...h.itens.map(i => it(i.a, i.n.replace(/^(os?|as?) /, ''), '+1 ' + ATR[i.a])), ...h.bolsa.map(n => it('estrela', n.replace(/^(os?|as?) /, ''), 'da história')), ...(h.trof || []).map(x => it('comprar', x.n, `${x.q > 1 ? x.q + ' x ' : ''}vale ${x.v}`)));
   pintaMapa(s);
   $('fo').textContent = `Capítulo ${s.cap}: ${s.miss.obj}.`; troca($('pis'), ...[0, 1, 2].map(k => cria('i', { className: k < s.pist ? 'sim' : '' })));
   $('fd').textContent = `${s.pist} de 3 pistas. ` + (s.pist < 3 ? 'Explore, converse e enfrente o que aparecer.' : `Você já pode ir atrás ${artigo('de', s.miss.alvo)}.`);
   const ds = pensando ? null : s.log.map(lerDado).filter(Boolean).slice(-6).reverse();
   if (ds)
   troca($('fh'), ...(ds.length ? ds.map(d => html('rol' + (bomPraMim(d) ? '' : ' mal'), d20(d.n, !bomPraMim(d)), cria('span', {}, cria('b', { textContent: veredito(d) }), cria('br'), `${d.titulo}, ${d.quem ? 'Defesa' : 'DT'} ${d.dt}`), cria('b', { textContent: d.tot }))) : [cria('p', { className: 'dica', textContent: 'As rolagens da aventura aparecem aqui.' })]));
-  const cs = Object.entries(s.rel);
-  troca($('fc'), ...(cs.length ? cs.map(([n, v]) => { const nome = w.npcs[n][0].replace(/^(os?|as?) /, ''), b = cria('div', { className: 'barra' + (v < 0 ? '' : ' azul') }, cria('i')); b.firstChild.style.width = Math.min(100, Math.abs(v) * 25) + '%'; return cria('div', { className: 'con' }, cria('i', { className: 'l', textContent: nome[0].toUpperCase() }), cria('div', {}, `${nome}: ${v < 0 ? 'hostil' : v >= 3 ? 'de confiança' : v > 0 ? 'amigável' : 'neutro'}`, b)); }) : [cria('p', { className: 'dica', textContent: 'Procure alguém para conversar. Quem você conhecer aparece aqui.' })]));
+  const cs = conhecidos(s);
+  troca($('fc'), ...(cs.length ? cs.map(({ n, at: v, nota }) => { const nome = semArtigo(n), b = cria('div', { className: 'barra' + (v < 0 ? '' : ' azul') }, cria('i')); b.firstChild.style.width = Math.min(100, Math.abs(v) * 25) + '%'; return cria('div', { className: 'con' }, cria('i', { className: 'l', textContent: nome[0].toUpperCase() }), cria('div', {}, `${nome}: ${v < 0 ? 'hostil' : v >= 3 ? 'de confiança' : v > 0 ? 'amigável' : 'neutro'}`, ...(nota ? [cria('small', { textContent: nota })] : []), b)); }) : [cria('p', { className: 'dica', textContent: 'Procure alguém para conversar. Quem você conhecer aparece aqui.' })]));
+  $('ten').firstChild.style.width = s.tensao * 10 + '%'; $('ten').className = 'barra' + (s.tensao > 6 ? ' alta' : ''); $('ten').setAttribute('aria-valuenow', s.tensao); $('tent').textContent = `${s.tensao}/10, ${nomeTensao(s.tensao)}`;
+  troca($('frl'), ...s.relogios.map(r => { const p = cria('div', { className: 'gomos', role: 'img' }, ...Array.from({ length: r.t }, (_, k) => cria('i', { className: k < r.v ? 'sim' : '' }))); p.setAttribute('aria-label', `${r.v} de ${r.t}`); return cria('div', { className: 'rel ' + r.tipo }, cria('span', { textContent: r.n }), cria('b', { textContent: `${r.v}/${r.t}` }), p); }));
+  const SIT = { aberta: 'em andamento', concluida: 'concluída', perdida: 'perdida' }, ms = [...s.missoes].reverse().sort((a, b) => (b.sit === 'aberta') - (a.sit === 'aberta'));
+  troca($('fmi'), ...ms.map(m => cria('div', { className: 'mis ' + m.sit }, cria('b', { textContent: m.n }), cria('small', { textContent: SIT[m.sit] }), ...(m.nota ? [cria('p', { textContent: m.nota })] : []))));
   const l = Object.values(campanhas).sort((a, b) => b.em - a.em);
   troca($('nl'), ...l.map(x => cria('button', { className: x.id === s.id ? 'atual' : '', disabled: pensando, onclick: () => { abre(x); mostraRecap(x); } }, x.h.nome, cria('small', { textContent: `${mundoDe(x).nome}, cap. ${x.cap}` }))));
 }

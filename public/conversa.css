@@ -20,3 +20,7 @@ a,summary,[tabindex]{outline-offset:3px}
 @media(min-width:860px){#abaixo{padding:0 20px 18px}}
 select{overflow:hidden;text-overflow:ellipsis}.sessao{overflow:hidden}
 @media(max-width:380px){#mais,#pula{padding:6px 7px;font-size:13px}#pula{margin-left:6px}#modos button{padding:8px 7px;min-width:44px}}
+/* Frente 2: missões paralelas, relógios e tensão */
+#tent{font-weight:500;font-size:14px;color:var(--ac2)}#ten{height:10px}#ten i{background:linear-gradient(90deg,#a47f3d,#dfc386)}#ten.alta i{background:linear-gradient(90deg,#c8563f,#ff8379)}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:14px;margin-top:11px;overflow-wrap:anywhere}.rel b{color:var(--ac2)}.rel.ameaca b{color:var(--mau)}.gomos{grid-column:1/-1;display:flex}.gomos i{flex:1;height:9px;margin-right:4px;border-radius:9px;background:#0a0b0e;border:1px solid #5e4d2c}.gomos i:last-child{margin-right:0}.gomos .sim{background:linear-gradient(#dfc386,#a47f3d)}.ameaca .gomos i{border-color:#6d2f2e}.ameaca .gomos .sim{background:linear-gradient(#ff8379,#b8423c)}
+.mis{border:1px solid var(--lin);border-left:3px solid var(--ac);border-radius:9px;padding:9px 12px;margin-top:8px;font-size:14px;overflow-wrap:anywhere}.mis small{display:block;color:var(--fraco);font-size:13px}.mis p{margin-top:4px}.mis.concluida{border-left-color:var(--ok)}.mis.perdida{border-left-color:var(--mau)}.con small{display:block;color:var(--fraco);font-size:13px;overflow-wrap:anywhere}

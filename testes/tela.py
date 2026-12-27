@@ -62,6 +62,26 @@ try:
         p.keyboard.press('Tab'); ok(p.evaluate("getComputedStyle(document.activeElement).outlineStyle") != 'none', 'foco visível')
         # campanha gravada pela primeira versão do site
         v1 = open(os.path.join(RAIZ, 'testes/campanha-v1.json')).read(); q = pagina(antes=f"if(!localStorage['taverna:cantiga'])localStorage.setItem('taverna:cantiga',{json.dumps(v1)});localStorage.setItem('taverna:quebrada','{{x')"); ok(q.locator('.camp').count() == 1 and 'Aira' in q.inner_text('.camp'), 'campanha antiga aparece'); q.click('text=Jogar'); q.wait_for_timeout(150); ok(q.is_visible('#recap'), 'campanha antiga ganha resumo'); antes = q.locator('#log > *').count(); q.locator('#escolhas button').first.click(); q.wait_for_function(PRONTO); ok(q.locator('#log > *').count() > antes and q.evaluate("localStorage['taverna:quebrada']") == '{x', 'campanha antiga continua; salva ilegível fica intacta')
+        # Frente 2: a ficha recebe o que a IA mudou, o mestre recebe a ficha, e resposta torta não quebra nada
+        e = pagina(); cria(e, 'Rui'); est = lambda: e.evaluate("JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('taverna:'))])"); pedidos = lambda: [json.loads(x) for x in open(LOG)]
+        for _ in range(12):
+            diz(e, 'puxo a corda')
+            if est()['h']['bolsa'] and est()['cena']['t'] == 'local': break
+        z = est(); ok(z['h']['bolsa'] == ['a chave de osso'] and z['missoes'][0]['n'] == 'Achar o gato da vizinha' and z['npcs'][0]['n'] == 'Tereza' and any(r['n'] == 'A maré sobe' for r in z['relogios']), 'mudança da IA entra na campanha')
+        e.click('#bf'); e.wait_for_timeout(150); tx = e.inner_text('#painel'); ok(all(x in tx for x in ('chave de osso', 'Achar o gato da vizinha', 'Tereza', 'A maré sobe', f"{z['tensao']}/10")), 'ficha mostra inventário, missões, conhecidos, relógios e tensão'); audita(e, 'ficha com estado'); e.locator('#ten').scroll_into_view_if_needed(); e.screenshot(path=f'{IMG}/8-estado.png'); e.click('#ff')
+        diz(e, 'olho o poço'); u = pedidos()[-1]['estado']; ok('a chave de osso' in u['inventario'] and u['vida'] == f"{z['h']['pv']}/{z['h']['max']}" and u['tensao'] == z['tensao'] and [m['nome'] for m in u['missoes']][1:] == ['Achar o gato da vizinha'], 'mestre recebe o estado da ficha')
+        for _ in range(8):
+            if est()['esc']: break
+            diz(e, 'olho em volta')
+        t3 = e.locator('#escolhas button').first.inner_text().split('\n')[0]; n = len(pedidos()); e.screenshot(path=f'{IMG}/9-escolhas-ia.png'); e.locator('#escolhas button').first.click(); e.wait_for_function(PRONTO); ok(t3.startswith('Sigo a trilha') and pedidos()[-1]['acao'] == t3 and len(pedidos()) == n + 1, 'escolha da IA vira ação')
+        def torto(acao, vezes, aplica):
+            for _ in range(20):
+                if est()['cena']['t'] == 'local': break
+                e.click('#pula'); e.wait_for_timeout(80)
+            a, n = est(), len(pedidos()); diz(e, acao); d, nv = est(), pedidos()[n:]; ch = lambda s: (s['h']['bolsa'], s['missoes'], s['npcs'], [r for r in s['relogios'] if not r.get('cap')])
+            assert len(nv) == vezes, (acao, len(nv)); assert ('Deu ' in e.locator('.fala.dm').last.inner_text() or 'Deu ' in e.locator('.fala.dm').nth(-2).inner_text()), acao; assert (ch(a) != ch(d)) == aplica, (acao, ch(a), ch(d)); return nv
+        nv = torto('salto TORTO1', 2, True); ok('hp' in nv[1]['correcao'], 'resposta torta: pede de novo com o motivo e aplica a segunda')
+        torto('salto TORTO2', 2, False); ok(True, 'duas respostas tortas: só a narração'); torto('salto CORTADO', 2, False); ok(True, 'JSON cortado: só a narração'); torto('salto SEMESQUEMA', 2, True); ok(True, 'API recusa o esquema: manda como texto')
         # animação ligada, tela estreita e tela grande
         g = pagina(360, 640, calma=False); cria(g, 'Ana', 3); audita(g, '360 px'); g.locator('#escolhas button').first.click(); g.wait_for_timeout(500); ok(g.locator('.rolando canvas').count() == 1, 'd20 em 3D rolando'); g.wait_for_function(PRONTO, timeout=15000); g.wait_for_timeout(600); g.screenshot(path=f'{IMG}/6-360.png')
         for w, h in ((820, 1100), (1440, 900)): k = pagina(w, h); cria(k, 'Lia', 1); k.locator('#escolhas button').first.click(); k.wait_for_function(PRONTO); k.wait_for_timeout(200); audita(k, f'{w} px'); k.screenshot(path=f'{IMG}/7-{w}.png')
