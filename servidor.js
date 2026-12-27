@@ -137,5 +137,3 @@ http.createServer((req, res) => {
     res.writeHead(e.codigo || 502, { 'Content-Type': 'application/json', Connection: 'close' }); res.end(JSON.stringify({ erro: e.codigo ? e.message : 'serviço indisponível' }));
   });
 }).listen(PORT, () => console.log(`Taverna aberta em http://localhost:${PORT} (${CHAVE ? 'Gemini: ' + MODELO : 'sem GEMINI_API_KEY, só narração própria'})`));
-// AUTOTESTE TEMPORÁRIO
-if (CHAVE) (async () => { try { for (const k in VOZES) { const t = Date.now(), s = await FALAS[FALAS.length - 1]('Ataco com a espada longa e quero rolar um dê vinte de investigação.', VOZES[k]); console.log('AUTOTESTE voz', k, s.dados.length, s.dados.toString('latin1', 0, 4), Date.now() - t + 'ms'); const u = Date.now(); console.log('AUTOTESTE ouvido', await OUVIDOS[OUVIDOS.length - 1](s.dados), Date.now() - u + 'ms'); } } catch (e) { console.log('AUTOTESTE erro', e.message); } })();
