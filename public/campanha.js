@@ -1,0 +1,147 @@
+// Tudo o que cerca a campanha e não é regra de jogo: formato salvo, desfazer, resumos, exportação e limites.
+const FORMATO = 2;
+
+// ----- Migração: aceita campanhas de qualquer versão anterior e completa o que falta, sem apagar nada.
+function migra(s) {
+  s.h.trof = s.h.trof || []; s.rec = s.rec || {}; s.poup = s.poup || []; s.rel = s.rel || {};
+  s.guia = s.guia || []; s.fila = s.fila || []; s.limites = s.limites || { evitar: [], livre: '', tom: 'normal' };
+  if (!s.diario) {
+    let c = 1; s.diario = [];
+    for (const l of s.log) {
+      const m = /^Capítulo (\d+)$/.exec(l.t || ''); if (m) c = +m[1];
+      if (/^Objetivo: /.test(l.t || '')) s.diario.push({ c, t: 'Nova missão: ' + l.t.slice(10).replace(/ Reúna 3 pistas\.$/, '') });
+      else if (/^Pista \d de 3$/.test(l.t || '')) s.diario.push({ c, t: l.t.replace('Pista', 'Encontrou a pista') + '.' });
+      else if (/^Você guarda /.test(l.t || '')) s.diario.push({ c, t: l.t.replace('Você guarda', 'Guardou') });
+    }
+    if (!s.diario.length) s.diario.push({ c: s.cap, t: 'Nova missão: ' + s.miss.obj + '.' });
+  }
+  s.v = Math.max(FORMATO, s.v || 1);
+  return s;
+}
+
+// ----- Desfazer: guarda o estado de antes do turno. O registro não é copiado, só o tamanho que ele tinha.
+function fotografa(s, acao) {
+  const { log, ant, ...resto } = s;
+  s.ant = { e: JSON.stringify(resto), n: log.length, corte: [], acao, dados: [] };
+}
+// Volta ao começo do último turno. Os dados já rolados ficam na fila: desfazer não serve para trocar um resultado ruim.
+function desfaz(s) {
+  const a = s.ant; if (!a) return null;
+  const log = a.corte.concat(s.log).slice(0, a.n), antes = JSON.parse(a.e);
+  for (const k of Object.keys(s)) delete s[k];
+  Object.assign(s, antes, { log, ant: null, fila: a.dados.concat((antes.fila || []).slice(a.dados.length)) });
+  return a;
+}
+
+// Mudança feita pelo jogador fora do turno (limites, retrato, anotações): vale também para o ponto de volta, senão desfazer a apagaria.
+function edita(s, f) { f(s); if (s.ant) { const e = JSON.parse(s.ant.e); f(e); s.ant.e = JSON.stringify(e); } }
+
+// ----- As três ações em destaque depois de cada narração; as outras ficam em "Mais ações".
+const COMPLETA = { perigo: ['Procuro outra saída'], dilema: ['Faço mais perguntas antes de decidir'], caido: ['Ameaço para conseguir respostas'], loja: ['Escuto a conversa em volta', 'Examino as peças de perto'], npc: ['Observo com atenção'] };
+function escolhas(s) {
+  const o = opcoes(s), c = s.cena, h = s.h, acha = id => o.find(x => x.id === id), ordem = [];
+  if (c.t === 'local') {
+    ordem.push('climax'); if (h.pv < h.max * .5) ordem.push(h.cura ? 'cura' : 'descansar', 'descansar');
+    ordem.push('explorar', 'falar', (s.h.trof || []).length > 2 ? 'loja' : 'viajar', 'viajar');
+  } else if (c.t === 'luta') {
+    if (h.pv < h.max * .4) ordem.push('cura', 'fugir');
+    ordem.push(...['For', 'Agi', 'Men', 'Pre'].sort((a, b) => bonus(s, b) - bonus(s, a)));
+  }
+  // Cena com menos de três saídas ganha sugestões que valem como texto escrito pelo jogador.
+  return [...new Set([...ordem.map(acha).filter(Boolean), ...o]), ...(COMPLETA[c.t] || []).map((l, k) => ({ id: 'x' + k, l, i: intencao(l), escrita: 1 }))].slice(0, 3);
+}
+
+// ----- Pular cena: sai na hora, sem teste, sem perda e sem pergunta.
+const PULOS = ['A cena fica para trás. A história continua a partir daqui.', 'Corte. Você segue em frente, e o que estava acontecendo não acontece mais.', 'A página vira. Nada do que ficou nela alcança você.'];
+function pulaCena(s) {
+  s.log.push({ k: 'eu', t: 'Pular cena', m: 'guiar' }); s.cena = { t: 'local' };
+  fala(s, 'pulos', PULOS); guarda5(s, 'O jogador pulou a cena anterior. Não volte a ela nem ao assunto dela.'); apara(s);
+}
+const guarda5 = (s, t) => { s.guia.push(t.slice(0, 300)); if (s.guia.length > 5) s.guia.shift(); };
+
+// ----- Guiar sem IA: o motor entende os pedidos mais comuns e anota o resto para o mestre.
+const GUIADOS = ['Anotado. A história vai puxar para esse lado.', 'O mestre risca um plano e começa outro, do jeito que você pediu.', 'Combinado. Isso pesa nas próximas cenas.', 'O mestre concorda com a cabeça e muda a cor da luz.'];
+function guiaSemIA(s, texto) {
+  const t = semAcento(texto), w = mundoDe(s);
+  s.log.push({ k: 'eu', t: texto, m: 'guiar' }, { k: 'ganho', t: 'Sem teste: orientação ao mestre' }); guarda5(s, texto);
+  fala(s, 'guiados', GUIADOS);
+  if (s.cena.t === 'local') {
+    if (/combate|\bluta|batalha|\bacao\b|inimigo/.test(t)) luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]);
+    else if (/viaj|outro lugar|mudar de lugar|sair daqui/.test(t)) executa(s, 'viajar');
+    else if (/convers|dialogo|alguem|personagem/.test(t)) executa(s, 'falar');
+    else fala(s, 'ambiente', w.ambiente);
+  }
+  apara(s);
+}
+
+// ----- Ficha que rola: o resultado vai para a conversa e vale para a próxima ação escrita.
+function rolaFicha(s, a, per) {
+  if (s.guardado) return false;
+  const n = rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, tot = n + base + itens, dt = cdDe(s), titulo = per || ATR[a];
+  s.log.push({ k: 'eu', t: `Rolar ${titulo}` });
+  registra(s, { titulo, atr: ATR[a], n, base, itens, tot, dt, ok: n === 20 || (n > 1 && tot >= dt), usando: '' });
+  s.guardado = { a, per: per || '', n };
+  s.log.push({ k: 'ganho', t: `Resultado guardado. Ele vale para a próxima ação que você escrever ou falar.` }); apara(s);
+  return true;
+}
+
+// ----- Limites da sessão zero. No texto pronto, uma fala que toca no tema é deixada de fora do sorteio; à IA, vão como regra.
+const LIMITES = {
+  sangue: ['Sangue e ferimentos', /sangue|\bosso|dente|cicatriz|ferid|garra|carne|esfola|cortes?\b/], criancas: ['Crianças em perigo', /crianca|menin[oa]|bebe|\bfilho/],
+  animais: ['Violência com animais', /\blob[ao]|onca|cavalo|animal|bode|passaro/], insetos: ['Insetos, aranhas e cobras', /enxame|gafanhoto|inseto|aranha|cobra/],
+  afogamento: ['Afogamento', /afog|agua sobe|\bralo|banheira|\bpoco/], fechado: ['Lugares apertados', /elevador|trancad|\bduto|caixao|capsula|enterrad/],
+  corpo: ['Corpos deformados', /torcid|sem rosto|derret|empalhad|deform|costurand/], fogo: ['Fogo e queimaduras', /\bfogo|queim|brasa|chamas?\b|incendi/],
+};
+const TONS = { leve: 'Leve: aventura com humor, sem crueldade', normal: 'Equilibrado', sombrio: 'Sombrio: tensão alta e finais amargos' };
+
+// ----- Resumos feitos do diário
+const ponto = t => /[.!?"]$/.test(t) ? t : t + '.';
+function anteriormente(s) {
+  const w = mundoDe(s), c = s.cena, ult = s.diario.filter(x => !/^Nova missão/.test(x.t)).slice(-3).map(x => ponto(x.t));
+  return [`Capítulo ${s.cap} de ${w.nome}. ${s.h.nome} tem uma missão: ${s.miss.obj[0].toLowerCase() + s.miss.obj.slice(1)}.`, ...(ult.length ? [ult.join(' ')] : []),
+    c.t === 'luta' ? `Agora, ${artigo('em', w.lugares[s.lug][0])}, há uma luta em andamento contra ${c.ini}.` : `Agora, você está ${artigo('em', w.lugares[s.lug][0])}, com ${s.pist} de 3 pistas e ${s.h.pv} de vida.`];
+}
+function capitulos(s) { const m = new Map(); for (const x of s.diario) { if (!m.has(x.c)) m.set(x.c, []); m.get(x.c).push(ponto(x.t)); } return [...m]; }
+function diarioMarkdown(s) {
+  const w = mundoDe(s), h = s.h, l = ['# Diário de ' + h.nome, '', `**Mundo:** ${w.nome}  `, `**Classe:** ${CLASSES[h.classe].n}, nível ${h.niv}  `, `**Vida:** ${h.pv}/${h.max}  `, `**Reputação:** ${reputacao(s)}`, ''];
+  for (const [c, xs] of capitulos(s)) l.push(`## Capítulo ${c}`, '', ...xs.map(x => '- ' + x), '');
+  l.push('## Inventário', '', ...[`${w.cura}: ${h.cura}`, `${w.moeda}: ${h.ouro}`, ...h.itens.map(i => `${i.n} (+1 em ${ATR[i.a]})`), ...h.trof.map(x => `${x.n} x${x.q}`)].map(x => '- ' + x), '', '## Últimas cenas', '');
+  for (const x of s.log.slice(-80)) if (x.k === 'eu') l.push(`> **${h.nome}:** ${x.t}`, ''); else if (x.k === 'n') l.push(x.t, ''); else if (x.d) l.push(`*${x.t}*`, ''); else if (x.k === 'ini') l.push(`**Encontro:** ${x.t}`, '');
+  return l.join('\n');
+}
+// Formato do WhatsApp: *negrito* e _itálico_. Curto o bastante para caber em uma mensagem sem "ler mais" gigante.
+function recapWhatsApp(s) {
+  const w = mundoDe(s), h = s.h, fatos = s.diario.slice(-6).map(x => '• ' + ponto(x.t));
+  return [`🎲 *${w.nome}*, capítulo ${s.cap}`, `_${h.nome}, ${CLASSES[h.classe].n.toLowerCase()} de nível ${h.niv}_`, '', '*O que rolou:*', ...fatos, '', `*Missão:* ${s.miss.obj} (${s.pist}/3 pistas)`, `*Vida:* ${h.pv}/${h.max}   *Reputação:* ${reputacao(s)}`, `*Onde parou:* ${artigo('O', w.lugares[s.lug][0])}`].join('\n').slice(0, 1500);
+}
+const nomeArquivo = (s, fim) => `taverna-${semAcento(s.h.nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'campanha'}-${fim}`;
+const exportaCampanha = s => { const { ant, ...c } = s; return JSON.stringify({ app: 'taverna-sem-fim', formato: FORMATO, campanha: c }, null, 1); };
+
+// ----- Importação. O arquivo pode vir de qualquer lugar: nada passa sem conferir tipo, tamanho e valor permitido.
+const FOTO_OK = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+function importaCampanha(texto) {
+  let j; try { j = JSON.parse(texto); } catch { return { erro: 'O arquivo não é um JSON válido.' }; }
+  const c = j && j.app === 'taverna-sem-fim' ? j.campanha : null; if (!c || typeof c !== 'object') return { erro: 'Este arquivo não é uma campanha da Taverna Sem Fim.' };
+  if (j.formato > FORMATO) return { erro: 'Esta campanha foi salva por uma versão mais nova do jogo. Atualize a página.' };
+  const txt = (x, n = 200) => typeof x === 'string' ? x.slice(0, n) : '', num = (x, a, b, d = a) => Number.isFinite(x) ? Math.max(a, Math.min(b, Math.round(x))) : d, lista = (x, n) => Array.isArray(x) ? x.slice(0, n) : [], tem = (o, k) => typeof k === 'string' && Object.keys(o).includes(k), pares = x => lista(x, 20).filter(p => Array.isArray(p) && txt(p[0])).map(p => [txt(p[0], 60), txt(p[1], 300)]);
+  try {
+    const m = c.mundo || {}, h = c.h || {}; let mundo;
+    if (tem(MUNDOS, m.base)) { mundo = { base: m.base, id: 'meu', nome: txt(m.nome, 40) || 'Meu mundo', desc: txt(m.desc) }; const lu = pares(m.lugares), ini = pares(m.inimigos); if (lu.length > 2) mundo.lugares = lu; if (ini.length > 2) mundo.inimigos = ini; if (Array.isArray(m.vil) && txt(m.vil[0])) mundo.vil = pares([m.vil])[0]; }
+    else if (tem(MUNDOS, m.id)) mundo = { id: m.id }; else return { erro: 'O mundo desta campanha não existe nesta versão do jogo.' };
+    if (!tem(CLASSES, h.classe) || !tem(ORIGENS, h.origem)) return { erro: 'A ficha do personagem está incompleta.' };
+    const s = { v: FORMATO, mundo, cap: num(c.cap, 1, 9999), pist: num(c.pist, 0, 3), rep: num(c.rep, -999, 999, 0), rel: {}, poup: lista(c.poup, 30).map(x => txt(x, 60)).filter(Boolean), rec: {}, guia: lista(c.guia, 5).map(x => txt(x, 300)).filter(Boolean), fila: [], ant: null }, w = mundoDe(s);
+    const max = num(h.max, 1, 9999, 20), at = {}; for (const a in ATR) at[a] = num((h.at || {})[a], 0, 99, 0);
+    s.h = { nome: txt(h.nome, 30) || 'Sem Nome', classe: h.classe, origem: h.origem, desc: txt(h.desc, 500), semente: num(h.semente, 1, 1e9), foto: typeof h.foto === 'string' && h.foto.length < 6e5 && FOTO_OK.test(h.foto) ? h.foto : null, tracos: null, at, max, pv: num(h.pv, 1, max, max), xp: num(h.xp, 0, 1e6, 0), niv: num(h.niv, 1, 999), pts: num(h.pts, 0, 99, 0), ouro: num(h.ouro, 0, 1e7, 0), cura: num(h.cura, 0, 999, 0),
+      itens: lista(h.itens, 200).filter(i => i && txt(i.n) && tem(ATR, i.a)).map(i => ({ n: txt(i.n, 60), a: i.a })), trof: lista(h.trof, 200).filter(i => i && txt(i.n)).map(i => ({ n: txt(i.n, 60), v: num(i.v, 0, 999, 1), q: num(i.q, 1, 999) })) };
+    if (h.tracos && typeof h.tracos === 'object') { const t = {}; for (const k of ['g', 'corpo', 'pele', 'cabelo', 'corCabelo', 'corOlhos', 'barba', 'corBarba', 'traje', 'corRoupa', 'corChapeu', 'arma']) t[k] = txt(h.tracos[k], 20); t.sinais = lista(h.tracos.sinais, 20).map(x => txt(x, 20)); s.h.tracos = t; }
+    s.lug = num(c.lug, 0, w.lugares.length - 1, 0);
+    for (const k in c.rel || {}) if (w.npcs[k]) s.rel[k] = num(c.rel[k], -20, 20, 0);
+    const alvos = [...w.inimigos.map(x => x[0]), w.vil[0]], mi = c.miss || {}; if (!alvos.includes(mi.alvo)) return { erro: 'A missão desta campanha está incompleta.' };
+    s.miss = { npc: num(mi.npc, 0, w.npcs.length - 1, 0), lug: num(mi.lug, 0, w.lugares.length - 1, 0), tes: txt(mi.tes, 60) || w.tesouros[0][0], alvo: mi.alvo, chefao: !!mi.chefao, obj: txt(mi.obj, 300) || 'Seguir em frente' };
+    const ce = c.cena || {}, mx = num(ce.max, 1, 9999, 10); s.cena = ce.t === 'luta' && alvos.includes(ce.ini) ? { t: 'luta', ini: ce.ini, max: mx, pv: num(ce.pv, 1, mx, mx), chefe: !!ce.chefe } : { t: 'local' };
+    s.log = lista(c.log, 1e5).slice(-200).filter(l => l && ['n', 'eu', 'ok', 'ruim', 'ganho', 'cap', 'ini', 'drop'].includes(l.k) && typeof l.t === 'string').map(l => { const x = { k: l.k, t: txt(l.t, 3000) }; if (['falar', 'guiar'].includes(l.m)) x.m = l.m; if (l.k === 'ini') Object.assign(x, { chefe: !!l.chefe, pv: num(l.pv, 0, 9999, 0) }); if (l.d && typeof l.d === 'object') { const d = l.d; x.d = { titulo: txt(d.titulo, 60), atr: txt(d.atr, 20), n: num(d.n, 1, 20), base: num(d.base, -99, 99, 0), itens: num(d.itens, 0, 99, 0), tot: num(d.tot, -99, 999, 0), dt: num(d.dt, 0, 99, 10), ok: !!d.ok, usando: txt(d.usando, 40) }; if (txt(d.quem)) Object.assign(x.d, { quem: txt(d.quem, 60), extra: 1 }); } return x; });
+    if (Array.isArray(c.diario)) s.diario = c.diario.slice(-300).filter(x => x && txt(x.t)).map(x => ({ c: num(x.c, 1, 9999), t: txt(x.t, 300) }));
+    const li = c.limites || {}; s.limites = { evitar: lista(li.evitar, 20).filter(k => tem(LIMITES, k)), livre: txt(li.livre, 300), tom: tem(TONS, li.tom) ? li.tom : 'normal' };
+    return { s: migra(s) };
+  } catch { return { erro: 'O arquivo está danificado e não pôde ser lido.' }; }
+}

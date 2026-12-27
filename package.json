@@ -2,5 +2,5 @@
   "name": "taverna-sem-fim",
   "private": true,
   "engines": { "node": ">=18" },
-  "scripts": { "start": "node servidor.js", "test": "node teste.js" }
+  "scripts": { "start": "node servidor.js", "test": "node testes/motor.js" }
 }

@@ -1,0 +1,971 @@
+{
+ "v": 1,
+ "mundo": {
+  "id": "sertao"
+ },
+ "cap": 2,
+ "pist": 1,
+ "rep": -2,
+ "rel": {
+  "0": -3,
+  "1": 1,
+  "2": 1
+ },
+ "poup": [
+  "o vaqueiro de ferro",
+  "o coronel empalhado"
+ ],
+ "rec": {
+  "clima": [
+   0,
+   2
+  ],
+  "missoes": [
+   0,
+   3
+  ],
+  "npc": [
+   1,
+   2
+  ],
+  "alvo": [
+   1,
+   3
+  ],
+  "descanso": [
+   2,
+   1
+  ],
+  "conversa": [
+   3,
+   2
+  ],
+  "oi0": [
+   0
+  ],
+  "ini": [
+   0,
+   4,
+   3
+  ],
+  "entrada": [
+   1,
+   2
+  ],
+  "ruimFor": [
+   1,
+   2
+  ],
+  "preso": [
+   1
+  ],
+  "okPre": [
+   0,
+   2
+  ],
+  "caiu": [
+   0
+  ],
+  "fim": [
+   1
+  ],
+  "okMen": [
+   2
+  ],
+  "okFor": [
+   0
+  ],
+  "poupa": [
+   1
+  ],
+  "nada": [
+   1
+  ],
+  "h2": [
+   1
+  ],
+  "chega": [
+   2,
+   0
+  ],
+  "achado": [
+   1
+  ],
+  "pistas": [
+   4,
+   2,
+   0
+  ],
+  "okAgi": [
+   2,
+   1
+  ],
+  "h1": [
+   1
+  ],
+  "venceu": [
+   0
+  ],
+  "ruimMen": [
+   1,
+   0
+  ],
+  "foge": [
+   1
+  ],
+  "perigo": [
+   0
+  ],
+  "oi1": [
+   1
+  ]
+ },
+ "log": [
+  {
+   "k": "ruim",
+   "t": "Agilidade: dado 7 + 0 = 7, precisava de 10. Falha."
+  },
+  {
+   "k": "n",
+   "t": "Você tenta sair, mas a onça de barro fecha a passagem e cobra a tentativa."
+  },
+  {
+   "k": "ruim",
+   "t": "Você perde 3 de vida."
+  },
+  {
+   "k": "eu",
+   "t": "Intimidar"
+  },
+  {
+   "k": "ok",
+   "t": "Presença: dado 13 + 4 = 17, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Sua voz enche o lugar. Por um instante, quem está em perigo é a onça de barro."
+  },
+  {
+   "k": "n",
+   "t": "Acabou. A onça de barro respira com dificuldade e espera o que você vai fazer."
+  },
+  {
+   "k": "eu",
+   "t": "Acabar com isso"
+  },
+  {
+   "k": "n",
+   "t": "Um último movimento, e está feito. Você não olha para trás tão cedo."
+  },
+  {
+   "k": "ganho",
+   "t": "Você guarda a viola de sete cordas (+1 em Presença)."
+  },
+  {
+   "k": "eu",
+   "t": "Explorar o lugar"
+  },
+  {
+   "k": "n",
+   "t": "Um estalo, e depois outro, mais perto."
+  },
+  {
+   "k": "n",
+   "t": "O vaqueiro de ferro está diante de você. Homem e cavalo foram fundidos em uma peça só, e os dois bufam."
+  },
+  {
+   "k": "eu",
+   "t": "Atacar com força"
+  },
+  {
+   "k": "ruim",
+   "t": "Força: dado 8 + 1 = 9, precisava de 10. Falha."
+  },
+  {
+   "k": "n",
+   "t": "O golpe morre no ar. A resposta, não."
+  },
+  {
+   "k": "ruim",
+   "t": "Você perde 1 de vida."
+  },
+  {
+   "k": "eu",
+   "t": "Explorar uma fraqueza"
+  },
+  {
+   "k": "ok",
+   "t": "Mente: dado 10 + 1 = 11, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Você toca no ponto fraco do vaqueiro de ferro, e até você se surpreende com o efeito."
+  },
+  {
+   "k": "eu",
+   "t": "Fugir"
+  },
+  {
+   "k": "ruim",
+   "t": "Agilidade: dado 7 + 0 = 7, precisava de 10. Falha."
+  },
+  {
+   "k": "n",
+   "t": "Três passos. É tudo o que o vaqueiro de ferro deixa você correr."
+  },
+  {
+   "k": "ruim",
+   "t": "Você perde 4 de vida."
+  },
+  {
+   "k": "eu",
+   "t": "Atacar com força"
+  },
+  {
+   "k": "ok",
+   "t": "Força: dado 20 + 1 = 21, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Acerto perfeito. Alguém vai contar isso numa mesa de bar, e ninguém vai acreditar."
+  },
+  {
+   "k": "n",
+   "t": "Você entra com o peso do corpo inteiro, e o vaqueiro de ferro recua um passo que não queria dar."
+  },
+  {
+   "k": "n",
+   "t": "O vaqueiro de ferro cai de joelhos, sem defesa. A decisão agora é sua."
+  },
+  {
+   "k": "eu",
+   "t": "Poupar"
+  },
+  {
+   "k": "n",
+   "t": "\"Vá.\" É só isso que você diz. O vaqueiro de ferro vai, e leva essa palavra junto."
+  },
+  {
+   "k": "ganho",
+   "t": "+9 mil-réis"
+  },
+  {
+   "k": "eu",
+   "t": "Explorar o lugar"
+  },
+  {
+   "k": "n",
+   "t": "Nada. Mas você tem a impressão de que o lugar também estava procurando você."
+  },
+  {
+   "k": "eu",
+   "t": "Comprar suprimentos"
+  },
+  {
+   "k": "n",
+   "t": "Alguém estende um pano no chão e exibe pouca coisa, mas coisa boa."
+  },
+  {
+   "k": "eu",
+   "t": "Comprar garrafada de umburana por 12"
+  },
+  {
+   "k": "ganho",
+   "t": "−12 mil-réis"
+  },
+  {
+   "k": "ganho",
+   "t": "+1 garrafada de umburana"
+  },
+  {
+   "k": "eu",
+   "t": "Sair da banca"
+  },
+  {
+   "k": "n",
+   "t": "Você agradece e segue."
+  },
+  {
+   "k": "eu",
+   "t": "Procurar alguém para conversar"
+  },
+  {
+   "k": "n",
+   "t": "Severina tem carvão nas mãos e um relógio parado no pescoço."
+  },
+  {
+   "k": "n",
+   "t": "A maquinista Severina mede você de cima a baixo. \"Pois não?\""
+  },
+  {
+   "k": "eu",
+   "t": "Perguntar sobre a onça de barro"
+  },
+  {
+   "k": "ruim",
+   "t": "Presença: dado 2 + 5 = 7, precisava de 10. Falha."
+  },
+  {
+   "k": "n",
+   "t": "\"Não sei de nada\", responde a maquinista Severina, rápido demais."
+  },
+  {
+   "k": "eu",
+   "t": "Ouvir a sua história"
+  },
+  {
+   "k": "n",
+   "t": "\"Eu largo a máquina no dia em que chover. Meu contrato foi esperto.\""
+  },
+  {
+   "k": "eu",
+   "t": "Despedir-se"
+  },
+  {
+   "k": "n",
+   "t": "Vocês se despedem, e cada um volta aos próprios problemas."
+  },
+  {
+   "k": "eu",
+   "t": "Seguir viagem"
+  },
+  {
+   "k": "n",
+   "t": "O caminho se divide. Para onde?"
+  },
+  {
+   "k": "eu",
+   "t": "Ir à estação de Boa Morte"
+  },
+  {
+   "k": "n",
+   "t": "Você chega à estação de Boa Morte."
+  },
+  {
+   "k": "n",
+   "t": "O relógio anda para trás, e os bilhetes são todos de ida. Um redemoinho cruza a estrada com pressa de gente."
+  },
+  {
+   "k": "eu",
+   "t": "Comprar suprimentos"
+  },
+  {
+   "k": "n",
+   "t": "Alguém estende um pano no chão e exibe pouca coisa, mas coisa boa."
+  },
+  {
+   "k": "eu",
+   "t": "Comprar garrafada de umburana por 12"
+  },
+  {
+   "k": "ganho",
+   "t": "−12 mil-réis"
+  },
+  {
+   "k": "ganho",
+   "t": "+1 garrafada de umburana"
+  },
+  {
+   "k": "eu",
+   "t": "Sair da banca"
+  },
+  {
+   "k": "n",
+   "t": "Você agradece e segue."
+  },
+  {
+   "k": "eu",
+   "t": "Usar garrafada de umburana (4)"
+  },
+  {
+   "k": "ok",
+   "t": "Você recupera 11 de vida."
+  },
+  {
+   "k": "eu",
+   "t": "Seguir viagem"
+  },
+  {
+   "k": "n",
+   "t": "O caminho se divide. Para onde?"
+  },
+  {
+   "k": "eu",
+   "t": "Ficar por aqui"
+  },
+  {
+   "k": "n",
+   "t": "Melhor ficar mais um pouco."
+  },
+  {
+   "k": "eu",
+   "t": "Comprar suprimentos"
+  },
+  {
+   "k": "n",
+   "t": "Quem vende olha para a sua bolsa magra e nem mostra a mercadoria boa."
+  },
+  {
+   "k": "eu",
+   "t": "Sair da banca"
+  },
+  {
+   "k": "n",
+   "t": "Você agradece e segue."
+  },
+  {
+   "k": "eu",
+   "t": "Explorar o lugar"
+  },
+  {
+   "k": "n",
+   "t": "Você quase passa direto. Quase. Um brilho pequeno denuncia o esconderijo."
+  },
+  {
+   "k": "ganho",
+   "t": "+9 mil-réis"
+  },
+  {
+   "k": "n",
+   "t": "Uma marca na parede se repete aqui. Você já viu esse sinal, e agora sabe quem o deixa: a onça de barro."
+  },
+  {
+   "k": "ganho",
+   "t": "Pista 1 de 3"
+  },
+  {
+   "k": "eu",
+   "t": "Comprar suprimentos"
+  },
+  {
+   "k": "n",
+   "t": "Quem vende olha para a sua bolsa magra e nem mostra a mercadoria boa."
+  },
+  {
+   "k": "eu",
+   "t": "Sair da banca"
+  },
+  {
+   "k": "n",
+   "t": "Você agradece e segue."
+  },
+  {
+   "k": "eu",
+   "t": "Descansar"
+  },
+  {
+   "k": "n",
+   "t": "Você dorme com um olho aberto, e mesmo assim sonha."
+  },
+  {
+   "k": "ok",
+   "t": "Vida: 20 de 20"
+  },
+  {
+   "k": "eu",
+   "t": "Comprar suprimentos"
+  },
+  {
+   "k": "n",
+   "t": "Quem vende olha para a sua bolsa magra e nem mostra a mercadoria boa."
+  },
+  {
+   "k": "eu",
+   "t": "Sair da banca"
+  },
+  {
+   "k": "n",
+   "t": "Você agradece e segue."
+  },
+  {
+   "k": "eu",
+   "t": "Explorar o lugar"
+  },
+  {
+   "k": "n",
+   "t": "O ar muda antes de você entender o motivo."
+  },
+  {
+   "k": "n",
+   "t": "O coronel empalhado está diante de você. A palha sai pelos punhos, mas o chicote é novo."
+  },
+  {
+   "k": "eu",
+   "t": "Golpe rápido"
+  },
+  {
+   "k": "ok",
+   "t": "Agilidade: dado 13 + 0 = 13, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Você finge cansaço. O coronel empalhado acredita, e paga por isso."
+  },
+  {
+   "k": "eu",
+   "t": "Golpe rápido"
+  },
+  {
+   "k": "ok",
+   "t": "Agilidade: dado 18 + 0 = 18, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Um passo curto, um giro, um acerto limpo."
+  },
+  {
+   "k": "eu",
+   "t": "Intimidar"
+  },
+  {
+   "k": "ok",
+   "t": "Presença: dado 18 + 5 = 23, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Você avança sem piscar. O coronel empalhado tropeça na própria pressa de recuar."
+  },
+  {
+   "k": "n",
+   "t": "Acabou. O coronel empalhado respira com dificuldade e espera o que você vai fazer."
+  },
+  {
+   "k": "eu",
+   "t": "Poupar"
+  },
+  {
+   "k": "n",
+   "t": "Você baixa a guarda. O coronel empalhado demora a entender, e some sem dar as costas."
+  },
+  {
+   "k": "ganho",
+   "t": "Você guarda o patuá de prata (+1 em Presença)."
+  },
+  {
+   "k": "n",
+   "t": "Alguém tentou apagar um nome. Apagou mal. Você lê, contra a luz, o rastro da onça de barro."
+  },
+  {
+   "k": "ganho",
+   "t": "Pista 2 de 3"
+  },
+  {
+   "k": "eu",
+   "t": "Procurar alguém para conversar"
+  },
+  {
+   "k": "n",
+   "t": "Zé Fagulha pendura folhetos em um barbante, e todos estão em branco."
+  },
+  {
+   "k": "n",
+   "t": "\"Rosto novo\", comenta o cordelista Zé Fagulha. \"Isso costuma ser mau sinal.\""
+  },
+  {
+   "k": "eu",
+   "t": "Perguntar sobre a onça de barro"
+  },
+  {
+   "k": "ok",
+   "t": "Presença: dado 10 + 6 = 16, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "O cordelista Zé Fagulha olha em volta, abaixa a voz e conta o que sabe."
+  },
+  {
+   "k": "n",
+   "t": "Um detalhe não encaixa, e é justamente ele que explica o resto. A onça de barro passou por este lugar."
+  },
+  {
+   "k": "ganho",
+   "t": "Pista 3 de 3"
+  },
+  {
+   "k": "n",
+   "t": "As peças se juntam. Você já sabe onde encontrar a onça de barro: na mata branca. Pode ir quando quiser."
+  },
+  {
+   "k": "eu",
+   "t": "Ouvir a sua história"
+  },
+  {
+   "k": "n",
+   "t": "\"Final feliz é mais caro. É a rima que encarece.\""
+  },
+  {
+   "k": "eu",
+   "t": "Tentar furtar"
+  },
+  {
+   "k": "ok",
+   "t": "Agilidade: dado 14 + 0 = 14, precisava de 11. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Seus dedos trabalham enquanto os seus olhos concordam com a conversa."
+  },
+  {
+   "k": "ganho",
+   "t": "+11 mil-réis"
+  },
+  {
+   "k": "eu",
+   "t": "Ir atrás da onça de barro"
+  },
+  {
+   "k": "n",
+   "t": "O caminho termina na mata branca."
+  },
+  {
+   "k": "n",
+   "t": "A onça de barro está diante de você. Ela racha ao se mexer, e por dentro tem brasa."
+  },
+  {
+   "k": "eu",
+   "t": "Atacar com força"
+  },
+  {
+   "k": "ruim",
+   "t": "Força: dado 6 + 1 = 7, precisava de 10. Falha."
+  },
+  {
+   "k": "n",
+   "t": "A onça de barro aguenta o impacto e devolve sem pressa."
+  },
+  {
+   "k": "ruim",
+   "t": "Você perde 4 de vida."
+  },
+  {
+   "k": "eu",
+   "t": "Intimidar"
+  },
+  {
+   "k": "ok",
+   "t": "Presença: dado 10 + 6 = 16, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Você diz uma única frase, baixinho. A onça de barro vacila, e a dúvida machuca mais que lâmina."
+  },
+  {
+   "k": "eu",
+   "t": "Usar garrafada de umburana (3)"
+  },
+  {
+   "k": "ok",
+   "t": "Você recupera 4 de vida."
+  },
+  {
+   "k": "n",
+   "t": "A onça de barro aproveita a sua distração."
+  },
+  {
+   "k": "ruim",
+   "t": "Você perde 3 de vida."
+  },
+  {
+   "k": "eu",
+   "t": "Intimidar"
+  },
+  {
+   "k": "ok",
+   "t": "Presença: dado 13 + 6 = 19, precisava de 10. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Sua voz enche o lugar. Por um instante, quem está em perigo é a onça de barro."
+  },
+  {
+   "k": "n",
+   "t": "A onça de barro cai de joelhos, sem defesa. A decisão agora é sua."
+  },
+  {
+   "k": "eu",
+   "t": "Poupar"
+  },
+  {
+   "k": "n",
+   "t": "\"Vá.\" É só isso que você diz. A onça de barro vai, e leva essa palavra junto."
+  },
+  {
+   "k": "n",
+   "t": "Capítulo encerrado. A notícia corre mais rápido que você, e já chega aumentada no próximo lugar."
+  },
+  {
+   "k": "ganho",
+   "t": "+23 mil-réis"
+  },
+  {
+   "k": "ganho",
+   "t": "Nível 2. Vida restaurada e 1 ponto de atributo para gastar na ficha."
+  },
+  {
+   "k": "cap",
+   "t": "Capítulo 2"
+  },
+  {
+   "k": "n",
+   "t": "A maquinista Severina confessa uma dívida antiga. A cobrança chegou, e quem veio cobrar foi a mulher do redemoinho."
+  },
+  {
+   "k": "ganho",
+   "t": "Objetivo: Quitar a dívida da maquinista Severina. Reúna 3 pistas."
+  },
+  {
+   "k": "eu",
+   "t": "Comprar suprimentos"
+  },
+  {
+   "k": "n",
+   "t": "Alguém estende um pano no chão e exibe pouca coisa, mas coisa boa."
+  },
+  {
+   "k": "eu",
+   "t": "Sair da banca"
+  },
+  {
+   "k": "n",
+   "t": "Você agradece e segue."
+  },
+  {
+   "k": "eu",
+   "t": "Descansar"
+  },
+  {
+   "k": "n",
+   "t": "O descanso é curto, mas honesto. As feridas param de reclamar."
+  },
+  {
+   "k": "n",
+   "t": "Algo se mexe no canto do seu olho."
+  },
+  {
+   "k": "n",
+   "t": "A mulher do redemoinho está diante de você. Ela dança no meio da poeira e chama você pelo apelido de infância."
+  },
+  {
+   "k": "eu",
+   "t": "Explorar uma fraqueza"
+  },
+  {
+   "k": "ruim",
+   "t": "Mente: dado 9 + 1 = 10, precisava de 11. Falha."
+  },
+  {
+   "k": "n",
+   "t": "O plano era bom. A mulher do redemoinho não leu o plano."
+  },
+  {
+   "k": "ruim",
+   "t": "Você perde 5 de vida."
+  },
+  {
+   "k": "eu",
+   "t": "Explorar uma fraqueza"
+  },
+  {
+   "k": "ruim",
+   "t": "Mente: dado 3 + 1 = 4, precisava de 11. Falha."
+  },
+  {
+   "k": "n",
+   "t": "Você enxerga o padrão um segundo tarde demais."
+  },
+  {
+   "k": "ruim",
+   "t": "Você perde 2 de vida."
+  },
+  {
+   "k": "eu",
+   "t": "Fugir"
+  },
+  {
+   "k": "ok",
+   "t": "Agilidade: dado 20 + 0 = 20, precisava de 11. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Você derruba o que encontra pela frente e ganha os segundos de que precisava."
+  },
+  {
+   "k": "eu",
+   "t": "Descansar"
+  },
+  {
+   "k": "n",
+   "t": "Você se encosta, fecha os olhos e, por algumas horas, ninguém precisa de você."
+  },
+  {
+   "k": "ok",
+   "t": "Vida: 24 de 24"
+  },
+  {
+   "k": "eu",
+   "t": "Comprar suprimentos"
+  },
+  {
+   "k": "n",
+   "t": "Alguém estende um pano no chão e exibe pouca coisa, mas coisa boa."
+  },
+  {
+   "k": "eu",
+   "t": "Sair da banca"
+  },
+  {
+   "k": "n",
+   "t": "Você agradece e segue."
+  },
+  {
+   "k": "eu",
+   "t": "Seguir viagem"
+  },
+  {
+   "k": "n",
+   "t": "O caminho se divide. Para onde?"
+  },
+  {
+   "k": "eu",
+   "t": "Ir à estação de Boa Morte"
+  },
+  {
+   "k": "n",
+   "t": "Depois de um bom trecho, surge a estação de Boa Morte."
+  },
+  {
+   "k": "n",
+   "t": "O relógio anda para trás, e os bilhetes são todos de ida. O sol está parado no mesmo lugar desde ontem."
+  },
+  {
+   "k": "eu",
+   "t": "Seguir viagem"
+  },
+  {
+   "k": "n",
+   "t": "O caminho se divide. Para onde?"
+  },
+  {
+   "k": "eu",
+   "t": "Ir à casa-grande vazia"
+  },
+  {
+   "k": "n",
+   "t": "Você chega à casa-grande vazia."
+  },
+  {
+   "k": "n",
+   "t": "As redes balançam no alpendre, todas no mesmo compasso. O chão estala de seco, e às vezes responde."
+  },
+  {
+   "k": "n",
+   "t": "O trem sem trilho surge da poeira, bem em cima de você."
+  },
+  {
+   "k": "eu",
+   "t": "Mandar parar"
+  },
+  {
+   "k": "ok",
+   "t": "Presença: dado 16 + 6 = 22, precisava de 11. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Você ergue a mão. O trem freia a um palmo do seu nariz e apita baixinho."
+  },
+  {
+   "k": "n",
+   "t": "Entre os restos, você acha uma anotação com a letra trêmula de alguém que conhecia a mulher do redemoinho."
+  },
+  {
+   "k": "ganho",
+   "t": "Pista 1 de 3"
+  },
+  {
+   "k": "eu",
+   "t": "Procurar alguém para conversar"
+  },
+  {
+   "k": "n",
+   "t": "Damião puxa um bode que ele chama de doutor."
+  },
+  {
+   "k": "n",
+   "t": "O menino Damião mede você de cima a baixo. \"Pois não?\""
+  },
+  {
+   "k": "eu",
+   "t": "Tentar furtar"
+  },
+  {
+   "k": "ok",
+   "t": "Agilidade: dado 15 + 0 = 15, precisava de 12. Sucesso."
+  },
+  {
+   "k": "n",
+   "t": "Seus dedos trabalham enquanto os seus olhos concordam com a conversa."
+  },
+  {
+   "k": "ganho",
+   "t": "+13 mil-réis"
+  },
+  {
+   "k": "eu",
+   "t": "Procurar alguém para conversar"
+  },
+  {
+   "k": "n",
+   "t": "Severina tem carvão nas mãos e um relógio parado no pescoço."
+  },
+  {
+   "k": "n",
+   "t": "\"Lembro de você\", diz a maquinista Severina. \"Senta. Conta.\""
+  }
+ ],
+ "cena": {
+  "t": "npc",
+  "npc": 2
+ },
+ "h": {
+  "nome": "Aira",
+  "classe": "lider",
+  "origem": "palco",
+  "desc": "mulher de cabelo ruivo longo",
+  "semente": 7,
+  "foto": null,
+  "at": {
+   "For": 1,
+   "Agi": 0,
+   "Men": 1,
+   "Pre": 4
+  },
+  "pv": 24,
+  "max": 24,
+  "xp": 50,
+  "niv": 2,
+  "pts": 1,
+  "ouro": 56,
+  "cura": 2,
+  "itens": [
+   {
+    "n": "a viola de sete cordas",
+    "a": "Pre"
+   },
+   {
+    "n": "o patuá de prata",
+    "a": "Pre"
+   }
+  ]
+ },
+ "lug": 3,
+ "miss": {
+  "npc": 2,
+  "lug": 2,
+  "tes": "o folheto que muda",
+  "alvo": "a mulher do redemoinho",
+  "chefao": false,
+  "obj": "Quitar a dívida da maquinista Severina"
+ },
+ "id": "cantiga",
+ "em": 1798320000000
+}

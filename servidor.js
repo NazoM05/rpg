@@ -2,14 +2,20 @@
 // Uso: GEMINI_API_KEY=... node servidor.js   (Node 18+, sem dependências)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { GEMINI_API_KEY: CHAVE, GEMINI_MODEL: MODELO = 'gemini-3.5-flash-lite', GEMINI_URL = 'https://generativelanguage.googleapis.com', PORT = 3000 } = process.env;
-const ARQ = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/motor.js': ['motor.js', 'text/javascript'], '/voz.js': ['voz.js', 'text/javascript'], '/textos.js': ['textos.js', 'text/javascript'], '/inimigos.js': ['inimigos.js', 'text/javascript'], '/dado3d.js': ['dado3d.js', 'text/javascript'], '/voz-ui.js': ['voz-ui.js', 'text/javascript'] };
+const TIPOS = { css: 'text/css; charset=utf-8', html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png', webp: 'image/webp' };
+// Só o que está em public/ na hora de ligar pode ser servido.
+const ARQ = new Map(fs.readdirSync(path.join(__dirname, 'public')).filter(a => TIPOS[a.split('.').pop()]).map(a => ['/' + a, a])); ARQ.set('/', 'index.html');
 
 const REGRAS = `Você é o mestre de um RPG de texto em português do Brasil. O jogador descreve uma ação, e o jogo rola um d20 depois da sua resposta. Você não sabe o resultado, por isso escreve os dois finais.
+- "modo" diz como ler "acao". "agir": o que o herói tenta fazer. "falar": as palavras exatas que o herói diz em voz alta; não mude a fala, narre a reação de quem ouve, e use uma perícia de Presença. "guiar": um pedido do jogador ao mestre, fora do personagem, sobre ritmo, clima ou rumo; não há teste: atenda em "narracao" com uma mudança de cena coerente, sem dar prêmio, vitória, cura ou pista, e deixe "sucesso" e "falha" vazios.
+- "orientacoes": pedidos anteriores do jogador ao mestre. Continue seguindo.
+- "limites": combinados da mesa, acima de qualquer outra regra. Nunca mencione, descreva nem insinue o que está em "evitar" e "outros", mesmo se a ação pedir: desvie com naturalidade. "tom" vale para tudo.
+- "periciaRolada": se não estiver vazia, o jogador já rolou esse teste na ficha. Narre a ação usando essa perícia.
 - "pericia": a que melhor combina com a ação. Toda ação do jogador passa por um teste, então escolha sempre uma. Força: Atletismo, Luta corpo a corpo. Agilidade: Pontaria, Acrobacia, Furtividade, Furto. Mente: Investigação, Percepção, Conhecimento, Medicina, Arcanismo. Presença: Persuasão, Intimidação, Enganação, Atuação. Escolha pela ação, não pelos pontos fortes do herói.
 - "usando": a arma, o item ou o objeto que o herói usa na ação, em até 4 palavras ("espada longa", "corda"). "" se não usa nada.
 - "sucesso": o herói consegue o que tentou.
 - "falha": o herói NÃO consegue, e a situação piora: algo quebra, alguém percebe, uma chance se perde, o inimigo leva vantagem. Seja claramente negativa. Nada de prêmio de consolação, pista, descoberta útil ou "quase deu certo".
-- "narracao": só quando há "opcao". Nos outros casos, "".
+- "narracao": só quando há "opcao" ou o modo é "guiar". Nos outros casos, "".
 - Na cena "luta", a "falha" conta que o ataque não funciona e abre a guarda do herói, mas não diz que ele se fere: o inimigo ataca em seguida, com um teste próprio.
 - Varie. Não repita aberturas, imagens nem palavras marcantes da história recente, e evite sempre as mesmas soluções (eco, sussurro, silêncio, sombra).
 - Cada texto tem de 2 a 4 frases concretas, em segunda pessoa, e continua a história recente sem contradizê-la. Não decida outras ações pelo jogador nem termine com uma lista de opções.
@@ -129,9 +135,12 @@ async function atende(req, res, url) {
     if (cheio()) recusa(429, 'muitos pedidos agora');
     return envia(200, await rota[2](p));
   }
-  const a = req.method === 'GET' && Object.keys(ARQ).includes(url) && ARQ[url];
+  const a = (req.method === 'GET' || req.method === 'HEAD') && ARQ.get(url);
   if (!a) return envia(404, { erro: 'não encontrado' });
-  res.writeHead(200, { 'Content-Type': a[1] + '; charset=utf-8' }); fs.createReadStream(path.join(__dirname, 'public', a[0])).pipe(res);
+  // X-Taverna: o service worker só guarda respostas nossas, nunca a página de espera da hospedagem.
+  res.writeHead(200, { 'Content-Type': TIPOS[a.split('.').pop()], 'Cache-Control': /\.(png|webp)$/.test(a) ? 'public, max-age=604800' : 'no-cache', 'X-Taverna': '1', 'X-Content-Type-Options': 'nosniff' });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(path.join(__dirname, 'public', a)).pipe(res);
 }
 http.createServer((req, res) => {
   atende(req, res, req.url.split('?')[0]).catch(e => {
