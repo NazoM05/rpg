@@ -300,8 +300,35 @@ function teste(s, a, cd = cdDe(s), per = '') {
   const n = g ? g.n : rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, aj = ajuste(s, a, per), tot = n + base + itens + aj.v;
   const d = { titulo: per || ATR[a], atr: ATR[a], n, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica ? dica.us : '' };
   if (aj.t) Object.assign(d, { aj: aj.v, ajt: aj.t }); if (g) d.guardado = 1;
-  dica = null;
+  dica = null; if (n === 1 || n === 20) criticos.push({ bom: n === 20, luta: s.cena.t === 'luta' });
   return registra(s, d);
+}
+// ----- 1 e 20 naturais do herói: o preço ou o prêmio vem no fim do turno, por cima do resultado normal.
+let criticos = [];
+function resolveCriticos(s) {
+  const l = criticos; criticos = [];
+  for (const { bom, luta } of l) {
+    const h = s.h;
+    if (bom) {
+      fala(s, 'critBom', CRIT_BOM); mudaTensao(s, -3); xp(s, 15);
+      if (luta) { const v = Math.min(h.max - h.pv, Math.ceil(h.max / 4)); if (v) { h.pv += v; diz(s, `O embalo devolve ${v} de vida.`, 'ok'); } } else { pista(s, true); tesouro(s); }
+      continue;
+    }
+    fala(s, 'critMau', CRIT_MAU); mudaTensao(s, 3); perde1(s); avancaRelogio(s, s.relogios.find(r => r.cap), 2);
+    // Quem já caiu neste turno não apanha de novo ao acordar.
+    if (!luta || s.cena.t === 'luta') dano(s, 3 + rnd(4) + Math.floor(s.cap / 2));
+  }
+}
+// Prêmio certo: metade das vezes, um item secreto do mundo. Senão, um item que falta ou, sem nenhum faltando, um bom dinheiro.
+function tesouro(s) {
+  const sec = SECRETOS[s.mundo.base || s.mundo.id].filter(t => !s.h.itens.some(i => i.n.replace(/ da forja$/, '') === t[0]));
+  if (sec.length && rnd(2)) { const [n, a] = sec[rnd(sec.length)], i = { n, a, b: { [a]: 2 } }; s.h.itens.push(i); anota(s, `Achou um item secreto: ${n}`); return diz(s, `Item secreto: ${n} (${beneficios(i)}).`, 'ganho'); }
+  const f = mundoDe(s).tesouros.concat(EQUIPS).filter(t => !s.h.itens.some(i => i.n === t[0])); if (!f.length) return ouro(s, 30 + s.cap * 3); const [n, a] = f[rnd(f.length)]; s.h.itens.push({ n, a }); diz(s, `Você guarda ${n} (+1 em ${ATR[a]}).`, 'ganho');
+}
+// Perda certa: um achado ou objeto da história; sem nenhum, metade do dinheiro. Item com benefício não se perde aqui.
+function perde1(s) {
+  const h = s.h, n = h.trof.length + h.bolsa.length; if (!n) { if (h.ouro) ouro(s, -Math.ceil(h.ouro / 2)); return; }
+  const k = rnd(n), x = k < h.trof.length ? h.trof.splice(k, 1)[0].n : h.bolsa.splice(k - h.trof.length, 1)[0]; diz(s, `Você perde: ${x}`, 'ruim');
 }
 // Vez do inimigo: d20 + ataque contra a Defesa do herói. extra: guarda aberta depois de uma falha.
 function ataque(s, extra = 0) {
@@ -311,6 +338,8 @@ function ataque(s, extra = 0) {
   const r = registra(s, { titulo: artigo('O', c.golpe), quem: c.ini, atr: 'Ataque', n, base, itens: extra, extra: 1, tot, dt, ok: n === 20 || (n > 1 && tot >= dt) });
   if (r.crit) fala(s, 'iniCrit', INI_CRITICO); else if (r.desastre) fala(s, 'iniDes', INI_DESASTRE); else if (r.ok) fala(s, 'iniOk', INI_ACERTA); else fala(s, 'iniErra', INI_ERRA);
   if (r.ok) dano(s, (1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0)) * (r.crit ? 2 : 1));
+  if (r.crit) mudaTensao(s, 2);
+  if (r.desastre && s.cena === c) { const v = 3 + rnd(6) + Math.floor(s.cap / 2); c.pv = Math.max(0, c.pv - v); diz(s, `${artigo('O', c.ini)} se fere no próprio erro: perde ${v} de vida.`, 'ok'); if (!c.pv) { c.t = 'caido'; fala(s, 'caiu', T.caiu); } }
 }
 function xp(s, n) {
   s.h.xp += n;
@@ -491,6 +520,7 @@ function consequencia(s, a, r, efeito, machuca, jaContada) {
 function golpeia(s, a, crit, mais = 0, guarda = 0) {
   const c = s.cena, d = Math.max(1, 2 + rnd(6) + bonus(s, a) + mais) * (crit ? 2 : 1);
   c.pv = Math.max(0, c.pv - d); diz(s, `${artigo('O', c.ini)} perde ${d} de vida.`, 'ok');
+  if (c.pv && crit) return diz(s, `${artigo('O', c.ini)} fica sem reação e perde a vez.`, 'ok');
   if (c.pv) return ataque(s, -guarda); c.t = 'caido'; fala(s, 'caiu', T.caiu);
 }
 function jogar(s, id) {
@@ -513,7 +543,7 @@ function executa(s, id) {
   if (id === 'sair') { diz(s, { npc: 'Vocês se despedem, e cada um volta aos próprios problemas.', loja: 'Você agradece e segue.', ferreiro: 'O martelo volta a bater antes de você cruzar a porta.', enigma: 'Há perguntas que podem esperar.', viagem: 'Melhor ficar mais um pouco.' }[c.t]); return local(s); }
   if (c.t === 'local') {
     if (id === 'explorar') {
-      if (teste(s, 'Men', cdDe(s), 'Investigação').ok) { fala(s, 'ambiente', w.ambiente); return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada); }
+      const r = teste(s, 'Men', cdDe(s), 'Investigação'); if (r.ok) { fala(s, 'ambiente', w.ambiente); if (r.crit) return; return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada); }
       fala(s, 'explorarRuim', T.explorarRuim);
       const azar = rnd(3);
       if (azar === 0) luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]); else if (azar === 1) dano(s, 1 + rnd(3));
@@ -807,6 +837,6 @@ function aplicaIA(s, texto, resposta, modo = 'agir', pedida = '') {
   const t = teste(s, a), f = t.ok ? r.sucesso : r.falha, arriscada = antes === 'luta' || antes === 'perigo';
   if (f.narracao) s.log.push({ k: 'n', t: f.narracao }); else fala(s, (t.ok ? 'lok' : 'lruim') + a, LIVRE[t.ok ? 'ok' : 'ruim'][a]);
   consequencia(s, a, t, v.r ? r.efeito : 'nada', false, true);
-  if (v.r) aplicaDelta(s, f.delta, t.ok ? 'sucesso' : 'falha', arriscada); else andamento(s, desde, cap);
+  if (v.r) { aplicaDelta(s, f.delta, t.ok ? 'sucesso' : 'falha', arriscada); if (criticos.length) { resolveCriticos(s); fechaRelogios(s); } } else andamento(s, desde, cap);
   return fecha(f);
 }

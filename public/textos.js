@@ -133,3 +133,6 @@ Object.assign(LIVRE.ruim, {
   Con: ['As pernas dobram antes da vontade.', 'O corpo pede a conta no pior momento.', 'Você resiste até o penúltimo segundo. Faltou o último.', 'O ar some, e a coragem vai junto.'],
   Sab: ['Você tem certeza. Está errado, mas com muita certeza.', 'O sinal estava ali. Você só percebe quando já é tarde.', 'Você confia no lugar errado e na hora errada.', 'O cansaço decide por você, e decide mal.'],
 });
+// ----- 1 e 20 naturais do herói
+const CRIT_BOM = ['Vinte natural. O mundo inteiro parece abrir passagem para você.', 'Vinte natural. Dá certo o que você tentou e também o que você nem ousou pedir.', 'Vinte natural. Por um instante, a sorte trabalha para você sem cobrar nada.', 'Vinte natural. Quem viu vai contar aumentando, e nem precisava.', 'Vinte natural. No meio do acerto, você encontra algo que ninguém sabia que estava ali.'];
+const CRIT_MAU = ['Um natural. Dá errado, e o errado chama os amigos.', 'Um natural. O chão, a sorte e o seu próprio corpo escolhem o mesmo segundo para falhar.', 'Um natural. Você ouve algo quebrar e demora a entender que era seu.', 'Um natural. O barulho avisa quem não devia saber que você está aqui.', 'Um natural. O pior caso existia, e você acabou de encontrar.'];
