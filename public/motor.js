@@ -268,7 +268,8 @@ const FORJA_MAX = 3;
 function previaForja(s, i, j) {
   const x = s.h.itens[i], y = s.h.itens[j]; if (!x || !y || i === j) return { erro: 'Escolha dois itens.' };
   const b = {}; let soma = 0; for (const a in ATR) { const v = valeEm(x, a) + valeEm(y, a); if (v > FORJA_MAX) return { erro: `O item passaria de +${FORJA_MAX} em ${ATR[a]}.` }; if (v) { b[a] = v; soma += v; } }
-  const item = { n: x.n.replace(/ da forja$/, '').slice(0, 50) + ' da forja', a: Object.keys(b).sort((p, q) => b[q] - b[p])[0], b }, preco = soma * 10;
+  const item = { n: x.n.replace(/ da forja$/, '').slice(0, 50) + ' da forja', a: Object.keys(b).sort((p, q) => b[q] - b[p])[0], b }, c = Math.max(cargaItem(x), cargaItem(y)), preco = soma * 10;
+  if (c !== cargaItem(item)) item.c = c; // o item mesclado pesa como o mais pesado dos dois
   return { item, preco, erro: s.h.ouro < preco ? `Custa ${preco} ${mundoDe(s).moeda}, e você tem ${s.h.ouro}.` : '' };
 }
 function forja(s, i, j) {
@@ -496,7 +497,8 @@ function opcoes(s) {
   if (c.t === 'loja') return [
     ...(valorTrofeus(s) ? [{ id: 'vender', l: `Vender achados por ${valorTrofeus(s)}`, i: 'comprar' }] : []),
     ...(s.h.ouro >= 12 ? [{ id: 'bcura', l: `Comprar ${w.cura} por 12`, i: 'comprar' }] : []),
-    ...(s.h.ouro >= 40 && c.item ? [{ id: 'bitem', l: `Comprar ${c.item[0]} por 40 (+1 ${ATR[c.item[1]]})` }] : []),
+    ...(s.h.ouro >= 40 && c.item ? [{ id: 'bitem', l: `Comprar ${c.item[0]} por 40 (+1 ${ATR[c.item[1]]}, carga ${cargaItem({ n: c.item[0] })})` }] : []),
+    ...(MOCHILAS[(s.h.moch || 0) + 1] && s.h.ouro >= MOCHILAS[(s.h.moch || 0) + 1].preco ? [{ id: 'bmoch', l: `Comprar ${MOCHILAS[(s.h.moch || 0) + 1].n} por ${MOCHILAS[(s.h.moch || 0) + 1].preco} (carga +${MOCHILAS[(s.h.moch || 0) + 1].mais})` }] : []),
     { id: 'sair', l: 'Sair da banca', i: 'fugir' }];
 }
 
@@ -687,7 +689,8 @@ function executa(s, id) {
   }
   if (c.t === 'loja') {
     if (id === 'vender') { const x = valorTrofeus(s); s.h.trof = []; diz(s, 'A pessoa examina cada peça contra a luz, resmunga e paga o que vale.'); return ouro(s, x); }
-    if (id === 'bcura') { ouro(s, -12); s.h.cura++; diz(s, `+1 ${w.cura}`, 'ganho'); } else {
+    if (id === 'bcura') { ouro(s, -12); s.h.cura++; diz(s, `+1 ${w.cura}`, 'ganho'); }
+    else if (id === 'bmoch') { const m = MOCHILAS[++s.h.moch]; ouro(s, -m.preco); diz(s, `Você troca de bagagem: ${m.n}. Capacidade de carga: ${cargaMax(s.h)}.`, 'ganho'); } else {
       ouro(s, -40); s.h.itens.push({ n: c.item[0], a: c.item[1] }); diz(s, `Você guarda ${c.item[0]} (+1 em ${ATR[c.item[1]]}).`, 'ganho'); c.item = null;
     }
   }
@@ -698,7 +701,7 @@ function novoJogo({ mundo, nome, classe, origem, desc, semente, foto, tracos, li
   const C = CLASSES[classe], at = { ...C.at }; at[ORIGENS[origem].a]++; const vida = vidaMax({ at, niv: 1 });
   const s = {
     v: FORMATO, guia: [], fila: [], diario: [], cartoes: [], mem: memoriaNova(), turnos: 0, fatos: 0, sess: null, sessoes: [], limites: limites || { evitar: [], livre: '', tom: 'normal' }, mundo, tensao: 2, relogios: [], missoes: [], npcs: [], notas: {}, esc: null, cap: 1, pist: 0, rep: 0, rel: {}, poup: [], rec: {}, log: [], cena: { t: 'local' },
-    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: vida, max: vida, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [{ n: C.item[0], a: C.item[1] }], trof: [], bolsa: [] },
+    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: vida, max: vida, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, moch: 0, itens: [{ n: C.item[0], a: C.item[1] }], trof: [], bolsa: [] },
   };
   const w = mundoDe(s);
   s.lug = rnd(w.lugares.length); cartaoLugar(s, s.lug);

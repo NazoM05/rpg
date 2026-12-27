@@ -1,5 +1,5 @@
 // Tudo o que cerca a campanha e não é regra de jogo: formato salvo, desfazer, resumos, exportação e limites.
-const FORMATO = 5;
+const FORMATO = 6;
 
 // ----- Migração: aceita campanhas de qualquer versão anterior e completa o que falta, sem apagar nada.
 function migra(s) {
@@ -21,7 +21,9 @@ function migra(s) {
   if (!s.sessoes) s.sessoes = []; if (s.turnos == null) { s.turnos = 0; s.fatos = s.diario.length; s.sess = null; }
   if (!s.mem) { s.mem = memoriaNova(); s.mem.longa = juntaMemoria('', s.diario.map(x => ponto(x.t))); s.mem.f = s.fatos; }
   // Quatro atributos viraram seis: ninguém perde vida, número nem fica com excesso de carga por causa da troca.
-  const at = s.h.at; if (at.Con == null) { at.Con = at.For; at.Sab = at.Men; s.h.folga = Math.max(0, cargaDe(s.h) - cargaMax(s.h)); if (s.guardado && PERICIAS[s.guardado.per]) s.guardado.a = PERICIAS[s.guardado.per]; }
+  const at = s.h.at, semSeis = at.Con == null; if (semSeis) { at.Con = at.For; at.Sab = at.Men; if (s.guardado && PERICIAS[s.guardado.per]) s.guardado.a = PERICIAS[s.guardado.per]; }
+  // Formato 6: carga por peso do item. Quem não estava com excesso continua sem; quem estava fica com o mesmo tanto, nunca mais.
+  if ((s.v || 1) < 6) { const h = s.h, antes = semSeis ? 0 : excessoAntigo(h); h.moch = 0; h.folga = 0; h.folga = Math.max(0, cargaDe(h) - cargaMax(h) - antes); s.ant = null; }
   s.v = Math.max(FORMATO, s.v || 1);
   return s;
 }
@@ -114,7 +116,7 @@ function anteriormente(s) {
 }
 function capitulos(s) { const m = new Map(); for (const x of s.diario) { if (!m.has(x.c)) m.set(x.c, []); m.get(x.c).push(ponto(x.t)); } return [...m]; }
 function diarioMarkdown(s) {
-  const w = mundoDe(s), h = s.h, l = ['# Diário de ' + h.nome, '', `**Mundo:** ${w.nome}  `, `**Classe:** ${CLASSES[h.classe].n}, nível ${h.niv}  `, `**Vida:** ${h.pv}/${h.max}  `, `**Carga:** ${cargaDe(h)}/${cargaMax(h)}  `, `**Atributos:** ${Object.keys(ATR).map(a => `${ATR[a]} ${h.at[a]}`).join(', ')}  `, `**Reputação:** ${reputacao(s)}`, ''];
+  const w = mundoDe(s), h = s.h, l = ['# Diário de ' + h.nome, '', `**Mundo:** ${w.nome}  `, `**Classe:** ${CLASSES[h.classe].n}, nível ${h.niv}  `, `**Vida:** ${h.pv}/${h.max}  `, `**Carga:** ${cargaDe(h)}/${cargaMax(h)} (${MOCHILAS[h.moch || 0].n})  `, `**Atributos:** ${Object.keys(ATR).map(a => `${ATR[a]} ${h.at[a]}`).join(', ')}  `, `**Reputação:** ${reputacao(s)}`, ''];
   for (const [c, xs] of capitulos(s)) l.push(`## Capítulo ${c}`, '', ...xs.map(x => '- ' + x), '');
   if (s.sessoes.length) l.push('## Sessões', '', ...s.sessoes.map(e => `**Sessão ${e.n}**, ${dataBR(e.em)}, ${e.t} turnos. ${e.txt}\n`));
   if (s.mem.ess) l.push('## Essencial', '', s.mem.ess, '');
@@ -143,10 +145,10 @@ function importaCampanha(texto) {
     if (tem(MUNDOS, m.base)) { mundo = { base: m.base, id: 'meu', nome: txt(m.nome, 40) || 'Meu mundo', desc: txt(m.desc) }; const lu = pares(m.lugares), ini = pares(m.inimigos); if (lu.length > 2) mundo.lugares = lu; if (ini.length > 2) mundo.inimigos = ini; if (Array.isArray(m.vil) && txt(m.vil[0])) mundo.vil = pares([m.vil])[0]; }
     else if (tem(MUNDOS, m.id)) mundo = { id: m.id }; else return { erro: 'O mundo desta campanha não existe nesta versão do jogo.' };
     if (!tem(CLASSES, h.classe) || !tem(ORIGENS, h.origem)) return { erro: 'A ficha do personagem está incompleta.' };
-    const s = { v: FORMATO, mundo, cap: num(c.cap, 1, 9999), pist: num(c.pist, 0, 3), rep: num(c.rep, -999, 999, 0), rel: {}, poup: lista(c.poup, 30).map(x => txt(x, 60)).filter(Boolean), rec: {}, guia: lista(c.guia, 5).map(x => txt(x, 300)).filter(Boolean), fila: [], ant: null }, w = mundoDe(s);
+    const s = { v: num(j.formato, 1, FORMATO, 1), mundo, cap: num(c.cap, 1, 9999), pist: num(c.pist, 0, 3), rep: num(c.rep, -999, 999, 0), rel: {}, poup: lista(c.poup, 30).map(x => txt(x, 60)).filter(Boolean), rec: {}, guia: lista(c.guia, 5).map(x => txt(x, 300)).filter(Boolean), fila: [], ant: null }, w = mundoDe(s);
     const max = num(h.max, 1, 9999, 20), at = {}; for (const a in ATR) if (a in (h.at || {}) || !['Con', 'Sab'].includes(a)) at[a] = num((h.at || {})[a], 0, 99, 0); if (at.Con == null || at.Sab == null) { delete at.Con; delete at.Sab; }
-    s.h = { nome: txt(h.nome, 30) || 'Sem Nome', classe: h.classe, origem: h.origem, desc: txt(h.desc, 500), semente: num(h.semente, 1, 1e9), foto: typeof h.foto === 'string' && h.foto.length < 6e5 && FOTO_OK.test(h.foto) ? h.foto : null, tracos: null, at, max, pv: num(h.pv, 1, max, max), xp: num(h.xp, 0, 1e6, 0), niv: num(h.niv, 1, 999), pts: num(h.pts, 0, 99, 0), folga: num(h.folga, 0, 999, 0), ouro: num(h.ouro, 0, 1e7, 0), cura: num(h.cura, 0, 999, 0),
-      itens: lista(h.itens, 200).filter(i => i && txt(i.n) && tem(ATR, i.a)).map(i => { const o = { n: txt(i.n, 60), a: i.a }, b = {}; if (i.b && typeof i.b === 'object') { for (const a in ATR) { const v = num(i.b[a], 0, FORJA_MAX, 0); if (v) b[a] = v; } if (Object.keys(b).length) o.b = b; } return o; }), trof: lista(h.trof, 200).filter(i => i && txt(i.n)).map(i => ({ n: txt(i.n, 60), v: num(i.v, 0, 999, 1), q: num(i.q, 1, 999) })) };
+    s.h = { nome: txt(h.nome, 30) || 'Sem Nome', classe: h.classe, origem: h.origem, desc: txt(h.desc, 500), semente: num(h.semente, 1, 1e9), foto: typeof h.foto === 'string' && h.foto.length < 6e5 && FOTO_OK.test(h.foto) ? h.foto : null, tracos: null, at, max, pv: num(h.pv, 1, max, max), xp: num(h.xp, 0, 1e6, 0), niv: num(h.niv, 1, 999), pts: num(h.pts, 0, 99, 0), folga: num(h.folga, 0, 999, 0), moch: num(h.moch, 0, MOCHILAS.length - 1, 0), ouro: num(h.ouro, 0, 1e7, 0), cura: num(h.cura, 0, 999, 0),
+      itens: lista(h.itens, 200).filter(i => i && txt(i.n) && tem(ATR, i.a)).map(i => { const o = { n: txt(i.n, 60), a: i.a }, b = {}; if (Number.isInteger(i.c)) o.c = num(i.c, 0, CARGA_MAX_ITEM); if (i.b && typeof i.b === 'object') { for (const a in ATR) { const v = num(i.b[a], 0, FORJA_MAX, 0); if (v) b[a] = v; } if (Object.keys(b).length) o.b = b; } return o; }), trof: lista(h.trof, 200).filter(i => i && txt(i.n)).map(i => ({ n: txt(i.n, 60), v: num(i.v, 0, 999, 1), q: num(i.q, 1, 999) })) };
     if (h.tracos && typeof h.tracos === 'object') { const t = {}; for (const k of ['g', 'corpo', 'pele', 'cabelo', 'corCabelo', 'corOlhos', 'barba', 'corBarba', 'traje', 'corRoupa', 'corChapeu', 'arma']) t[k] = txt(h.tracos[k], 20); t.sinais = lista(h.tracos.sinais, 20).map(x => txt(x, 20)); s.h.tracos = t; }
     s.h.bolsa = lista(h.bolsa, 30).map(x => txt(x, 60)).filter(Boolean);
     s.missoes = lista(c.missoes, 30).filter(m => m && txt(m.n) && ['aberta', 'concluida', 'perdida'].includes(m.sit)).map(m => ({ n: txt(m.n, 60), sit: m.sit, nota: txt(m.nota, 160) }));
