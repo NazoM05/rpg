@@ -42,7 +42,7 @@ main{max-width:1060px;margin:auto;padding:28px 16px 48px}.linha{display:flex;gap
 .barra{height:8px;border-radius:9px;background:#0a0b0e;overflow:hidden}.barra i{display:block;height:100%;background:linear-gradient(90deg,#b8322f,#ee6a5e);transition:width .3s}.barra.azul i{background:linear-gradient(90deg,#2a6cb0,#5fb0ee)}
 .moldura{position:relative;border:1px solid #a5864a;background:#14161bf2;box-shadow:inset 0 0 0 4px #14161b,inset 0 0 0 5px #5e4d2c}.moldura::before,.moldura::after{content:"";position:absolute;left:50%;width:12px;height:12px;margin-left:-6px;background:var(--ac2);transform:rotate(45deg);box-shadow:0 0 12px #f0b95099}.moldura::before{top:-7px}.moldura::after{bottom:-7px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}button:hover,button:active{transform:none}}
-</style><link rel="stylesheet" href="conversa.css"></head><body>
+</style><link rel="stylesheet" href="conversa.css"><link rel="stylesheet" href="combate.css"></head><body>
 <a class="pula-conteudo" href="#conteudo">Pular para o conteúdo</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe6a8"/><stop offset=".45" stop-color="#d79a3a"/><stop offset="1" stop-color="#7a4d14"/></linearGradient><linearGradient id="ferro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d98a80"/><stop offset=".45" stop-color="#8d2f2c"/><stop offset="1" stop-color="#3a1216"/></linearGradient></defs></svg>
 
@@ -143,7 +143,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 <div class="bl"><h3><label for="mlon">Memória longa</label></h3><p class="dica">Resumo refeito a cada 5 turnos. Pode corrigir.</p><textarea id="mlon" maxlength="2000"></textarea></div>
 <div class="bl"><h3>Pessoas e lugares</h3><p class="dica">Quando um gatilho aparece na cena, o cartão vai para o mestre. Na conversa, escreva @ para citar alguém.</p><div id="lc" class="lista-b"></div><button type="button" id="cnovo" style="width:100%;margin-top:8px">Novo cartão</button></div>
 <div class="bl"><h3>Diário de sessões</h3><div id="lses"></div></div>
-<div class="bl" style="border:0"><h3>Campanha</h3><div class="lista-b" id="fk"></div><button id="fq" style="width:100%;margin-top:8px">Refazer retrato</button></div></div></aside></section>
+<div class="bl" style="border:0"><h3>Campanha</h3><div class="lista-b" id="fk"></div><button id="fq" style="width:100%;margin-top:8px">Refazer retrato</button></div></div></aside><section id="combate" aria-label="Combate" hidden></section></section>
 
 <dialog id="vozes" aria-labelledby="vt"></dialog>
 <dialog id="dcart" aria-labelledby="dct"><h2 id="dct"></h2><div class="col" style="margin:14px 0"><label>Nome<input id="cn" maxlength="60"></label><label>Tipo<select id="ctp"></select></label><label>Gatilhos, separados por vírgula<input id="cg" maxlength="300" placeholder="Dalva, ferreira"></label><label>O que o mestre precisa saber<textarea id="ctx" maxlength="600"></textarea></label></div><div class="linha"><button type="button" id="csalva" class="forte">Salvar</button><button type="button" id="capaga">Apagar</button><button type="button" id="cfecha">Cancelar</button></div></dialog>
@@ -168,6 +168,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 <script src="memoria.js"></script>
 <script src="campanha.js"></script>
 <script src="motor.js"></script>
+<script src="combate.js"></script>
 <script src="palco.js"></script>
 <script src="golpes.js"></script>
 <script src="dado3d.js"></script>
@@ -184,6 +185,7 @@ const ic2 = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d
 const IC = { atacar: 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', investigar: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21', conversar: 'M4 4H20V16H11L6 20V16H4Z', viajar: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M15.5 8.5L13.5 13.5L8.5 15.5L10.5 10.5Z', comprar: 'M5 8H19L20 21H4ZM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8', descansar: 'M20 14A8.5 8.5 0 1 1 10 4A7 7 0 0 0 20 14Z', fugir: 'M7 3V14L4 17V20H20V17L13 14V3Z', curar: 'M9.5 3H14.5M10.5 3V9L5.5 17A3 3 0 0 0 8 21H16A3 3 0 0 0 18.5 17L13.5 9V3M8 15H16', ajudar: 'M12 20L4 12A5 5 0 0 1 12 6.5A5 5 0 0 1 20 12Z', esconder: 'M3 7Q12 3 21 7Q20 17 12 21Q4 17 3 7ZM7 11Q9 9 11 11M13 11Q15 9 17 11', For: 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', Agi: 'M5 21Q6 9 19 3Q20 15 9 16M5 21L14 9', Men: 'M12 6Q8 3 3 4V19Q8 18 12 21Q16 18 21 19V4Q16 3 12 6V21', Pre: 'M4 19L3 7L8 11L12 4L16 11L21 7L20 19Z', moeda: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7L15 12L12 17L9 12Z', forjar: 'M3 9H8Q9 13 14 13H15V16L18 20H6L9 16V13Q4 13 3 9ZM8 9H21V11Q18 13 15 13M12 6V2M7 6L5 3M17 6L19 3', estrela: 'M12 3L14.7 9L21 9.7L16.3 14L17.7 20.5L12 17L6.3 20.5L7.7 14L3 9.7L9.3 9Z', mestre: 'M12 3Q5 5 5 14L3 21H21L19 14Q19 5 12 3ZM8.5 13Q12 8 15.5 13Q12 18 8.5 13', som: 'M4 9.5V14.5H8L13 19V5L8 9.5ZM16 9Q18 12 16 15M18.5 6.5Q22.5 12 18.5 17.5', mudo: 'M4 9.5V14.5H8L13 19V5L8 9.5ZM16.5 9.5L21.5 14.5M21.5 9.5L16.5 14.5', pausa: 'M8 5V19M16 5V19', mic: 'M12 3a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21H15.5', parar: 'M7 7H17V17H7Z', refazer: 'M20 5V10H15M19.5 10A8 8 0 1 0 20 14', desfazer: 'M4 5V10H9M4.5 10A8 8 0 1 1 4 14', baixar: 'M12 4V15M7.5 11L12 15.5L16.5 11M5 20H19', copiar: 'M9 9H19V20H9ZM15 9V5H5V16H9', diario: 'M6 4H18V20H6ZM9.5 8H14.5M9.5 12H14.5M9.5 4V20', escudo: 'M12 3L20 6Q20 16 12 21Q4 16 4 6Z', onda: 'M3 12Q5.5 5 8 12T13 12T18 12T21 12M3 17Q5.5 13 8 17T13 17T18 17T21 17', semOnda: 'M3 12Q5.5 5 8 12T13 12T18 12T21 12M4 20L20 4', dado: 'M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16M18 16L12 22.5L6 16M2.5 7L6 16' };
 </script>
 <script src="voz-ui.js"></script>
+<script src="combate-ui.js"></script>
 <script>{
 const hot = window.claude && window.claude.hot, troca = (e, ...f) => { e.textContent = ''; e.append(...f); };
 let jogo = null, campanhas = {}, salvar = async () => {}, apagar = async () => {}, mundoSel = 'valdoria', semente = 1, foto = null, tracos = null, lendo = null, pensando = false, modo = 'agir', turno = 0;
@@ -203,7 +205,7 @@ let fila = Promise.resolve();
 const grava = s => { campanhas[s.id] = s; const copia = JSON.parse(JSON.stringify(s)); fila = fila.then(() => salvar(copia)).then(() => avisa(''), () => avisa('Não consegui salvar a última jogada. Vou tentar de novo na próxima.')); };
 
 // ----- Telas
-function ir(t) { if (fimCorte) fimCorte(); if (jogo && t !== 'jogo') encerra(jogo); pensando = false; turno++; for (const x of ['inicio', 'criar', 'jogo']) $(x).hidden = x !== t; if (t !== 'jogo') { som.para(); tts.para(); stt.cancela(); } if (t === 'inicio') { jogo = null; pintaInicio(); } if (t === 'criar') pintaRetrato(); scrollTo(0, 0); }
+function ir(t) { if (fimCorte) fimCorte(); if (jogo && t !== 'jogo') encerra(jogo); pensando = false; turno++; for (const x of ['inicio', 'criar', 'jogo']) $(x).hidden = x !== t; if (t !== 'jogo') { painelLuta.pinta(null); som.para(); tts.para(); stt.cancela(); } if (t === 'inicio') { jogo = null; pintaInicio(); } if (t === 'criar') pintaRetrato(); scrollTo(0, 0); }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
 const poe = (el, h, cores) => { if (h.foto && FOTO_OK.test(h.foto)) troca(el, cria('img', { src: h.foto, alt: 'Retrato de ' + (h.nome || 'personagem') })); else el.innerHTML = retratoSvg(h, cores); };
 const SILH = { valdoria: 'M0 92V70L30 60V40H36V30H42V40H48V58L90 66L110 50V22L118 8L126 22V52L170 64L215 56V92Z', nevoa: 'M0 92V74Q30 64 50 70V34L108 12L166 34V70Q190 64 215 72V92ZM70 44h10v12H70zM102 44h10v12h-10zM134 44h10v12h-10z', cinturao: 'M0 92V80H215V92ZM60 62a48 15 0 1 0 96 0a48 15 0 1 0-96 0M100 60V20H116V60ZM106 20V6H110V20ZM24 24l9-6 8 7-6 9-10-1z', sertao: 'M0 92V76Q60 66 110 76T215 72V92ZM50 78V28H58V78ZM38 40H44V52H52V58H38ZM64 36H70V54H56V48H64ZM140 74V50L158 38L176 50V74Z', farois: 'M0 92V80Q50 70 100 78V34H96V24H100L108 12L116 24H120V34H116V78Q170 68 215 80V92ZM150 74h34l-6 8h-22zM166 72V46l14 24z', ramal: 'M0 92V44H26V30H50V92ZM54 92V56H82V92ZM86 92V22H116V92ZM120 92V48H146V92ZM150 92V34H180V92ZM184 92V58H215V92ZM92 30h6v8h-6zM104 46h6v8h-6zM10 52h6v8h-6zM158 44h6v8h-6zM128 58h6v8h-6z', meu: 'M0 92V70Q50 40 100 66Q150 30 215 60V92ZM104 14l4 10 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z' };
@@ -319,15 +321,18 @@ function mostraGolpe(g) {
 }
 // Transforma cada linha do registro em balão, cartão de dado ou faixa de capítulo; devolve o primeiro elemento novo.
 function escreve(linhas, novo) {
-  const log = $('log'); let primeiro = null, dono = null; // dono: o último dado, a quem pertence o dano que vier depois
-  const junta = e => { if (novo) e.classList.add('novo'); log.append(e); primeiro = primeiro || e; return e; };
+  const log = $('log'); let primeiro = null, dono = null, caixa = log.querySelector('.cluta[data-aberta]'); // dono: o último dado, a quem pertence o dano que vier depois
+  const junta = e => { if (novo) e.classList.add('novo'); (caixa || log).append(e); primeiro = primeiro || e; return e; };
   for (const l of linhas) {
     const d = lerDado(l);
     if (d) { dono = junta(cartaoDado(d)); dono.d = d; continue; }
+    // A luta na tela própria fica inteira aqui, dobrada; o resumo dela vira o título.
+    if (l.k === 'ini' && l.cb) { if (caixa) delete caixa.dataset.aberta; caixa = null; const x = junta(cria('details', { className: 'cluta' }, cria('summary', { textContent: `Combate contra ${l.t}` }))); x.dataset.aberta = 1; x.corte = () => cutscene(l); x.append(cartaoInimigo(l)); caixa = x; dono = null; continue; }
+    if (l.k === 'fimluta') { if (caixa) { caixa.firstChild.textContent = l.t; delete caixa.dataset.aberta; caixa = null; } else junta(cria('div', { className: 'cluta' }, cria('p', { textContent: l.t }))); dono = null; continue; }
     if (l.k === 'ini') { junta(cartaoInimigo(l)).corte = () => cutscene(l); continue; }
     if (l.k === 'cap') { junta(cria('div', { className: 'cap moldura', textContent: l.t })); continue; }
     if (l.k === 'eu') { junta(Object.assign(cria('div', { className: 'fala eu' }, cria('div', {}, cria('small', { textContent: jogo.h.nome + (l.m === 'falar' ? ' diz' : l.m === 'guiar' ? ' ao mestre' : '') }), cria('br'), cria('div', { className: 'balao' }, cria('p', { textContent: l.t }))), avatar()), {})).dataset.m = l.m || ''; continue; }
-    let b = log.lastElementChild; if (!b || !b.classList.contains('dm')) { b = cria('div', { className: 'fala dm' }); const a = cria('div', { className: 'av' }); a.innerHTML = ic('mestre'); a.firstChild.style.cssText = 'width:100%;height:100%;padding:5px;margin:0'; const bal = cria('div', { className: 'balao' }), np = NarrationPlayer({ tts, prefs: vp, aoMudarVel: () => { pintaVoz(); tts.ajusta(); }, texto: () => [...bal.querySelectorAll('p,.meta')].map(x => x.classList.contains('meta') ? 'Objetivo: ' + x.lastChild.textContent : x.textContent).join(' ') });
+    let b = (caixa || log).lastElementChild; if (!b || !b.classList.contains('dm')) { b = cria('div', { className: 'fala dm' }); const a = cria('div', { className: 'av' }); a.innerHTML = ic('mestre'); a.firstChild.style.cssText = 'width:100%;height:100%;padding:5px;margin:0'; const bal = cria('div', { className: 'balao' }), np = NarrationPlayer({ tts, prefs: vp, aoMudarVel: () => { pintaVoz(); tts.ajusta(); }, texto: () => [...bal.querySelectorAll('p,.meta')].map(x => x.classList.contains('meta') ? 'Objetivo: ' + x.lastChild.textContent : x.textContent).join(' ') });
       b.append(a, cria('div', {}, cria('div', { className: 'topo' }, cria('small', { textContent: 'Mestre' }), np), bal)); junta(b); }
     const eu = /^Você perde (\d+) de vida\.$/.exec(l.t), ele = l.k === 'ok' && / perde (\d+) de vida\.$/.exec(l.t);
     if (novo && (eu || ele)) { const e = dono || b, x = dono && dono.d; (e.golpes = e.golpes || []).push(eu ? { em: 'eu', n: +eu[1], d: x } : { em: 'ele', n: +ele[1], d: x }); }
@@ -347,10 +352,10 @@ const pintaVida = () => { const s = jogo, h = s.h; $('pv').style.width = h.pv / 
 // Tocar na conversa durante o turno mostra o resto dele de uma vez.
 let apressa = null; $('log').addEventListener('click', e => { if (apressa && !e.target.closest('button')) apressa(); });
 function pinta() {
-  const s = jogo, h = s.h, c = s.cena, w = mundoDe(s), luta = c.t === 'luta';
+  const s = jogo, h = s.h, c = s.cena, w = mundoDe(s), luta = c.t === 'luta'; painelLuta.pinta(s, pensando);
   poe($('mini'), h, w.cores); $('hn').textContent = h.nome; pintaVida(); pintaPalco();
   $('bf').lastChild.textContent = h.pts ? 'Ficha +' + h.pts : 'Ficha';
-  const foe = luta || c.t === 'caido', ini = $('ini'); ini.hidden = !foe;
+  const foe = luta || c.t === 'caido' || c.t === 'derrota', ini = $('ini'); ini.hidden = !foe;
   if (foe) {
     const sp = ini.querySelector('.spr'), pv = c.ini + c.pv; if (ini.dataset.n !== c.ini) { ini.dataset.n = c.ini; sp.innerHTML = spriteInimigo(c.ini); } else if (ini.dataset.pv !== pv) { ini.classList.remove('leva'); void ini.offsetWidth; ini.classList.add('leva'); }
     ini.dataset.pv = pv; ini.classList.toggle('fora', c.t === 'caido'); ini.querySelector('span').textContent = `${artigo('O', c.ini)}: ${c.pv}/${c.max}`; ini.querySelector('i').style.width = c.pv / c.max * 100 + '%';
@@ -369,9 +374,10 @@ const comSinal = n => (n < 0 ? '−' : '+') + Math.abs(n);
 const semMovimento = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rolaAte = (e, folga = $('topo').offsetHeight + 14) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - folga, behavior: semMovimento() ? 'auto' : 'smooth' });
 async function age(f, acao) {
-  const s = jogo, log = $('log'), ult = s.log[s.log.length - 1], antes = log.children.length; if (pensando) return;
+  const s = jogo, log = $('log'), ult = s.log[s.log.length - 1], antes = log.children.length, emLuta = !!s.cena.cb; if (pensando) return;
   log.querySelectorAll('canvas').forEach(c => { const d = c.closest('.dado'); if (d) d.para(); });
   const meu = ++turno; fechaRecap(); fotografa(s, acao || {}); f(); s.em = Date.now(); grava(s); lembra(s);
+  if (emLuta) return ageLuta(s, s.log.slice(s.log.lastIndexOf(ult) + 1), meu, acao || {});
   const eu = escreve(s.log.slice(s.log.lastIndexOf(ult) + 1), true), novos = [...log.children].slice(antes), fim = () => { pensando = false; pinta(); if (vp.le().auto) tts.enfileira(novos.map(x => x.querySelector('.np')).filter(Boolean).map(x => x.item())); };
   if (!vp.le().auto) tts.para();
   if (!novos.some(x => x.rola || x.corte || x.golpes) || semMovimento()) { fim(); return rolaAte(eu); }
@@ -380,13 +386,28 @@ async function age(f, acao) {
   novos.forEach((x, i) => { x.hidden = i > 0; }); rolaAte(eu);
   let pressa = false; const corre = new Promise(ok => { apressa = () => { pressa = true; ok(); }; });
   for (const x of novos) {
-    if (jogo !== s || meu !== turno) return; if (x.corte && !pressa) { await x.corte(); if (jogo !== s || meu !== turno) return; } x.hidden = false;
+    if (jogo !== s || meu !== turno) return; if (x.corte && !pressa) { await x.corte(); if (jogo !== s || meu !== turno) return; } x.hidden = false; if (x.matches('.cluta[data-aberta]')) await entraLuta(s, meu);
     if (x.rola) { x.classList.add('rolando'); if (x.getBoundingClientRect().bottom > innerHeight - 190) rolaAte(x, Math.max($('topo').offsetHeight + 14, innerHeight / 3)); if (!pressa) await Promise.race([x.rola(), corre]); x.classList.remove('rolando'); if (pressa) x.para(); else await Promise.race([new Promise(ok => setTimeout(ok, 350)), corre]); }
     for (const g of x.golpes || []) { if (jogo !== s || meu !== turno) return; if (!pressa) await mostraGolpe(g); }
     if (/Você recupera \d+ de vida/.test(x.textContent)) { $('topo').classList.remove('cura'); void $('topo').offsetWidth; $('topo').classList.add('cura'); }
   }
   apressa = null; if (jogo !== s || meu !== turno) return; fim();
-  const ultimo = novos[novos.length - 1]; if (ultimo.getBoundingClientRect().bottom > innerHeight - $('pe').offsetHeight) rolaAte(novos.filter(x => x.classList.contains('enc')).pop() || novos.filter(x => x.rola).pop());
+  const ultimo = novos[novos.length - 1]; if (ultimo.getBoundingClientRect().bottom > innerHeight - $('pe').offsetHeight) rolaAte(novos.filter(x => x.classList.contains('enc')).pop() || novos.filter(x => x.rola).pop() || ultimo);
+}
+// ----- Combate: a tela própria toca o turno que o motor já resolveu. Ação escrita ganha narração da IA, que recebe o desfecho pronto.
+const painelLuta = PainelLuta($('combate'), {
+  joga: id => { const s = jogo; age(() => jogar(s, id), { op: id }); }, escreve: t => envia(t, 'agir'), desfaz: () => { volta1(); pinta(); grava(jogo); }, pula: () => $('pula').click(), ficha: () => { $('painel').inert = false; $('bf').click(); },
+  retrato: e => poe(e, jogo.h, mundoDe(jogo).cores), golpe: mostraGolpe, d20, parado: () => semMovimento(), trava: l => { for (const i of ['meio', 'nav', 'painel']) if ($(i)) $(i).inert = l; },
+});
+const inicioDoTrecho = s => s.log.slice(inicioLuta(s) + 1);
+async function entraLuta(s, meu) { painelLuta.pinta(s, true); await painelLuta.anima(s, inicioDoTrecho(s), () => jogo === s && meu === turno); }
+async function ageLuta(s, linhas, meu, acao) {
+  const vivo = () => jogo === s && meu === turno, nps = $('log').querySelectorAll('.np').length, pede1 = acao.texto && !semServidor && linhas.some(l => l.d) ? pede('api/luta', pedidoLuta(s, linhas, acao.texto)) : null;
+  pensando = $('txt').disabled = true; painelLuta.pinta(s, true); escreve(linhas, true); await painelLuta.anima(s, linhas, vivo); if (!vivo()) return;
+  if (pede1) { painelLuta.espera(); const r = await Promise.race([pede1, new Promise(ok => setTimeout(ok, 6000))]); if (!vivo()) return; if (r && trocaNarracao(s, linhas, r.texto)) { grava(s); pintaLog(); } }
+  const nova = linhas.slice(1).find(l => l.k === 'ini'); if (nova && !semMovimento()) { painelLuta.pinta(null); await cutscene(nova); if (!vivo()) return; painelLuta.pinta(s, true); await painelLuta.anima(s, inicioDoTrecho(s), vivo); if (!vivo()) return; }
+  pensando = false; pinta(); if (vp.le().auto) tts.enfileira([...$('log').querySelectorAll('.np')].slice(nps).map(x => x.item())); else tts.para();
+  if (!s.cena.cb) { const c = [...$('log').querySelectorAll('.cluta')].pop(); if (c) rolaAte(c); }
 }
 // Mapa do lugar atual: sempre o mesmo desenho para o mesmo lugar; as peças mostram quem está em cena.
 function pintaMapa(s, alvo = $('mapa')) {
@@ -403,7 +424,7 @@ function pintaMapa(s, alvo = $('mapa')) {
   alvo.innerHTML = `<svg viewBox="0 0 ${W * U} ${H * U}" aria-hidden="true">${g}</svg>`;
   const peca = (p, cl, f) => { const e = cria('div', { className: 'tk ' + cl }, f); e.style.left = (p[0] + .5) / W * 100 + '%'; e.style.top = (p[1] + .5) / H * 100 + '%'; alvo.append(e); }, icone = k => { const e = cria('div'); e.innerHTML = ic(k); return e.firstChild; };
   peca(eu, '', cria('img', { className: 'meu', src: rosto, alt: '' }));
-  const foe = c.t === 'luta' || c.t === 'caido'; if (foe) { const m = cria('div'); m.innerHTML = spriteInimigo(c.ini); peca(perto, 'mau', m.firstChild); } if (c.t === 'npc') peca(perto, '', icone('conversar'));
+  const foe = ['luta', 'caido', 'derrota'].includes(c.t); if (foe) { const m = cria('div'); m.innerHTML = spriteInimigo(c.ini); peca(perto, 'mau', m.firstChild); } if (c.t === 'npc') peca(perto, '', icone('conversar'));
   $('ml3').textContent = `${artigo('O', w.lugares[s.lug][0])}. ` + (foe ? `Em combate com ${c.ini}.` : c.t === 'npc' ? `Com você: ${w.npcs[c.npc][0]}.` : 'Ninguém por perto.') + (s.lug === s.miss.lug ? ' O losango marca o seu objetivo.' : '');
 }
 
@@ -420,6 +441,7 @@ async function pede(rota, ped) {
 }
 $('ac').onsubmit = e => { e.preventDefault(); const t = $('txt').value.replace(/\s+/g, ' ').trim(); if (!t || pensando) return; revisa(false); $('menc').hidden = true; envia(t, modo); };
 async function envia(t, m, per = '') {
+  if (jogo.cena.cb) { const s = jogo; return age(() => livre(s, t, 'agir', per), { texto: t, modo: 'agir', per }); }
   const s = jogo, p = preparaIA(s, t, m, per), meu = ++turno; pensando = true; pinta();
   const r = p && await pede('api/narrar', p.pedido);
   if (jogo !== s || meu !== turno) return; pensando = false;
@@ -477,7 +499,7 @@ const instalado = matchMedia('(display-mode:standalone)').matches || navigator.s
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; });
 $('inst').onclick = async () => { if (!convite) return; convite.prompt(); await convite.userChoice; convite = null; $('inst').hidden = true; };
 $('insti').hidden = !(/iPhone|iPad/.test(navigator.userAgent) && !instalado);
-const fechaPainel = () => { if ($('painel').className) { $('painel').className = ''; $('bf').focus(); } };
+const fechaPainel = () => { if ($('painel').className) { $('painel').className = ''; if (jogo && jogo.cena.cb) { $('painel').inert = true; $('combate').querySelector('.cb-rosto').focus(); } else $('bf').focus(); } };
 $('bf').onclick = () => { $('painel').className = 'aberto'; $('painel').scrollTop = 0; $('ff').focus(); }; $('ff').onclick = fechaPainel; addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('menc').hidden) fechaPainel(); else $('menc').hidden = true; } });
 // ----- Abas do painel
 const ABAS = ['ficha', 'missoes', 'memoria'], abreAba = n => { $('painel').dataset.aba = n; $('painel').scrollTop = 0; for (const k of ABAS) { $('ab-' + k).setAttribute('aria-selected', k === n); $('ab-' + k).tabIndex = k === n ? 0 : -1; } };
@@ -488,7 +510,7 @@ $('fxa').onclick = () => { abreAba('missoes'); if (!larga.matches) { $('painel')
 const mesaPrefs = Object.assign({ v: innerHeight > 760 ? 'cena' : '', som: false }, (() => { try { return JSON.parse(localStorage.getItem('mesa:prefs')) || {}; } catch { return {}; } })()), guardaMesa = () => { try { localStorage.setItem('mesa:prefs', JSON.stringify(mesaPrefs)); } catch { /* sem armazenamento */ } };
 let cenaFeita = '';
 function pintaPalco() {
-  const s = jogo, c = s.cena, w = mundoDe(s), p = $('palco'), v = mesaPrefs.v, r = s.relogios.reduce((a, b) => b.tipo === 'ameaca' && (!a || b.v / b.t > a.v / a.t) ? b : a, null), lugar = w.lugares[s.lug], foe = c.t === 'luta' || c.t === 'caido';
+  const s = jogo, c = s.cena, w = mundoDe(s), p = $('palco'), v = mesaPrefs.v, r = s.relogios.reduce((a, b) => b.tipo === 'ameaca' && (!a || b.v / b.t > a.v / a.t) ? b : a, null), lugar = w.lugares[s.lug], foe = ['luta', 'caido', 'derrota'].includes(c.t);
   $('fxt').textContent = `Tensão ${s.tensao}/10`; $('fxr').textContent = r ? `Ameaça ${r.v}/${r.t}` : ''; $('fxb').style.width = s.tensao * 10 + '%'; $('fxa').className = s.tensao > 6 ? 'alta' : ''; $('fxa').setAttribute('aria-label', `Tensão ${s.tensao} de 10, ${nomeTensao(s.tensao)}.${r ? ` ${r.n}: ${r.v} de ${r.t}.` : ''} Abrir missões`);
   [...$('vis').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); $('som').innerHTML = ic(mesaPrefs.som ? 'onda' : 'semOnda'); $('som').setAttribute('aria-pressed', mesaPrefs.som); if (mesaPrefs.som && som.tipo()) som.toca(c.t === 'luta' ? 'luta' : tipoLugar(s));
   p.hidden = !v; const chave = [s.id, v, s.lug, c.t, c.ini, c.npc, v === 'tatico' && rosto.length].join(); if (!v || chave === cenaFeita) return; cenaFeita = chave; p.className = v;

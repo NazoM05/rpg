@@ -26,7 +26,11 @@ try:
             p.goto(URL); p.wait_for_timeout(250); return p
         def cria(p, nome='Eldrin', mundo=0):
             p.locator('#mundos button').nth(mundo).click(); p.fill('#nome', nome); p.click('#pvai'); p.click('#pvai'); p.click('#pfim'); p.wait_for_selector('#escolhas button'); p.wait_for_timeout(150)
+        # Uma emboscada sorteada abre a tela de combate por cima da conversa: sai dela antes de seguir.
+        def livre(p):
+            if p.is_visible('#combate'): p.evaluate("document.querySelector('#pula').click()"); p.wait_for_function(PRONTO); p.wait_for_timeout(400)
         def diz(p, t):
+            livre(p)
             p.fill('#txt', t); p.click('#env'); p.wait_for_function(PRONTO); p.wait_for_timeout(120)
         dado = lambda p: p.locator('.dado').last.locator('.res span').inner_text()
         p = pagina(); audita(p, 'início'); p.locator('#mundos button').first.click(); p.wait_for_timeout(100); audita(p, 'criação'); p.screenshot(path=f'{IMG}/1-criacao.png', full_page=True); p.click('#pvai'); ok(p.is_visible('#nome'), 'não avança sem nome'); p.fill('#nome', 'Eldrin'); p.click('#pvai'); audita(p, 'aparência'); p.click('#pvai'); audita(p, 'combinados')
@@ -77,7 +81,7 @@ try:
         def torto(acao, vezes, aplica):
             for _ in range(20):
                 if est()['cena']['t'] == 'local': break
-                e.click('#pula'); e.wait_for_timeout(80)
+                livre(e); e.click('#pula'); e.wait_for_timeout(80)
             a, n = est(), len(pedidos()); diz(e, acao); d, nv = est(), pedidos()[n:]
             if [l for l in d['log'] if l.get('d') and not l['d'].get('quem')][-1]['d']['n'] in (1, 20): return torto(acao, vezes, aplica) # crítico natural mexe na ficha por conta própria
             ch = lambda s: (s['h']['bolsa'], s['missoes'], s['npcs'], [r for r in s['relogios'] if not r.get('cap')])
@@ -93,7 +97,7 @@ try:
         b1 = c.locator('button.it').first; b1.click(); ok('Largar?' in b1.inner_text(), 'largar pede confirmação'); b1.click(); c.wait_for_timeout(100); ok('0/6' in c.inner_text('#l-ficha'), 'largar alivia a carga')
         # Críticos naturais
         def sorte(n): c.evaluate("n=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);s.cena={t:'local'};s.esc=null;s.ant=null;s.guardado=null;s.fila=[n,10,10];s.h.pv=s.h.max;localStorage[k]=JSON.stringify(s)}", n); c.reload(); c.wait_for_timeout(300); c.click('text=Jogar'); c.click('#escolhas >> text=Explorar o lugar'); c.wait_for_function(PRONTO); c.wait_for_timeout(150)
-        for n, t in ((20, 'Vinte natural'), (1, 'Um natural')): sorte(n); ok(t in c.inner_text('#log') and c.locator('.dado.critico').count() >= 1, f'{n} natural'); c.screenshot(path=f'{IMG}/16-natural-{n}.png')
+        for n, t in ((20, 'Vinte natural'), (1, 'Um natural')): sorte(n); ok(t in c.text_content('#log') and c.locator('.dado.critico').count() >= 1, f'{n} natural'); c.screenshot(path=f'{IMG}/16-natural-{n}.png')
         # Voz realista: modelo sem cota é pulado, a Azure assume quando tem chave, e o aviso aparece quando tudo acaba
         import urllib.request, urllib.error
         def voz(porta, texto):
@@ -126,15 +130,46 @@ try:
             q.evaluate("c=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);s.cena={t:'local'};s.esc=null;s.ant=null;s.pist=c?3:0;localStorage[k]=JSON.stringify(s)}", chefe); q.reload(); q.wait_for_timeout(300); q.click('text=Jogar'); q.wait_for_timeout(150)
         for (w, h) in ((390, 844), (360, 640), (1440, 900)):
             x = pagina(w, h, calma=False); cria(x, 'Lia', 4 if w == 390 else 0); poe_luta(x, True); x.locator('#escolhas button').first.click(); x.wait_for_selector('.corte.chefe'); ok(x.locator('.enc').last.is_hidden() if x.locator('.enc').count() else True, f'cutscene do chefe em {w}px'); x.wait_for_timeout(1700); x.screenshot(path=f'{IMG}/15-corte-{w}.png'); r = x.evaluate("(()=>{const a=document.querySelector('.corte .nome').getBoundingClientRect(),b=document.querySelector('.corte .vulto').getBoundingClientRect();return [a.left>=0&&a.right<=innerWidth&&a.bottom<=innerHeight,b.top>=0,document.documentElement.scrollWidth<=innerWidth]})()"); assert all(r), r
-            x.click('.corte'); x.wait_for_timeout(350); ok(x.locator('.corte').count() == 0, 'toque pula a cutscene'); x.wait_for_function(PRONTO, timeout=9000); ok(x.locator('.enc').last.is_visible(), 'depois vem o cartão do inimigo')
+            x.click('.corte'); x.wait_for_timeout(350); ok(x.locator('.corte').count() == 0, 'toque pula a cutscene'); x.wait_for_function(PRONTO, timeout=15000); ok(x.is_visible('#combate') and x.is_visible('.cb-alvo svg') and not x.locator('.cluta').last.get_attribute('open'), 'depois abre a tela de combate')
         # Em todo lugar o desenho mostra só o seu quadro da folha
         pa = pagina(390, 844, calma=False); cria(pa, 'Lia', 3); poe_luta(pa, True); pa.locator('#escolhas button').first.click(); pa.wait_for_selector('.corte.chefe'); pa.wait_for_timeout(1500); ok(pa.evaluate("[...document.querySelectorAll('svg')].filter(e=>e.querySelector('image')).every(e=>getComputedStyle(e).overflow==='hidden')") and pa.locator('.corte .vulto image[href="inimigos.webp"]').count() == 1, 'pixel art sem vazar do quadro'); pa.screenshot(path=f'{IMG}/22-pixel.png')
         # Chefes em imagem: o arquivo carrega, a regra aparece e o preparo põe na frente os atributos que o quebram
         for nome, m, arq in (('o Rei Esqueleto', 0, 'rei'), ('o Lich do Cajado Azul', 0, 'lich'), ('o Dragão Rubro', 4, 'dragao'), ('o Golem de Brasa', 4, 'golem')):
             z = pagina(390, 844); cria(z, 'Lia', m); z.evaluate("n=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);s.cena={t:'local'};s.esc=null;s.ant=null;s.pist=3;s.miss.alvo=n;s.h.pv=s.h.max=60;s.fila=[10,2,2,2,2,2,2,2];localStorage[k]=JSON.stringify(s)}", nome)
-            z.reload(); z.wait_for_timeout(300); z.click('text=Jogar'); z.wait_for_timeout(150); z.locator('#escolhas button').first.click(); z.wait_for_function(PRONTO); z.wait_for_timeout(200); ok(z.locator('.enc image').last.get_attribute('href') == f'chefe-{arq}.webp' and z.evaluate("a=>new Promise(r=>{const i=new Image;i.onload=()=>r(i.width>99);i.onerror=()=>r(false);i.src=a})", f'chefe-{arq}.webp') and 'Regra do chefe' in z.inner_text('#log'), 'chefe em imagem: ' + arq); z.screenshot(path=f'{IMG}/20-{arq}.png')
-            for _ in range(2): z.locator('#escolhas button').first.click(); z.wait_for_function(PRONTO); z.wait_for_timeout(150)
-            ok('Golpe especial a caminho' in z.inner_text('#log'), 'preparo avisado: ' + arq); audita(z, 'chefe ' + arq); z.screenshot(path=f'{IMG}/21-{arq}.png')
+            z.reload(); z.wait_for_timeout(300); z.click('text=Jogar'); z.wait_for_timeout(150); z.locator('#escolhas button').first.click(); z.wait_for_function(PRONTO); z.wait_for_timeout(200); ok(z.locator('.cb-alvo image').get_attribute('href') == f'chefe-{arq}.webp' and z.evaluate("a=>new Promise(r=>{const i=new Image;i.onload=()=>r(i.width>99);i.onerror=()=>r(false);i.src=a})", f'chefe-{arq}.webp') and 'Regra do chefe' in z.inner_text('.cb-log'), 'chefe em imagem: ' + arq); z.screenshot(path=f'{IMG}/20-{arq}.png')
+            for _ in range(2):
+                if not z.locator('.prep').count(): z.click('#combate [data-id=Men]'); z.wait_for_function(PRONTO); z.wait_for_timeout(100)
+            ok('Golpe especial a caminho' in z.inner_text('.cb-log') and z.locator('.cb-acoes .quebra').count() >= 2, 'preparo avisado: ' + arq); audita(z, 'chefe ' + arq); z.screenshot(path=f'{IMG}/21-{arq}.png')
+        # ---------- Combate por turnos ----------
+        def lutar(w=390, h=844, calma=True, fila=(20, 1), pv=None, ini='a loba de cinza', eu=30, **k):
+            c = pagina(w, h, calma=calma, **k); cria(c, 'Lia', 0); c.evaluate("([i,f,eu])=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);s.cena={t:'local'};s.esc=null;s.ant=null;s.pist=3;s.miss.alvo=i;s.miss.chefao=false;s.h.pv=s.h.max=eu;s.h.itens=[{n:'a espada velha',a:'For'}];s.fila=f;localStorage[k]=JSON.stringify(s)}", [ini, list(fila), eu]); c.reload(); c.wait_for_timeout(300); c.click('text=Jogar'); c.wait_for_timeout(150); c.locator('#escolhas button').first.click()
+            if not calma: c.wait_for_selector('.corte'); c.wait_for_timeout(250); c.click('.corte')
+            c.wait_for_selector('#combate:not([hidden])'); c.wait_for_function(PRONTO, timeout=20000); c.wait_for_timeout(120); return c
+        salvo = lambda c: c.evaluate("(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:'));return JSON.parse(localStorage[k])})()")
+        def vez(c, i): c.click(f'#combate [data-id={i}]'); c.wait_for_function(PRONTO, timeout=20000); c.wait_for_timeout(120)
+        def mexe(c, js): c.evaluate("js=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);new Function('s',js)(s);localStorage[k]=JSON.stringify(s)}", js); c.reload(); c.wait_for_timeout(300); c.click('text=Jogar'); c.wait_for_timeout(200)
+        a = lutar(fila=(20, 1, 15, 2, 14, 2)); ok('Rodada 1' in a.inner_text('.cb-turno') and a.locator('.cb-acoes button').count() == 8 and 'espada velha' in a.inner_text('[data-id=For]') and a.is_disabled('[data-id=cura]'), 'combate: rodada, oito ações, arma no botão e cura só quando serve'); audita(a, 'combate')
+        vez(a, 'Agi'); t = a.inner_text('.cb-log'); ok(re.search(r'Rodada 1 Você: Golpe rápido.*d20 \(15\) .\d+ = \d+ contra CA \d+, acertou, dano \d+', t) and re.search(r'contra Defesa \d+, errou', t) and 'Rodada 2' in a.inner_text('.cb-turno') and 'Acertou' in a.inner_text('.cb-dado') + t.replace('acertou', 'Acertou'), 'combate: registro com dado, CA e dano')
+        r0 = salvo(a)['cena']['pv']; a.click('.cb-extra summary'); a.click('.cb-extra >> text=Desfazer'); a.wait_for_timeout(150); ok('Rodada 1' in a.inner_text('.cb-turno') and salvo(a)['cena']['pv'] > r0 and a.is_visible('#combate'), 'combate: desfazer um turno'); vez(a, 'Agi'); ok('(15)' in a.inner_text('.cb-log') and salvo(a)['cena']['cb']['rod'] == 2, 'combate: desfazer não troca o dado')
+        # Texto livre: o código resolve, a IA só narra; número inventado e erro caem no texto do jogo
+        def escreve(c, t):
+            if not c.locator('.cb-extra').get_attribute('open') is not None: c.click('.cb-extra summary')
+            c.fill('.cb-outra input', t); c.press('.cb-outra input', 'Enter'); c.wait_for_function(PRONTO, timeout=20000); c.wait_for_timeout(150)
+        mexe(a, "s.cena.pv=s.cena.max=400;s.h.pv=s.h.max=400;s.fila=[12,2,12,2,12,2]"); escreve(a, 'puxo o tapete debaixo dela'); u = [json.loads(x) for x in open(LOG)][-1]; ok('fatos' in u and 'd20' in u['fatos'] and u['situacao']['heroi'] == 'de pé' and 'o chão responde' in a.inner_text('.cb-narra') and any('o chão responde' in l['t'] for l in salvo(a)['log']), 'combate: a IA recebe o desfecho e narra')
+        escreve(a, 'grito NUMERO'); ok('9 de vida' not in a.inner_text('.cb-narra') and len(a.inner_text('.cb-narra')) > 15, 'combate: narração com número é recusada'); escreve(a, 'chuto FALHA'); ok(len(a.inner_text('.cb-narra')) > 15, 'combate: sem IA o jogo narra')
+        a.click('.cb-rosto'); a.wait_for_timeout(100); ok(a.locator('#painel').is_visible() and a.evaluate("document.elementFromPoint(200,300).closest('#painel')!==null"), 'combate: ficha abre por cima'); a.click('#ff'); a.wait_for_timeout(80); ok(a.evaluate("document.elementFromPoint(200,300).closest('#combate')!==null"), 'combate: ficha fecha'); a.screenshot(path=f'{IMG}/23-combate.png')
+        # Vitória devolve à conversa com o resumo; a luta fica dobrada
+        mexe(a, "s.cena.pv=1;s.fila=[15];s.cena.cb.jeito='agressivo'"); ok(a.is_visible('#combate'), 'combate: volta depois de recarregar'); vez(a, 'Agi'); ok('Vitória' in a.inner_text('.cb-turno') and a.locator('.cb-acoes button').count() == 2, 'combate: vitória pede a escolha'); audita(a, 'vitória'); a.screenshot(path=f'{IMG}/24-vitoria.png'); a.click('#combate [data-id=fim]'); a.wait_for_function(PRONTO); a.wait_for_timeout(450)
+        ok(not a.is_visible('#combate') and re.search(r'Combate contra a loba de cinza: vitória, em \d+ rodadas?\. Dano causado \d+, sofrido \d+\. \+\d+ de experiência', a.inner_text('.cluta summary')) and not a.locator('.cluta .dado').first.is_visible() and a.is_visible('#txt') and not a.evaluate("document.querySelector('#meio').inert"), 'combate: resumo e volta à conversa'); a.click('.cluta summary'); ok(a.locator('.cluta .dado').first.is_visible(), 'combate: luta inteira guardada na conversa'); audita(a, 'conversa depois da luta')
+        # Derrota não encerra a campanha
+        f = lutar(360, 640, fila=(20, 1, 2, 19), eu=1); vez(f, 'Agi'); ok('Derrota' in f.inner_text('.cb-turno') and f.locator('.cb-acoes button').count() == 3 and f.evaluate("document.querySelector('#combate').scrollHeight<=innerHeight"), 'derrota: três saídas ' + str(f.evaluate("document.querySelector('#combate').scrollHeight")) + f.inner_text('.cb-turno')); audita(f, 'derrota'); f.screenshot(path=f'{IMG}/25-derrota.png'); f.click('#combate [data-id=captura]'); f.wait_for_function(PRONTO); f.wait_for_timeout(450); ok(not f.is_visible('#combate') and salvo(f)['h']['pv'] > 0 and 'derrota' in f.inner_text('.cluta summary'), 'derrota: a história continua')
+        # Com animação: inimigo que começa ataca na abertura, dado na tela, toque adianta, nada sobra depois
+        w1 = lutar(414, 719, calma=False, fila=(1, 20, 19, 15, 2)); ok(salvo(w1)['cena']['cb']['levou'] > 0 and salvo(w1)['h']['pv'] == int(w1.inner_text('.minha .cb-pv').split('/')[0]) and w1.locator('.cb-ordem > span').first.get_attribute('class').startswith('el'), 'iniciativa do inimigo: ele abre a luta'); w1.click('#combate [data-id=For]'); w1.wait_for_selector('.cb-face canvas'); t0 = time.time(); w1.click('.cb-cena'); w1.wait_for_function(PRONTO, timeout=9000); ok(time.time() - t0 < 1.5 and w1.locator('.cb-face canvas').count() == 0, 'combate: toque adianta o turno'); w1.click('#combate [data-id=For]'); w1.wait_for_function(PRONTO, timeout=20000); w1.wait_for_timeout(500); e1 = salvo(w1); ok(w1.locator('.golpe').count() == 0 and w1.inner_text('.dele .cb-pv') == f"{e1['cena']['pv']}/{e1['cena']['max']}", 'combate: barras iguais ao estado')
+        # Pular e sair no meio; campanha antiga em luta continua na conversa
+        w1.click('.cb-extra summary') if e1['cena']['t'] == 'luta' else None
+        if e1['cena']['t'] == 'luta': w1.click('.cb-extra >> text=Pular cena'); w1.wait_for_function(PRONTO, timeout=9000); w1.wait_for_timeout(500); ok(not w1.is_visible('#combate') and 'a cena foi pulada' in w1.inner_text('#log'), 'combate: pular cena')
+        mexe(f, "s.cena={t:'luta',ini:'a loba de cinza',pv:9,max:9};s.esc=null;s.ant=null"); ok(not f.is_visible('#combate') and f.is_visible('#ini') and f.locator('#escolhas button').count() == 3, 'luta antiga segue na conversa')
+        for w, h in ((360, 640), (390, 664), (414, 719), (820, 1100), (1024, 700), (1440, 900)): d1 = lutar(w, h, fila=(20, 1, 15, 2)); vez(d1, 'Agi'); m1 = d1.evaluate("(()=>{const c=document.querySelector('#combate'),b=[...c.querySelectorAll('.cb-acoes button')].pop().getBoundingClientRect();return [c.scrollWidth<=c.clientWidth,b.bottom<=innerHeight,c.scrollHeight<=innerHeight+1]})()"); assert all(m1), (w, h, m1); audita(d1, f'combate {w}x{h}'); d1.screenshot(path=f'{IMG}/26-{w}.png'); d1.context.close()
         # Golpes: arma do herói no inimigo e marca do inimigo na tela
         y = pagina(390, 844, calma=False); cria(y, 'Lia', 0)
         def cena(ini, itens, fila, classe='guerreiro', pv=60):
@@ -151,7 +186,7 @@ try:
         cena('a loba de cinza', [], [15, 19]); y.locator('#escolhas button').filter(has_text='Atacar com força').first.click(); y.wait_for_selector('.rolando'); t0 = time.time(); y.evaluate("document.querySelector('.rolando').click()"); y.wait_for_function(PRONTO, timeout=9000); ok(time.time() - t0 < 1.2 and y.locator('#log canvas').count() == 0, 'toque na conversa acelera o turno')
         cena('a coisa do duto', [], [20], 'ocultista'); bate('ritual', 'Fazer um ritual', 'ritual', None)
         cena('o Gerente', [], [2, 20]); bate('critico', 'Intimidar', None, '−')
-        poe_luta(q, True); q.locator('#escolhas button').first.click(); q.wait_for_timeout(200); ok(q.locator('.corte').count() == 0 and q.locator('.enc').last.is_visible(), 'movimento reduzido: sem cutscene')
+        poe_luta(q, True); q.locator('#escolhas button').first.click(); q.wait_for_timeout(200); ok(q.locator('.corte').count() == 0 and q.is_visible('#combate'), 'movimento reduzido: sem cutscene')
         for w, h in ((820, 1100), (1440, 900)): k = pagina(w, h); cria(k, 'Lia', 1); k.locator('#escolhas button').first.click(); k.wait_for_function(PRONTO); k.wait_for_timeout(200); audita(k, f'{w} px'); k.screenshot(path=f'{IMG}/7-{w}.png')
         assert not erros, erros
 finally:

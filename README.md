@@ -32,6 +32,7 @@ A mesa de dados (d4 a d100) fica no botão com o ícone de d20 e na tela inicial
 - `public/motor.js`: regras, testes, lutas e retrato. `public/textos.js`: variações de narração.
 - `public/inimigos.js`: golpes, drops e sprite de cada inimigo. Para mudar um drop, edite `[nome, raridade, tipo]`.
 - `public/inimigos.webp`: pixel art dos inimigos e chefes, gerada por `python3 ferramentas/pixel.py` a partir dos campos `s`. Criou, mudou ou trocou a ordem de um desenho: rode de novo. O navegador pode guardar a imagem antiga por até 7 dias.
+- `public/combate.js`: combate por turnos (iniciativa, CA, rodadas, condições, comportamento do inimigo, fuga, vitória e derrota). O estado fica em `s.cena.cb`; luta salva sem ele termina na conversa. `public/combate-ui.js` e `public/combate.css`: a tela. Botões usam o texto pronto; ação escrita na luta é resolvida pelo código e só depois narrada pelo Gemini (`/api/luta`), que recebe o desfecho pronto. Narração com número é recusada.
 - `public/chefes.js`: chefes de cada mundo, com regra própria, golpe especial, segunda fase, drops e desenho. A regra roda em `motor.js`. Chefe novo: ficha em `CHEFES` e `INIMIGOS`, nome em `CHEFES_MUNDO` e marcas em `GOLPES`. O desenho pode ser um `.webp` com fundo transparente.
 - `public/dado3d.js`: animação do d20.
 - `public/estado.js`: esquema fixo da resposta do Gemini, validação e aplicação na ficha. Usado pelo servidor e pelo navegador.
