@@ -1,6 +1,6 @@
 # Taverna Sem Fim
 
-RPG de texto. Cliques nas opções usam a narração própria (`public/motor.js`). Texto digitado vai ao Gemini pelo `servidor.js`. Sem chave, sem cota ou com erro, a narração própria responde.
+RPG de texto. Cliques nas opções usam a narração própria (`public/motor.js`). Texto digitado e a descrição da aparência vão ao Gemini pelo `servidor.js`. Sem chave, sem cota ou com erro, a narração própria responde.
 
 ## Rodar
 

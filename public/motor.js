@@ -498,11 +498,11 @@ function executa(s, id) {
 }
 const reputacao = s => s.rep <= -5 ? 'temida' : s.rep < 0 ? 'duvidosa' : s.rep < 3 ? 'desconhecida' : s.rep < 9 ? 'respeitada' : 'lendária';
 
-function novoJogo({ mundo, nome, classe, origem, desc, semente, foto }) {
+function novoJogo({ mundo, nome, classe, origem, desc, semente, foto, tracos }) {
   const at = { ...CLASSES[classe].at }; at[ORIGENS[origem].a]++;
   const s = {
     v: 1, mundo, cap: 1, pist: 0, rep: 0, rel: {}, poup: [], rec: {}, log: [], cena: { t: 'local' },
-    h: { nome, classe, origem, desc, semente, foto: foto || null, at, pv: 20, max: 20, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [] },
+    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: 20, max: 20, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [] },
   };
   const w = mundoDe(s);
   s.lug = rnd(w.lugares.length);
@@ -529,19 +529,36 @@ const CORES = { preto: '#1d1a22', castanho: '#5b3824', loiro: '#d9ae5a', ruivo: 
 const APELIDO = [[/pret|negr|escur/, 'preto'], [/castanh|moren/, 'castanho'], [/loir|louro|loura/, 'loiro'], [/ruiv/, 'ruivo'], [/branc|platinad/, 'branco'], [/grisalh/, 'grisalho'], [/azu/, 'azul'], [/verde/, 'verde'], [/rox/, 'roxo'], [/rosa/, 'rosa'], [/vermelh/, 'vermelho'], [/pratead|prata/, 'prata'], [/dourad/, 'dourado'], [/laranja/, 'laranja'], [/cinz/, 'cinza'], [/\bmel\b/, 'mel'], [/violeta/, 'violeta'], [/marro/, 'marrom']];
 const PELES = { clara: '#efc9a8', media: '#d49f74', parda: '#b97f55', escura: '#7a4b30', retinta: '#52311f', verde: '#7fa05e', azul: '#7fa3c4', cinza: '#a5a4ab' };
 
-function lerRetrato(desc, semente = 1) {
+// t: traços lidos pelo Gemini; valem sobre a leitura por palavras. Só entram valores que existem nas tabelas.
+const ESTILOS = ['careca', 'raspado', 'curto', 'longo', 'cacheado', 'afro', 'coque', 'tranca', 'dreads', 'moicano'], TRAJES = ['tunica', 'terno', 'moletom', 'jaqueta', 'camiseta', 'armadura'];
+const BARBAS = ['rala', 'curta', 'longa', 'cavanhaque'], ARMAS = ['espada', 'machado', 'arco', 'cajado'], CORPOS = ['magro', 'medio', 'forte', 'gordo'];
+const SINAIS = ['velho', 'bigode', 'cicatriz', 'tapa', 'oculos', 'capuz', 'chapeu', 'bone', 'coroa', 'mascara', 'orelha', 'orelhaBicho', 'chifre', 'presa', 'metal', 'brinco', 'tatuagem', 'sardas', 'sorriso', 'bravo'];
+function lerRetrato(desc, semente = 1, t = null) {
+  const p = lerPalavras(desc, semente);
+  if (!t) return p;
+  const da = (tab, v, atual) => Object.keys(tab).includes(v) ? tab[v] : atual, um = (l, v, atual) => l.includes(v) ? v : atual;
+  Object.assign(p, {
+    g: um(['f', 'm'], t.g, p.g), pele: da(PELES, t.pele, p.pele), cab: da(CORES, t.corCabelo, p.cab), corBarba: da(CORES, t.corBarba, p.corBarba), estilo: um(ESTILOS, t.cabelo, p.estilo),
+    olho: da(CORES, t.corOlhos, p.olho), roupa: da(CORES, t.corRoupa, p.roupa), traje: um(TRAJES, t.traje, p.traje), corChapeu: da(CORES, t.corChapeu, p.corChapeu),
+    barba: um(BARBAS, t.barba, null), arma: um(ARMAS, t.arma, null), corpo: um(CORPOS, t.corpo, p.corpo), reconhecido: [],
+  });
+  const sinais = Array.isArray(t.sinais) ? t.sinais : [];
+  for (const k of SINAIS) p[k] = sinais.includes(k);
+  return p;
+}
+function lerPalavras(desc, semente) {
   const d = semAcento(desc).replace(/\b(sem|nao tem|nao usa|nem) (?:\w+ (?:de|do|da) )?\w+/g, ' '), tem = r => r.test(d);
   let x = (semente * 2654435761) >>> 0;
   const acaso = l => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return l[Math.floor(x / 4294967296 * l.length)]; };
   // Cor citada junto do substantivo, sem atravessar vírgula nem a próxima característica.
   const cor = subst => {
-    const m = new RegExp(`(?:${subst})\\w*((?: (?!olho|cabel|barba|pele|capuz|capa|roupa|armadura|chapeu|casac)[\\w-]+){0,5})`).exec(d);
+    const m = new RegExp(`(?:${subst})\\w*((?: (?!olho|cabel|barba|pele|capuz|capa|roupa|armadura|chapeu|casac|bone|moletom|jaqueta|camis|terno)[\\w-]+){0,5})`).exec(d);
     const a = m && APELIDO.find(([r]) => r.test(m[1]));
     return a ? a[1] : null;
   };
   const r = [], nota = (c, t) => { if (c) r.push(t); return c; };
   const fem = tem(/\b(mulher|menina|garota|moca|senhora|elfa|guerreira|bruxa|maga|feiticeira|cacadora|ladra|rainha|princesa|velha|ela|jovem negra|orquisa|androide feminin|feminin)/);
-  const masc = !fem && tem(/\b(homem|menino|garoto|moco|rapaz|senhor|elfo|guerreiro|bruxo|mago|feiticeiro|cacador|ladrao|rei|principe|velho|ele|masculin|barbad)/);
+  const masc = !fem && tem(/\b(homem|menino|garoto|moco|rapaz|senhor|elfo|cara|samurai|cavaleiro|vampiro|orc|guerreiro|bruxo|mago|feiticeiro|cacador|ladrao|rei|principe|velho|ele|masculin|barbad)/);
   const g = fem ? 'f' : masc ? 'm' : acaso(['f', 'm']);
   const velho = nota(tem(/\b(velh|idos|anci|enrugad|rugas)/), 'idade avançada');
   let pele = null;
@@ -550,30 +567,33 @@ function lerRetrato(desc, semente = 1) {
   else if (corPele === 'azul') pele = 'azul';
   else if (corPele === 'cinza') pele = 'cinza';
   else if (tem(/retint/)) pele = 'retinta';
-  else if (corPele === 'preto' || tem(/\b(homem|mulher|jovem|rapaz|moca|garota|garoto|senhor|senhora|guerreir[oa]|pessoa) negr/)) pele = 'escura';
+  else if (corPele === 'preto' || tem(/\b(homem|mulher|jovem|rapaz|cara|moca|garota|garoto|senhor|senhora|guerreir[oa]|pessoa) negr|(^|, ?|e )negr[oa]\b/)) pele = 'escura';
   else if (tem(/\bpard[oa]|indigena|bronzead/) || corPele === 'marrom') pele = 'parda';
-  else if (corPele === 'castanho' || tem(/pele moren|\b(homem|mulher|moca|rapaz) moren/)) pele = 'media';
-  else if (corPele === 'branco' || tem(/pele clar|palid/)) pele = 'clara';
+  else if (corPele === 'castanho' || tem(/pele moren|\b(homem|mulher|moca|rapaz|cara) moren|(^|, ?|e )moren[oa]\b/)) pele = 'media';
+  else if (corPele === 'branco' || tem(/pele clar|palid|\b(homem|mulher|moca|rapaz|cara|menin[oa]|garot[oa]|guerreir[oa]) branc/)) pele = 'clara';
   if (pele) r.push('tom de pele');
   pele = pele || acaso(['clara', 'media', 'parda', 'escura', 'retinta']);
 
-  const careca = nota(tem(/\b(careca|calv|cabeca raspada|cabelos? raspad)/), 'careca');
+  const careca = nota(tem(/\b(careca|calv|cabeca raspada)/), 'careca');
   let cab = cor('cabel') || cor('tranc') || cor('cachos') || cor('moicano') || (tem(/ruiv/) ? 'ruivo' : tem(/\bloir|\blour/) ? 'loiro' : tem(/grisalh/) ? 'grisalho' : null);
   if (cab && !careca) r.push('cabelo ' + cab);
   cab = cab || (velho ? 'grisalho' : acaso(['preto', 'castanho', 'castanho', 'loiro', 'ruivo']));
-  const estilos = [['moicano', /moicano/, 'moicano'], ['tranca', /tranc/, 'tranças'], ['coque', /coque/, 'coque'], ['afro', /\b(afro|black power|crespo)/, 'cabelo crespo'], ['cacheado', /(cachead|cachos|encaracolad)/, 'cabelo cacheado'], ['longo', /cabel\w*(?: [\w-]+){0,4} (long|comprid)|cabeludo/, 'cabelo longo'], ['curto', /cabel\w*(?: [\w-]+){0,4} curt/, 'cabelo curto']];
+  const estilos = [['raspado', /cabelos? raspad|raspadinho/, 'cabelo raspado'], ['dreads', /dread/, 'dreads'], ['moicano', /moicano/, 'moicano'], ['tranca', /tranc/, 'tranças'], ['coque', /coque/, 'coque'], ['afro', /\b(afro|black power|crespo)/, 'cabelo crespo'], ['cacheado', /(cachead|cachos|encaracolad)/, 'cabelo cacheado'], ['longo', /cabel\w*(?: [\w-]+){0,4} (long|comprid)|cabeludo/, 'cabelo longo'], ['curto', /cabel\w*(?: [\w-]+){0,4} curt/, 'cabelo curto']];
   const e = !careca && estilos.find(q => tem(q[1]));
   if (e) r.push(e[2]);
   const estilo = careca ? 'careca' : e ? e[0] : g === 'f' ? acaso(['longo', 'cacheado', 'coque']) : acaso(['curto', 'curto', 'cacheado', 'longo']);
   const corOlho = nota(cor('olho'), 'cor dos olhos') || acaso(['castanho', 'verde', 'azul', 'mel']);
   const longa = tem(/barba(?: [\w-]+){0,3} (long|comprid|cheia|grande)/);
-  const barba = nota(tem(/\b(barb(a|udo|ado)|cavanhaque)\b/), longa ? 'barba longa' : 'barba') ? (longa ? 'longa' : /cavanhaque/.test(d) ? 'cavanhaque' : 'curta') : null;
-  const roupa = nota(cor('capuz') || cor('capa') || cor('armadura') || cor('roupa') || cor('manto') || cor('casac') || cor('vestid') || cor('jaqueta'), 'cor da roupa') || acaso(['vermelho', 'azul', 'verde', 'marrom', 'roxo']);
+  const barba = nota(tem(/\b(barb(a|udo|ado)|cavanhaque)\b/), longa ? 'barba longa' : 'barba') ? (longa ? 'longa' : /cavanhaque/.test(d) ? 'cavanhaque' : /barba (por fazer|rala)/.test(d) ? 'rala' : 'curta') : null;
+  const traje = tem(/armadura|couraca|cota de malha/) ? 'armadura' : tem(/\bterno|smoking/) ? 'terno' : tem(/moletom/) ? 'moletom' : tem(/jaqueta|casaco/) ? 'jaqueta' : tem(/camis/) ? 'camiseta' : 'tunica';
+  if (traje !== 'tunica') r.push(traje);
+  const roupa = nota(cor('capuz') || cor('capa') || cor('armadura') || cor('roupa') || cor('manto') || cor('casac') || cor('vestid') || cor('jaqueta') || cor('moletom') || cor('camis') || cor('terno'), 'cor da roupa') || acaso(['vermelho', 'azul', 'verde', 'marrom', 'roxo']);
   return {
     g, velho, pele: PELES[pele], cab: CORES[cab], corBarba: CORES[cor('barba') || cab], estilo, olho: CORES[corOlho === 'preto' ? 'marrom' : corOlho], barba, roupa: CORES[roupa],
     bigode: nota(tem(/bigod/), 'bigode'), cicatriz: nota(tem(/cicatri/), 'cicatriz'), tapa: nota(tem(/tapa-?\s?olho|caolh|um olho so/), 'tapa-olho'),
     oculos: nota(tem(/oculos/), 'óculos'), capuz: nota(tem(/capuz|encapuzad/), 'capuz'), chapeu: nota(tem(/chapeu/), 'chapéu'), coroa: nota(tem(/\b(coroa|tiara)/), 'coroa'),
-    armadura: nota(tem(/armadura|couraca|cota de malha/), 'armadura'), orelha: nota(tem(/\belf|orelhas? pontud/), 'orelhas pontudas'), chifre: nota(tem(/chifre|demoni|tiefling/), 'chifres'),
+    traje, corChapeu: CORES[cor('bone') || cor('chapeu') || 'marrom'], bone: nota(tem(/\bbone\b/), 'boné'), mascara: nota(tem(/mascara/), 'máscara'), orelhaBicho: nota(tem(/lobisomem|licantrop|orelhas? de (gato|lobo|raposa|bicho)/), 'orelhas de bicho'),
+    arma: nota((ARMAS.find(a => d.includes(a)) || (tem(/katana|sabre/) ? 'espada' : null)), 'arma'), corpo: nota(tem(/\b(gord|obes)/) ? 'gordo' : tem(/\b(forte|musculos|parrud)/) ? 'forte' : tem(/\b(magr|esguio)/) ? 'magro' : null, 'corpo') || 'medio', orelha: nota(tem(/\belf|orelhas? pontud/), 'orelhas pontudas'), chifre: nota(tem(/chifre|demoni|tiefling/), 'chifres'),
     presa: nota(tem(/\b(presas?|orc|orquisa|vampir)/), 'presas'), metal: nota(tem(/(ciborgue|cyborg|implante|robo|androide|mecanic)/), 'implante'),
     brinco: nota(tem(/brinco/), 'brincos'), tatuagem: nota(tem(/tatuag|tatuad|pintura (de guerra|no rosto|facial)/), 'marca no rosto'), sardas: nota(tem(/sarda/), 'sardas'), sorriso: nota(tem(/sorri/), 'sorriso'), bravo: nota(tem(/\b(serio|seria|brav|raiv|carrancud|sever)/), 'expressão séria'),
     boca: acaso([0, 3, 5]), nariz: acaso([0, 2, 4]), reconhecido: r,
@@ -589,6 +609,7 @@ function desenhar(p, cores = ['#0f5257', '#e8956f']) {
   const olho = x => `<path d="M${x - 11} 98Q${x} 88 ${x + 11} 98Q${x} 105 ${x - 11} 98Z" fill="#f7f1ea"/><circle cx="${x}" cy="97" r="5.4" fill="${p.olho}"/><circle cx="${x}" cy="97" r="2.5" fill="#120d10"/><circle cx="${x + 1.8}" cy="95" r="1.4" fill="#fff"/>` + l(`M${x - 12} 98Q${x} 86 ${x + 12} 97`, '#241a1c', f ? 3 : 2.2);
   const bolas = (pts, c) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
   const atras = p.capuz ? '' : {
+    dreads: [50, 62, 138, 150].map(x => l(`M${x > 100 ? x - 14 : x + 14} 62Q${x} 90 ${x} ${x < 60 || x > 140 ? 176 : 190}`, cs, 11) + l(`M${x > 100 ? x - 14 : x + 14} 62Q${x} 90 ${x} ${x < 60 || x > 140 ? 176 : 190}`, p.cab, 5)).join(''),
     longo: q('M54 88Q48 34 100 32Q152 34 146 88Q146 150 158 192L42 192Q54 150 54 88Z', cs),
     cacheado: bolas([[58, 78, 20], [52, 104, 19], [52, 130, 18], [142, 78, 20], [148, 104, 19], [148, 130, 18], [100, 48, 28], [74, 56, 22], [126, 56, 22]], cs),
     afro: `<circle cx="100" cy="76" r="58" fill="${cs}"/>`, coque: `<circle cx="100" cy="30" r="19" fill="${cs}"/>` + l('M88 26Q100 18 112 27', cl, 2),
@@ -597,20 +618,25 @@ function desenhar(p, cores = ['#0f5257', '#e8956f']) {
   const frente = p.estilo === 'careca' ? l('M80 60Q92 53 106 54', tom(p.pele, 1.15), 4) : p.estilo === 'moicano' ? q('M86 62Q82 14 104 8Q122 20 114 62Q100 56 86 62Z', p.cab) + l('M98 54Q96 30 104 16', cl, 2)
     : p.estilo === 'afro' ? q('M58 92Q56 42 100 40Q144 42 142 92Q136 68 116 65Q100 61 84 65Q64 68 58 92Z', p.cab) + bolas([[72, 50, 13], [94, 40, 14], [118, 43, 14], [134, 60, 11]], p.cab)
     : p.estilo === 'cacheado' ? bolas([[66, 72, 13], [78, 58, 14], [96, 52, 15], [116, 56, 14], [132, 70, 13]], p.cab) + l('M72 58Q80 48 90 52', cl, 2)
+    : p.estilo === 'raspado' ? q('M61 82Q60 44 100 44Q140 44 139 82Q134 64 114 60Q92 57 76 64Q64 70 61 82Z', p.cab, 'opacity=".6"')
+    : p.estilo === 'dreads' ? q('M57 96Q52 40 100 37Q148 40 143 96Q138 68 116 62Q100 58 84 62Q62 68 57 96Z', p.cab) + l('M80 44L72 62M94 40L90 58M108 40L112 58M122 45L130 63', cs, 2.5)
     : p.estilo === 'curto' ? q('M58 94Q50 38 100 36Q150 38 142 94L136 78Q130 66 112 67Q90 68 78 60Q68 72 64 80Z', p.cab) + l('M76 50Q94 40 116 46', cl, 2.5)
     : q('M57 100Q50 40 100 37Q150 40 143 100Q140 74 112 58Q98 76 70 79Q61 86 57 100Z', p.cab) + l('M110 52Q92 66 72 70', cl, 2) + l('M118 48Q134 58 138 76', cl, 2);
   const sob = p.bravo ? [l('M66 82L90 89', cs, 4), l('M134 82L110 89', cs, 4)] : [l('M66 86Q77 78 90 84', cs, f ? 2.8 : 4), l('M110 84Q123 78 134 86', cs, f ? 2.8 : 4)];
-  const orelhas = p.orelha ? q('M62 94Q42 84 28 64Q36 104 62 116Z', p.pele) + q('M138 94Q158 84 172 64Q164 104 138 116Z', sb) : `<ellipse cx="60" cy="102" rx="8" ry="13" fill="${p.pele}"/><ellipse cx="140" cy="102" rx="8" ry="13" fill="${sb}"/>`;
-  const barba = !p.barba ? '' : p.barba === 'cavanhaque' ? q('M88 142Q100 137 112 142Q112 164 100 170Q88 164 88 142Z', p.corBarba)
+  const orelhas = p.orelhaBicho ? q('M60 66L56 18L92 44Z', p.cab) + q('M64 54L62 32L80 46Z', '#d98b86') + q('M140 66L144 18L108 44Z', cs) + q('M136 54L138 32L120 46Z', '#b56a66') : p.orelha ? q('M62 94Q42 84 28 64Q36 104 62 116Z', p.pele) + q('M138 94Q158 84 172 64Q164 104 138 116Z', sb) : `<ellipse cx="60" cy="102" rx="8" ry="13" fill="${p.pele}"/><ellipse cx="140" cy="102" rx="8" ry="13" fill="${sb}"/>`;
+  const barba = !p.barba ? '' : p.barba === 'rala' ? q('M60 108Q66 128 82 131Q100 125 118 131Q134 128 140 108Q140 134 118 154Q108 159 100 159Q92 159 82 154Q60 134 60 108Z', p.corBarba, 'opacity=".32"') : p.barba === 'cavanhaque' ? q('M88 142Q100 137 112 142Q112 164 100 170Q88 164 88 142Z', p.corBarba)
     : q(`M60 104Q66 126 82 130Q100 124 118 130Q134 126 140 104Q142 140 ${p.barba === 'longa' ? '126 172Q112 208 100 212Q88 208 74 172' : '118 160Q108 168 100 168Q92 168 82 160'}Q58 140 60 104Z`, p.corBarba) + (p.barba === 'longa' ? l('M88 160Q92 184 98 200M112 160Q108 184 102 200', tom(p.corBarba, 1.3), 1.8) : '');
   const boca = p.sorriso ? q('M86 136Q100 142 114 136Q110 149 100 149Q90 149 86 136Z', '#6d2428') + q('M89 138Q100 143 111 138L109 141Q100 145 91 141Z', '#fff') : p.bravo ? l('M88 141Q100 136 112 141', tom(p.pele, .5), 3) : f ? q(`M87 138Q94 133 100 136Q106 133 113 138Q100 ${146 + p.boca / 2} 87 138Z`, '#a8434a') : l(`M87 138Q100 ${139 + p.boca} 113 138`, tom(p.pele, .5), 3);
+  const largo = { magro: .88, medio: 1, forte: 1.14, gordo: 1.2 }[p.corpo] || 1, cheio = p.corpo === 'gordo' ? 1.1 : 1, estica = (k, x) => k === 1 ? x : `<g transform="translate(${100 - 100 * k} 0) scale(${k} 1)">${x}</g>`;
+  const arma = { espada: l('M150 150L186 34', '#dfe5ea', 9) + l('M186 34L168 92', '#aab4bd', 2) + l('M136 142L164 152', '#d8a53a', 7) + l('M150 150L142 176', '#5b3824', 8), machado: l('M146 190L172 40', '#6b4630', 7) + q('M168 40Q198 28 196 78Q182 66 162 74Z', '#c3cad3') + l('M196 40Q200 60 195 77', '#fff', 2), arco: l('M150 24Q206 90 158 190', '#7d5338', 6) + l('M150 24L158 190', '#e9e6e0', 1.5), cajado: l('M168 210L176 44', '#6b4630', 8) + '<circle cx="177" cy="32" r="14" fill="#7fd3e0"/><circle cx="173" cy="27" r="5" fill="#fff" opacity=".7"/>' }[p.arma] || '';
+  const gola = { terno: q('M80 184L100 236L120 184L100 196Z', '#f1ece4') + q('M96 200H104L107 240H93Z', '#8f2530') + q('M66 181L84 178L98 240H70Z', rl) + q('M134 181L116 178L102 240H130Z', rs), moletom: q('M58 184Q100 232 142 184L132 172Q100 200 68 172Z', rl) + l('M86 206V232M114 206V232', '#f1ece4', 3), jaqueta: q('M78 184L88 240H112L122 184Q100 200 78 184Z', '#e4ded4') + q('M62 182L82 176L90 212L80 240H64Z', rl) + q('M138 182L118 176L110 212L120 240H136Z', rs) + l('M88 214L86 240M112 214L114 240', '#d6d9dc', 2), camiseta: l('M74 184Q100 210 126 184', rl, 5) }[p.traje];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cores[0]}"/><stop offset="1" stop-color="${cores[1]}"/></linearGradient><clipPath id="${id}c"><path d="${rosto}"/></clipPath></defs><rect width="200" height="240" fill="url(#${id}g)"/><circle cx="142" cy="70" r="46" fill="#fff" opacity=".14"/>`
     + q('M0 190Q40 150 78 176Q130 140 200 184V240H0Z', cores[0], 'opacity=".55"')
     + (p.capuz ? q('M40 200Q28 24 100 14Q172 24 160 200Z', rs) : '') + (p.chifre ? q('M70 58Q44 46 46 12Q58 34 86 46Z', '#d8cbb5') + q('M130 58Q156 46 154 12Q142 34 114 46Z', '#a99a83') : '') + atras
-    + q('M80 138H120V178Q100 194 80 178Z', sb) + q('M80 150Q100 172 120 150V160Q100 178 80 160Z', tom(p.pele, .62), 'opacity=".6"')
-    + q('M12 240Q14 192 66 180Q100 200 134 180Q186 192 188 240Z', p.roupa) + q('M134 180Q186 192 188 240H128Q142 212 134 180Z', rs)
-    + (p.armadura ? q('M10 226Q10 186 58 180Q74 204 56 230Z', '#b9c1ca') + q('M190 226Q190 186 142 180Q126 204 144 230Z', '#828c98') + l('M20 210Q36 196 60 196M180 210Q164 196 140 196', '#5b6470') + q('M66 186Q100 206 134 186L128 240H72Z', '#9ea8b3') + l('M100 200V240', '#6a7480') : l('M66 181Q82 216 100 224Q118 216 134 181', rl, 5))
-    + orelhas + q(rosto, p.pele) + `<g clip-path="url(#${id}c)">` + q('M118 40Q132 90 112 160H150V40Z', sb, 'opacity=".55"') + `<ellipse cx="74" cy="116" rx="11" ry="7" fill="#d2543f" opacity=".16"/>` + '</g>'
+    + arma + q('M80 138H120V178Q100 194 80 178Z', sb) + q('M80 150Q100 172 120 150V160Q100 178 80 160Z', tom(p.pele, .62), 'opacity=".6"')
+    + estica(largo, q('M12 240Q14 192 66 180Q100 200 134 180Q186 192 188 240Z', p.roupa) + q('M134 180Q186 192 188 240H128Q142 212 134 180Z', rs)
+    + (p.traje === 'armadura' ? q('M10 226Q10 186 58 180Q74 204 56 230Z', rl) + q('M190 226Q190 186 142 180Q126 204 144 230Z', tom(p.roupa, .85)) + l('M20 210Q36 196 60 196M180 210Q164 196 140 196', tom(p.roupa, .5)) + q('M66 186Q100 206 134 186L128 240H72Z', p.roupa) + l('M66 186Q100 206 134 186', tom(p.roupa, 1.5), 3) + l('M100 200V240', tom(p.roupa, .5)) : gola || l('M66 181Q82 216 100 224Q118 216 134 181', rl, 5)))
+    + estica(cheio, orelhas + q(rosto, p.pele) + `<g clip-path="url(#${id}c)">` + q('M118 40Q132 90 112 160H150V40Z', sb, 'opacity=".55"') + `<ellipse cx="74" cy="116" rx="11" ry="7" fill="#d2543f" opacity=".16"/>` + '</g>'
     + (p.brinco ? '<circle cx="58" cy="119" r="4.5" fill="none" stroke="#e2b23f" stroke-width="2.5"/><circle cx="142" cy="119" r="4.5" fill="none" stroke="#e2b23f" stroke-width="2.5"/>' : '')
     + (p.velho ? l('M80 70Q100 66 120 70M66 108Q70 112 78 111M134 108Q130 112 122 111M84 124Q79 130 80 138M116 124Q121 130 120 138', tom(p.pele, .65), 1.8) : '')
     + (p.sardas ? bolas([[74, 112, 1.3], [80, 115, 1.3], [86, 112, 1.3], [114, 112, 1.3], [120, 115, 1.3], [126, 112, 1.3]], tom(p.pele, .6)) : '') + (p.tatuagem ? l('M68 108L82 122M66 116L78 128', '#1f5a72', 3.5) + l('M100 56V74', '#1f5a72', 4) : '')
@@ -620,9 +646,9 @@ function desenhar(p, cores = ['#0f5257', '#e8956f']) {
     + (p.bigode ? q('M100 127Q84 124 74 137Q90 139 100 132Q110 139 126 137Q116 124 100 127Z', p.corBarba) : '')
     + (p.cicatriz ? l('M64 80L86 122', '#8f3b38', 3) + l('M67 93L75 89M73 105L82 101', '#8f3b38', 2) : '') + (p.oculos ? '<g fill="#fff" fill-opacity=".16" stroke="#2b2226" stroke-width="3"><circle cx="78" cy="98" r="16"/><circle cx="122" cy="98" r="16"/><path d="M94 96Q100 92 106 96M62 95L58 92M138 95L142 92" fill="none"/></g>' : '')
     + (p.capuz ? q('M58 100Q56 58 100 52Q144 58 142 100Q134 72 100 66Q66 72 58 100Z', p.cab) + q('M36 208Q20 16 100 8Q180 16 164 208Q150 190 146 120Q148 50 100 46Q52 50 54 120Q50 190 36 208Z', p.roupa) + l('M54 120Q52 50 100 46Q148 50 146 120', rl, 3) : frente)
-    + (p.chapeu && !p.capuz ? q('M62 58Q62 12 100 14Q138 12 138 58Z', '#6b4630') + q('M62 46H138V58H62Z', '#33211a') + q('M22 66Q60 46 100 52Q140 46 178 66Q140 72 100 68Q60 72 22 66Z', '#7d5338') : '') + (p.coroa ? q('M66 58L62 26L80 42L100 18L120 42L138 26L134 58Q100 48 66 58Z', '#e2b23f') + '<circle cx="100" cy="42" r="5" fill="#b3282d"/>' : '') + '</svg>';
+    + (p.bone && !p.capuz ? q('M58 74Q54 26 100 26Q146 26 142 74Q100 58 58 74Z', p.corChapeu) + q('M56 74Q100 54 144 74Q150 84 138 84Q100 70 62 84Q50 84 56 74Z', tom(p.corChapeu, .65)) + l('M100 27V60', tom(p.corChapeu, .75), 2) : '') + (p.mascara ? q('M62 106Q100 118 138 106L137 124Q134 142 116 153Q108 158 100 158Q92 158 84 153Q66 142 63 124Z', '#2a2530') + l('M72 122Q100 132 128 122M78 136Q100 145 122 136', '#4a4354', 2) : '') + (p.chapeu && !p.capuz ? q('M62 58Q62 12 100 14Q138 12 138 58Z', p.corChapeu) + q('M62 46H138V58H62Z', '#33211a') + q('M22 66Q60 46 100 52Q140 46 178 66Q140 72 100 68Q60 72 22 66Z', tom(p.corChapeu, 1.2)) : '') + (p.coroa ? q('M66 58L62 26L80 42L100 18L120 42L138 26L134 58Q100 48 66 58Z', '#e2b23f') + '<circle cx="100" cy="42" r="5" fill="#b3282d"/>' : '')) + '</svg>';
 }
-const retratoSvg = (h, cores) => desenhar(lerRetrato(h.desc, h.semente), cores);
+const retratoSvg = (h, cores) => desenhar(lerRetrato(h.desc, h.semente, h.tracos), cores);
 
 // ---------- Texto digitado com IA: ela escolhe o atributo e escreve os dois finais sem ver o dado; o jogo rola depois. ----------
 function preparaIA(s, texto) {

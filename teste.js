@@ -47,6 +47,14 @@ for (let k = 0; k < 4000; k++) {
   for (const ruim of [null, {}, { atributo: 'For', opcao: '', narracao: 'a', sucesso: 'b' }, { atributo: 'nenhum', opcao: '', narracao: '' }]) assert.equal(M.aplicaIA(s, 'x', ruim), false);
 }
 assert(bons > 300 && maus > 300, `${bons} ${maus}`); console.log({ bons, maus });
+for (const [d, k, v] of [['cara moreno de cabelo preto', 'traje', 'tunica'], ['homem negro, dreads', 'estilo', 'dreads'], ['homem com barba por fazer', 'barba', 'rala'], ['boné azul', 'corChapeu', M.CORES.azul], ['samurai com máscara', 'mascara', true], ['homem gordo', 'corpo', 'gordo']]) assert.equal(M.lerRetrato(d)[k], v, d);
+// Traços vindos da IA: valem sobre as palavras, e valor estranho nunca chega ao SVG.
+const ia = M.lerRetrato('x', 1, { g: 'f', pele: 'azul', corCabelo: 'verde', cabelo: 'dreads', barba: 'nenhuma', traje: 'terno', arma: 'espada', sinais: ['bone'] });
+assert(ia.cab === M.CORES.verde && ia.estilo === 'dreads' && ia.barba === null && ia.bone && !ia.oculos);
+for (const mau of ['"/><script>', '__proto__', 'constructor', 7, null, {}]) {
+  const svg = M.desenhar(M.lerRetrato('x', 1, { g: mau, pele: mau, corCabelo: mau, cabelo: mau, corOlhos: mau, barba: mau, corBarba: mau, traje: mau, corRoupa: mau, corChapeu: mau, arma: mau, corpo: mau, sinais: mau }));
+  assert(!/script|undefined|NaN|function|\[object/.test(svg));
+}
 console.log({ n, cenas, maxCap, mediaCap: caps / 100 });
-const ds = ['Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto, capa azul', 'Homem velho com barba longa branca e chapéu', 'Elfa de cabelo prateado longo, olhos violeta, tiara', 'Orc careca com presas, armadura, sério', 'Homem ruivo, barba, tapa-olho, capuz verde', 'Mulher de tranças pretas, óculos, sorrindo', 'Ciborgue de moicano rosa', 'Rapaz negro de cabelo crespo, brincos, jaqueta vermelha', 'Guerreira de coque loiro, sardas', 'Demônio de pele azul com chifres, cabelo curto preto', 'homem de cabelo cacheado castanho, bigode', ''];
+const ds = ['cara moreno, barba por fazer, cabelo preto, moletom cinza', 'homem negro forte, dreads, cavanhaque, jaqueta preta', 'samurai com máscara, armadura vermelha, katana', 'rapaz branco de cabelo raspado, boné azul, camiseta branca', 'homem gordo de bigode, terno preto', 'lobisomem de cabelo castanho longo, machado', 'elfa de cabelo prateado, arco, capa verde', 'mago velho de barba longa branca, chapéu azul, cajado', 'Orc careca com presas, armadura prata, sério', 'Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz', 'mulher magra de coque, óculos', 'homem, capuz preto, espada'];
 fs.writeFileSync('/tmp/retratos.html', '<body style="margin:0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px">' + ds.map((d, i) => M.desenhar(M.lerRetrato(d, i + 1))).join(''));

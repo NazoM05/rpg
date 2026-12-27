@@ -50,9 +50,9 @@ fieldset{border:0;padding:0;margin:0}.esc{display:grid;grid-template-columns:rep
 <main><button type="button" data-ir="inicio">Voltar</button>
 <form id="f" style="margin-top:20px"><h2 id="tm"></h2>
 <div id="meu" class="col" hidden><label>Nome do mundo<input id="mn" maxlength="40"></label><label>Baseado em<select id="mb"></select></label><label>Lugares, separados por vírgula<input id="ml" maxlength="300" placeholder="o farol, a cidade baixa, o cais"></label><label>Inimigos, separados por vírgula<input id="mi" maxlength="300" placeholder="o pirata, a sereia cinzenta"></label><label>Grande vilão<input id="mv" maxlength="60" placeholder="o Capitão Sem Rosto"></label></div>
-<div><div id="ret"></div><p class="dica" id="rec" role="status"></p><div class="linha"><button type="button" id="outra">Outra versão</button><button type="button" id="foto">Enviar foto</button><input type="file" id="arq" accept="image/*" hidden></div></div>
+<div><div id="ret"></div><p class="dica" id="rec" role="status"></p><div class="linha"><button type="button" id="gera" class="forte">Gerar retrato</button><button type="button" id="outra">Outra versão</button><button type="button" id="foto">Enviar foto</button><input type="file" id="arq" accept="image/*" hidden></div></div>
 <div class="col"><label>Nome do personagem<input id="nome" maxlength="30" required autocomplete="off"></label>
-<label>Aparência<textarea id="desc" maxlength="500" placeholder="Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto e capa azul"></textarea></label><p class="dica" style="margin-top:-12px">O retrato é desenhado enquanto você escreve.</p>
+<label>Aparência<textarea id="desc" maxlength="500" placeholder="Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto e capa azul"></textarea></label><p class="dica" style="margin-top:-12px">Descreva como quiser. O retrato é refeito quando você termina de escrever.</p>
 <fieldset><legend>Classe</legend><div class="esc" id="cl"></div></fieldset><fieldset><legend>Origem</legend><div class="esc" id="or"></div></fieldset>
 <button class="forte">Começar aventura</button></div></form></main></section>
 
@@ -71,7 +71,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--lin);border
 <header><div><button data-ir="inicio">Sair</button><div id="mini"></div><div><div id="hn"></div><div class="barra"><i id="pv"></i></div><div id="hs"></div></div><div class="linha" style="flex-wrap:nowrap;gap:6px"><button id="bd" aria-label="Rolar dados"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="display:block"><path d="M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16L21.5 17M18 16L12 22.5L6 16L2.5 17M2.5 7L6 16"/></svg></button><button id="bf">Ficha</button></div></div></header>
 <div id="log" aria-live="polite"></div>
 <div id="pe"><div><div id="ini" hidden><span></span><div class="barra"><i></i></div></div><div id="ops"></div><form id="ac"><input id="txt" maxlength="300" autocomplete="off" aria-label="Sua ação" placeholder="Ou escreva o que você faz"><button class="forte" id="env">Agir</button></form></div></div>
-<dialog id="ficha" aria-label="Ficha do personagem"><div style="display:flex;gap:14px"><div id="fr"></div><div><h2 id="fn"></h2><p class="dica" id="fi"></p></div></div><p class="dica" id="fo"></p><div id="fa"></div><p style="margin:14px 0 0"><b>Itens</b></p><ul id="ft"></ul><button id="ff" class="forte" style="width:100%;margin-top:12px">Fechar</button></dialog></section>
+<dialog id="ficha" aria-label="Ficha do personagem"><div style="display:flex;gap:14px"><div id="fr"></div><div><h2 id="fn"></h2><p class="dica" id="fi"></p></div></div><p class="dica" id="fo"></p><div id="fa"></div><p style="margin:14px 0 0"><b>Itens</b></p><ul id="ft"></ul><button id="fq" style="width:100%;margin-top:12px">Refazer retrato</button><button id="ff" class="forte" style="width:100%;margin-top:8px">Fechar</button></dialog></section>
 
 <style>
 #mesa svg{display:block;width:120px;height:120px;margin:4px auto 0}#mesa.rola svg{animation:gira .5s ease-out}@keyframes gira{from{transform:rotate(-300deg) scale(.6)}}
@@ -87,7 +87,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--lin);border
 <script>{
 const $ = i => document.getElementById(i), cria = (t, p, ...f) => { const e = Object.assign(document.createElement(t), p); e.append(...f); return e; };
 const hot = window.claude && window.claude.hot, troca = (e, ...f) => { e.textContent = ''; e.append(...f); };
-let jogo = null, campanhas = {}, salvar = async () => {}, apagar = async () => {}, mundoSel = 'valdoria', semente = 1, foto = null, pensando = false;
+let jogo = null, campanhas = {}, salvar = async () => {}, apagar = async () => {}, mundoSel = 'valdoria', semente = 1, foto = null, tracos = null, lendo = null, pensando = false;
 
 // ----- Salvamento: no próprio navegador.
 const avisa = t => { $('aviso').textContent = t; };
@@ -124,21 +124,30 @@ radios($('cl'), 'classe', CLASSES, v => v.d); radios($('or'), 'origem', ORIGENS,
 for (const [id, w] of Object.entries(MUNDOS)) $('mb').append(cria('option', { value: id, textContent: w.nome }));
 const coresSel = () => MUNDOS[mundoSel === 'meu' ? $('mb').value : mundoSel].cores;
 function pintaRetrato() {
-  const h = { desc: $('desc').value, semente, foto, nome: $('nome').value }; poe($('ret'), h, coresSel());
+  const h = { desc: $('desc').value, semente, foto, tracos, nome: $('nome').value }; poe($('ret'), h, coresSel());
   const r = lerRetrato(h.desc, semente).reconhecido;
-  $('rec').textContent = foto ? 'Usando a sua foto.' : r.length ? 'Reconheci: ' + r.join(', ') + '.' : 'Descreva pele, cabelo, olhos, barba, roupa e acessórios.';
+  $('rec').textContent = foto ? 'Usando a sua foto.' : tracos ? 'Retrato feito a partir da sua descrição.' : r.length ? 'Reconheci: ' + r.join(', ') + '.' : 'Descreva pele, cabelo, olhos, barba, roupa e acessórios.';
 }
-$('desc').oninput = () => { foto = null; pintaRetrato(); }; $('mb').onchange = pintaRetrato;
-$('outra').onclick = () => { foto = null; semente = 1 + rnd(1e6); pintaRetrato(); }; $('foto').onclick = () => $('arq').click();
+// O Gemini lê a descrição inteira; sem ele, vale a leitura por palavras.
+async function leAparencia(desc, variacao) { const r = desc.trim() && await pede('api/retrato', { descricao: desc, variacao }); return r && typeof r === 'object' ? r : null; }
+let lido = '';
+function gera(forca) {
+  const d = $('desc').value; if (!d.trim() || (!forca && d === lido)) return;
+  lido = d; foto = null; $('rec').textContent = 'Lendo a descrição...'; $('gera').disabled = $('outra').disabled = true;
+  const meu = lendo = leAparencia(d, semente).then(t => { if (lendo !== meu) return; if ($('desc').value === d) tracos = t; lendo = null; $('gera').disabled = $('outra').disabled = false; pintaRetrato(); });
+}
+$('desc').oninput = () => { foto = tracos = null; lido = ''; pintaRetrato(); }; $('desc').onchange = () => gera(); $('gera').onclick = () => { if ($('desc').value.trim()) gera(true); else { $('desc').focus(); pintaRetrato(); } }; $('mb').onchange = pintaRetrato;
+$('outra').onclick = () => { foto = null; semente = 1 + rnd(1e6); if (tracos) gera(true); else pintaRetrato(); }; $('foto').onclick = () => $('arq').click();
 $('arq').onchange = async () => {
   const a = $('arq').files[0]; $('arq').value = ''; if (!a) return;
   try { const b = new Image(); b.src = URL.createObjectURL(a); await new Promise((ok, no) => { b.onload = ok; b.onerror = no; }); const c = cria('canvas', { width: 300, height: 360 }), k = Math.max(300 / b.width, 360 / b.height); c.getContext('2d').drawImage(b, (300 - b.width * k) / 2, (360 - b.height * k) / 2, b.width * k, b.height * k); foto = c.toDataURL('image/jpeg', .8); pintaRetrato(); } catch { $('rec').textContent = 'Não consegui abrir essa imagem. Tente um JPG ou PNG.'; }
 };
-$('f').onsubmit = e => {
-  e.preventDefault(); const v = n => document.querySelector(`[name=${n}]:checked`).value;
+$('f').onsubmit = async e => {
+  e.preventDefault(); if (lendo) await Promise.race([lendo, new Promise(r => setTimeout(r, 8000))]);
+  if ($('criar').hidden) return; const v = n => document.querySelector(`[name=${n}]:checked`).value;
   const mundo = mundoSel === 'meu' ? criarMundo({ base: $('mb').value, nome: $('mn').value, lugares: $('ml').value, inimigos: $('mi').value, vilao: $('mv').value }) : { id: mundoSel };
-  const s = novoJogo({ mundo, nome: $('nome').value.trim() || 'Sem Nome', classe: v('classe'), origem: v('origem'), desc: $('desc').value, semente, foto });
-  s.id = 'c' + Date.now().toString(36) + rnd(1e6).toString(36); s.em = Date.now(); grava(s); $('f').reset(); foto = null; semente = 1 + rnd(1e6); abre(s);
+  const s = novoJogo({ mundo, nome: $('nome').value.trim() || 'Sem Nome', classe: v('classe'), origem: v('origem'), desc: $('desc').value, semente, foto, tracos });
+  s.id = 'c' + Date.now().toString(36) + rnd(1e6).toString(36); s.em = Date.now(); grava(s); $('f').reset(); foto = tracos = null; lido = ''; semente = 1 + rnd(1e6); abre(s);
 };
 
 // ----- Jogo
@@ -158,11 +167,11 @@ function age(f) {
 }
 // Texto digitado vai ao servidor (Gemini). Sem servidor, sem cota ou com erro, o motor próprio responde.
 let semServidor = !!window.claude;
-async function narraIA(ped) {
+async function pede(rota, ped) {
   if (semServidor) return null;
   const c = new AbortController(), prazo = setTimeout(() => c.abort(), 25000);
   try {
-    const r = await fetch('api/narrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ped), signal: c.signal });
+    const r = await fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ped), signal: c.signal });
     if (r.status === 404 || r.status === 501) semServidor = true;
     return r.ok ? await r.json() : null;
   } catch { return null; } finally { clearTimeout(prazo); }
@@ -170,7 +179,7 @@ async function narraIA(ped) {
 $('ac').onsubmit = async e => {
   e.preventDefault(); const t = $('txt').value.trim(), s = jogo; if (!t || pensando) return;
   const p = preparaIA(s, t); pensando = true; pinta();
-  const r = p && await narraIA(p.pedido); pensando = false;
+  const r = p && await pede('api/narrar', p.pedido); pensando = false;
   if (jogo !== s) return;
   $('txt').value = ''; age(() => { if (!r || !aplicaIA(s, t, r)) livre(s, t); }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
 };
@@ -188,7 +197,13 @@ for (const l of [4, 6, 8, 10, 12, 20, 100]) $('md').append(cria('button', { text
   $('mh').prepend(cria('li', {}, r.nome, cria('b', { textContent: r.total }))); if ($('mh').children.length > 20) $('mh').lastChild.remove();
 } }));
 $('bd').onclick = $('bdi').onclick = () => mostra($('mesa')); $('mx').onclick = () => fecha($('mesa'));
+$('fq').onclick = async () => {
+  const s = jogo, h = s.h, b = $('fq'); b.disabled = true; b.textContent = 'Desenhando...'; const nova = 1 + rnd(1e6), t = await leAparencia(h.desc, nova);
+  b.disabled = false; b.textContent = t ? 'Refazer retrato' : 'Não deu agora. Tentar de novo';
+  if (t) { h.tracos = t; h.semente = nova; grava(s); if (jogo === s) { pintaFicha(); poe($('mini'), h, mundoDe(s).cores); } }
+};
 function pintaFicha() {
+  $('fq').hidden = !jogo.h.desc || !!jogo.h.foto || semServidor;
   const s = jogo, h = s.h; poe($('fr'), h, mundoDe(s).cores); $('fn').textContent = h.nome;
   $('fi').textContent = `${CLASSES[h.classe].n}, ${ORIGENS[h.origem].n.toLowerCase()}. Nível ${h.niv}, ${h.xp} de ${h.niv * 60} de experiência. Reputação ${reputacao(s)}.`;
   $('fo').textContent = `Objetivo: ${s.miss.obj}. Pistas: ${s.pist} de 3.` + (h.pts ? ` Você tem ${h.pts} ponto(s) para gastar.` : '');
@@ -198,9 +213,9 @@ function pintaFicha() {
 
 // ----- Início, e volta ao mesmo ponto quando a página é atualizada
 const campos = ['nome', 'desc', 'mn', 'mb', 'ml', 'mi', 'mv', 'txt'];
-if (hot && hot.snapshot) hot.snapshot(() => ({ id: jogo && jogo.id, criando: !$('criar').hidden, mundoSel, semente, foto, c: campos.map(i => $(i).value), r: [...document.querySelectorAll('#f :checked[type=radio]')].map(x => x.id) }));
+if (hot && hot.snapshot) hot.snapshot(() => ({ id: jogo && jogo.id, criando: !$('criar').hidden, mundoSel, semente, foto, tracos, c: campos.map(i => $(i).value), r: [...document.querySelectorAll('#f :checked[type=radio]')].map(x => x.id) }));
 const comeca = async d => {
-  guardaLocal(); pintaInicio(); if (d && d.c) { campos.forEach((i, k) => { $(i).value = d.c[k]; }); d.r.forEach(i => { $(i).checked = true; }); semente = d.semente; foto = d.foto; }
+  guardaLocal(); pintaInicio(); if (d && d.c) { campos.forEach((i, k) => { $(i).value = d.c[k]; }); d.r.forEach(i => { $(i).checked = true; }); semente = d.semente; foto = d.foto; tracos = d.tracos; }
   if (d && d.criando) [...$('mundos').children][[...Object.keys(MUNDOS), 'meu'].indexOf(d.mundoSel)].click();
   if (d && d.id && campanhas[d.id]) abre(campanhas[d.id]);
 };
