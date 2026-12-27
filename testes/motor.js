@@ -63,8 +63,8 @@ const w = V.fazWav([new Float32Array(48000).fill(.5)], 48000); assert.equal(w.si
 const joga = (s, v) => { for (let i = 0; i < v; i++) { const o = M.opcoes(s); M.jogar(s, o[Math.floor(Math.random() * o.length)].id); } return s; }, novo = (k = 0, x = {}) => M.novoJogo({ mundo: mundos[k % 5], nome: 'Bia', classe: 'sombra', origem: 'rua', desc: '', semente: k + 1, ...x });
 for (let k = 0; k < 1500; k++) {
   const s = joga(novo(k), k % 40), limpo = x => { const { ant, fila, ...r } = x; return JSON.parse(JSON.stringify(r)); };
-  // Três escolhas distintas e válidas (ou todas, quando a cena tem menos).
-  const o = M.opcoes(s), e = M.escolhas(s); assert.equal(e.length, Math.min(3, o.length)); assert.equal(new Set(e.map(x => x.id)).size, e.length); assert(e.every(x => o.some(y => y.id === x.id)));
+  // Sempre três escolhas distintas; as que não são opções da cena valem como texto escrito.
+  const o = M.opcoes(s), e = M.escolhas(s); assert.equal(e.length, 3, s.cena.t); if (e[2].escrita) { const c = JSON.parse(JSON.stringify(s)); M.livre(c, e[2].l); assert(c.log.some(l => l.d)); } assert.equal(new Set(e.map(x => x.id)).size, e.length); assert(e.every(x => x.escrita || o.some(y => y.id === x.id)));
   // Desfazer volta exatamente ao que era, e a mesma ação repete os mesmos dados.
   s.id = 'c1'; const antes = limpo(s); M.fotografa(s, {}); M.livre(s, ['ataco', 'escalo', 'falo com ela', 'mais combate'][k % 4], ['agir', 'agir', 'falar', 'guiar'][k % 4]); const d1 = s.log.filter(l => l.d).slice(-1).map(l => l.d.n), dados = s.ant.dados.slice();
   const a = M.desfaz(s); assert.deepEqual(limpo(s), antes); assert.deepEqual(a.dados, dados); assert.equal(M.desfaz(s), null);
