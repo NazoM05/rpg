@@ -110,7 +110,7 @@ function aplicaDelta(s, d, tipo, semVida) {
     if (m.situacao === 'perdida' && falha) { q.sit = 'perdida'; diz(s, `Missão perdida: ${q.n}`, 'ruim'); anota(s, `Perdeu a missão: ${q.n}`); }
   }
   for (const n of d.npcs) {
-    if (mesmo(n.nome, h.nome) || [...w.inimigos, w.vil].some(i => mesmo(i[0], n.nome))) continue;
+    if (mesmo(n.nome, h.nome) || seres(w).some(i => mesmo(i[0], n.nome))) continue;
     const at = neutro ? 0 : falha ? Math.min(0, n.atitude) : n.atitude, k = w.npcs.findIndex(x => mesmo(x[0], n.nome));
     if (k >= 0) { s.rel[k] = lim((s.rel[k] || 0) + at, -20, 20); if (n.nota) s.notas[k] = n.nota; continue; }
     const q = s.npcs.find(x => mesmo(x.n, n.nome)); if (q) { q.at = lim(q.at + at, -20, 20); if (n.nota) q.nota = n.nota; } else { s.npcs.push({ n: n.nome, at, nota: n.nota }); cartao(s, 'npc', n.nome, n.nota); if (s.npcs.length > 40) s.npcs.shift(); }

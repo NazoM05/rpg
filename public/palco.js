@@ -47,7 +47,7 @@ function arteLugar(s) {
 }
 
 // ----- Entrada dos inimigos: cada um aparece do seu jeito. Quem não está na lista surge da sombra.
-const ENTRADAS = [['sobe', /ralo|junco|redemoinho|espuma|coral|mare|minerador|barro/], ['desce', /drone|harpia|duto|noiva/], ['corre', /loba|bandido|mercenaria|vaqueiro|jagunco|saqueador|entregador/], ['falha', /sinal|espelho|vigia|perito|404|diretor|voz do|sem rosto/]];
+const ENTRADAS = [['sobe', /ralo|junco|redemoinho|espuma|coral|mare|minerador|barro|submersa|golem|esqueleto/], ['desce', /drone|harpia|duto|noiva|guindast|dragao/], ['corre', /loba|bandido|mercenaria|vaqueiro|jagunco|saqueador|entregador|maquinista/], ['falha', /sinal|espelho|vigia|perito|404|diretor|voz do|sem rosto|locutora/]];
 const entradaDe = nome => (ENTRADAS.find(([, r]) => r.test(semAcento(nome))) || ['sombra'])[0];
 
 // ----- Som ambiente. Nada é baixado: ruído filtrado e tons graves, com pequenos sinais por cima. Fica desligado até o jogador ligar.

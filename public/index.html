@@ -161,6 +161,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 <ul id="mh" aria-label="Últimas rolagens"></ul><button id="mx" style="width:100%">Fechar</button></dialog>
 <script src="textos.js"></script>
 <script src="inimigos.js"></script>
+<script src="chefes.js"></script>
 <script src="classes.js"></script>
 <script src="mundos.js"></script>
 <script src="estado.js"></script>
@@ -299,7 +300,7 @@ function tela(e, ms, aoAbrir) {
 // Mini cutscene: tela cheia por dois segundos, ou três se for chefe. Um toque ou qualquer tecla pula.
 let fimCorte = null;
 function cutscene(l) {
-  const s = jogo, w = mundoDe(s), i = [...w.inimigos, w.vil].find(x => x[0] === l.t), e = cria('div', { className: `corte ${entradaDe(l.t)}${l.chefe ? ' chefe' : ''}` }), fundo = cria('div', { className: 'fundo' }), at = cria('div', { className: 'vulto' });
+  const s = jogo, w = mundoDe(s), i = seres(w).find(x => x[0] === l.t), e = cria('div', { className: `corte ${entradaDe(l.t)}${l.chefe ? ' chefe' : ''}` }), fundo = cria('div', { className: 'fundo' }), at = cria('div', { className: 'vulto' });
   e.setAttribute('aria-hidden', 'true'); fundo.innerHTML = arteLugar(s).replace(/ceuc/g, 'ceuk'); at.innerHTML = spriteInimigo(l.t);
   e.append(fundo, at, cria('div', { className: 'clarao' }), cria('div', { className: 'nome' }, cria('small', { textContent: l.chefe ? 'Chefe do capítulo' : 'Inimigo' }), cria('b', { textContent: artigo('O', l.t) }), ...(i ? [cria('p', { textContent: i[1] })] : [])), cria('span', { className: 'dica-pula', textContent: 'Toque para pular' }));
   return tela(e, l.chefe ? 3400 : 2400);

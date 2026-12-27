@@ -56,7 +56,7 @@ function escolhas(s) {
     ordem.push('explorar', 'falar', (s.h.trof || []).length > 2 ? 'loja' : 'viajar', 'viajar');
   } else if (c.t === 'luta') {
     if (h.pv < h.max * .4) ordem.push('cura', 'fugir');
-    const f = x => bonus(s, x.a) + ajuste(s, x.a, x.per || '').v; ordem.push(...o.filter(x => x.a && x.id !== 'fugir').sort((a, b) => f(b) - f(a)).map(x => x.id));
+    const contra = c.prep ? fichaChefe(c.ini).c : [], f = x => bonus(s, x.a) + ajuste(s, x.a, x.per || '').v + (contra.includes(x.a) ? 50 : 0); ordem.push(...o.filter(x => x.a && x.id !== 'fugir').sort((a, b) => f(b) - f(a)).map(x => x.id));
   }
   // Cena com menos de três saídas ganha sugestões que valem como texto escrito pelo jogador.
   return [...new Set([...ordem.map(acha).filter(Boolean), ...o]), ...(COMPLETA[c.t] || []).map((l, k) => ({ id: 'x' + k, l, i: intencao(l), escrita: 1, per: periciaDe(l) }))].slice(0, 3);
@@ -154,11 +154,12 @@ function importaCampanha(texto) {
     for (const k in c.notas || {}) if (w.npcs[k] && txt(c.notas[k])) s.notas[k] = txt(c.notas[k], 160);
     s.lug = num(c.lug, 0, w.lugares.length - 1, 0);
     for (const k in c.rel || {}) if (w.npcs[k]) s.rel[k] = num(c.rel[k], -20, 20, 0);
-    const alvos = [...w.inimigos.map(x => x[0]), w.vil[0]], mi = c.miss || {}; if (!alvos.includes(mi.alvo)) return { erro: 'A missão desta campanha está incompleta.' };
+    const alvos = seres(w).map(x => x[0]), mi = c.miss || {}; if (!alvos.includes(mi.alvo)) return { erro: 'A missão desta campanha está incompleta.' };
     s.miss = { npc: num(mi.npc, 0, w.npcs.length - 1, 0), lug: num(mi.lug, 0, w.lugares.length - 1, 0), tes: txt(mi.tes, 60) || w.tesouros[0][0], alvo: mi.alvo, chefao: !!mi.chefao, obj: txt(mi.obj, 300) || 'Seguir em frente' };
     const rl = lista(c.relogios, 6).filter(r => r && txt(r.n)).map(r => { const t = num(r.t, 2, 12, 6), x = { n: txt(r.n, 80), tipo: r.tipo === 'progresso' ? 'progresso' : 'ameaca', v: num(r.v, 0, t, 0), t }; if (r.cap) x.cap = 1; return x; });
     s.relogios = []; relogioDoCapitulo(s); if (rl.filter(r => r.cap).length === 1) s.relogios = rl; s.tensao = num(c.tensao, 0, 10, s.tensao);
     const ce = c.cena || {}, mx = num(ce.max, 1, 9999, 10); s.cena = ce.t === 'luta' && alvos.includes(ce.ini) ? { t: 'luta', ini: ce.ini, max: mx, pv: num(ce.pv, 1, mx, mx), chefe: !!ce.chefe } : { t: 'local' };
+    if (s.cena.chefe) { s.cena.tv = num(ce.tv, 0, 9999, 0); for (const k of ['prep', 'fase', 'aberta', 'zonzo']) if (ce[k]) s.cena[k] = 1; if (tem(ATR, ce.ult)) s.cena.ult = ce.ult; }
     s.log = lista(c.log, 1e5).slice(-LOG_MAX).filter(l => l && ['n', 'eu', 'ok', 'ruim', 'ganho', 'cap', 'ini', 'drop'].includes(l.k) && typeof l.t === 'string').map(l => { const x = { k: l.k, t: txt(l.t, 3000) }; if (['falar', 'guiar'].includes(l.m)) x.m = l.m; if (l.k === 'ini') Object.assign(x, { chefe: !!l.chefe, pv: num(l.pv, 0, 9999, 0) }); if (l.d && typeof l.d === 'object') { const d = l.d; x.d = { titulo: txt(d.titulo, 60), atr: txt(d.atr, 20), n: num(d.n, 1, 20), base: num(d.base, -99, 99, 0), itens: num(d.itens, 0, 99, 0), tot: num(d.tot, -99, 999, 0), dt: num(d.dt, 0, 99, 10), ok: !!d.ok, usando: txt(d.usando, 40) }; if (txt(d.ajt)) Object.assign(x.d, { aj: num(d.aj, -20, 20, 0), ajt: txt(d.ajt, 120) }); if (txt(d.quem)) Object.assign(x.d, { quem: txt(d.quem, 60), extra: 1 }); } return x; });
     if (Array.isArray(c.diario)) s.diario = c.diario.slice(-300).filter(x => x && txt(x.t)).map(x => ({ c: num(x.c, 1, 9999), t: txt(x.t, 300) }));
     if (Array.isArray(c.cartoes)) s.cartoes = c.cartoes.slice(-80).filter(x => x && txt(x.n)).map(x => { const o = { n: txt(x.n, 60), tipo: tem(TIPOS_CARTAO, x.tipo) ? x.tipo : 'outro', g: lista(x.g, 8).map(g => txt(g, 60)).filter(Boolean), t: txt(x.t, 600) }; if (x.auto) o.auto = 1; return o; });
