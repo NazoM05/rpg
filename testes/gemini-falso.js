@@ -1,7 +1,7 @@
 // Gemini de mentira para os testes de tela. Palavras na ação escolhem o comportamento:
 // FALHA erro da API; LENTO demora; TORTO1 erra o esquema só na primeira vez; TORTO2 erra sempre; CORTADO manda JSON pela metade; SEMESQUEMA recusa o esquema grande.
 let n = 0; const http = require('http'), fs = require('fs');
-const D0 = { hp: 0, ganha: [], perde: [], missoes: [], npcs: [], relogios: [], tensao: 0 }, fin = (narracao, d) => ({ narracao, escolhas: narracao ? [`Sigo a trilha ${n}`, 'Espero e observo a porta', 'Chamo quem estiver ouvindo'] : [], delta: { ...D0, ...d } });
+const D0 = { hp: 0, ganha: [], perde: [], missoes: [], npcs: [], relogios: [], tensao: 0 }, fin = (narracao, d) => ({ narracao, escolhas: narracao ? [`Sigo a trilha ${n}`, 'Espero e observo a porta', 'Chamo quem estiver ouvindo'] : [], testes: narracao ? ['Investigação', 'Percepção', 'Persuasão'] : [], delta: { ...D0, ...d } });
 http.createServer((q, r) => { let b = ''; q.on('data', d => { b += d; }).on('end', () => {
   const p = JSON.parse(b), t = p.contents[0].parts[0].text, j = t ? JSON.parse(t) : {}, manda = (o, ms = 60) => setTimeout(() => r.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof o === 'string' ? o : JSON.stringify(o) }] } }] })), ms);
   if (process.env.DIARIO) fs.appendFileSync(process.env.DIARIO, JSON.stringify(j) + '\n');

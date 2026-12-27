@@ -43,9 +43,11 @@ function edita(s, f) { f(s); if (s.ant) { const e = JSON.parse(s.ant.e); f(e); s
 
 // ----- As três ações em destaque depois de cada narração; as outras ficam em "Mais ações".
 const COMPLETA = { perigo: ['Procuro outra saída'], dilema: ['Faço mais perguntas antes de decidir'], caido: ['Ameaço para conseguir respostas'], loja: ['Escuto a conversa em volta', 'Examino as peças de perto'], npc: ['Observo com atenção'] };
+// Teste que a opção vai pedir, ou null. É o mesmo que o motor rola: o aviso da tela nunca promete outro.
+function testeDe(s, o) { if (o.a) return { a: o.a, per: o.per || '' }; if (!o.escrita) return null; return periciaDoTurno(s, o.l, 'agir', o.per); }
 function escolhas(s) {
   // Sugestões do mestre com IA: tocar em uma é o mesmo que escrevê-la. A ida ao chefe, quando liberada, fica sempre à mão.
-  if (s.esc && s.esc.t === s.cena.t) { const cl = opcoes(s).find(x => x.id === 'climax'), l = s.esc.l.map((t, k) => ({ id: 'ia' + k, l: t, i: intencao(t), escrita: 1 })); if (!cl) return l; const r = [cl, ...l.filter(x => semAcento(x.l) !== semAcento(cl.l))]; return r.slice(0, 3); }
+  if (s.esc && s.esc.t === s.cena.t) { const cl = opcoes(s).find(x => x.id === 'climax'), l = s.esc.l.map((t, k) => opcoes(s).find(o => semAcento(o.l) === semAcento(t)) || { id: 'ia' + k, l: t, i: intencao(t), escrita: 1, per: (s.esc.p || [])[k] }); if (!cl) return l; const r = [cl, ...l.filter(x => x.id !== cl.id)]; return r.slice(0, 3); }
   const o = opcoes(s), c = s.cena, h = s.h, acha = id => o.find(x => x.id === id), ordem = [];
   if (c.t === 'local') {
     ordem.push('climax'); if (h.pv < h.max * .5) ordem.push(h.cura ? 'cura' : 'descansar', 'descansar');
