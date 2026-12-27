@@ -1,13 +1,6 @@
 // Motor de narração da Taverna Sem Fim: textos próprios + regras. Nenhuma IA é chamada.
 // Marcadores nos textos: {o:x} {O:x} {de:x} {em:x} {a:x} {por:x}, com x = ini, npc, lug, vil, tes.
 
-const ATR = { For: 'Força', Agi: 'Agilidade', Men: 'Mente', Pre: 'Presença' };
-const CLASSES = {
-  combatente: { n: 'Combatente', d: 'Resolve de frente', at: { For: 3, Agi: 1, Men: 0, Pre: 1 } },
-  sombra: { n: 'Sombra', d: 'Rápido e silencioso', at: { For: 0, Agi: 3, Men: 1, Pre: 1 } },
-  erudito: { n: 'Erudito', d: 'Vê o que ninguém vê', at: { For: 0, Agi: 1, Men: 3, Pre: 1 } },
-  lider: { n: 'Líder', d: 'Convence e inspira', at: { For: 1, Agi: 0, Men: 1, Pre: 3 } },
-};
 const ORIGENS = {
   rua: { n: 'Cria da rua', a: 'Agi', t: 'Você cresceu sem teto certo e aprendeu cedo a ler saídas antes de ler rostos.' },
   soldo: { n: 'Veterania de guerra', a: 'For', t: 'Você serviu numa guerra que ninguém comemora, e o corpo ainda acorda antes do perigo.' },
@@ -208,13 +201,13 @@ const T = {
 
 // Junta as variações de textos.js às listas de base.
 for (const k in MAIS_TEXTOS) T[k].push(...MAIS_TEXTOS[k]);
-for (const a in MAIS_OK) T.ok[a].push(...MAIS_OK[a]);
+for (const a in MAIS_OK) T.ok[a] = [...(T.ok[a] || []), ...MAIS_OK[a]];
 for (const k in MAIS_OI) T.oi[k].push(...MAIS_OI[k]);
 T.enigmas.push(...MAIS_ENIGMAS); T.dilemas.push(...MAIS_DILEMAS);
 for (const k in MAIS_MUNDO) { const w = MUNDOS[k], m = MAIS_MUNDO[k]; w.clima.push(...m.clima); w.perigos.push(...m.perigos); w.ambiente = m.ambiente; w.npcs.forEach((n, i) => n[2].push(...m.falas[i])); }
 
 const PISTAS_PERICIA = [
-  ['Furtividade', /furtiv|escond|sorrat|silenci|esgueir|rastej|despist/], ['Furto', /\bfurt|roub|bater carteira|surrupi/], ['Intimidação', /intimid|ameac|assust|desafi|rosn/], ['Enganação', /engan|\bment[ei]|\bmint|blef|finj|fing|disfarc|ilud/], ['Persuasão', /persuad|convenc|negoci|pec[oa]|implor|diplom|acalm/],
+  ['Sobrevivência', /sobreviv|acamp|fogueira|\btrilha|pegada|forrage|\bcac[oa]\b|abrigo/], ['Resistência', /resist|aguent|suport|prend[oe] (a respiracao|o folego)/], ['Furtividade', /furtiv|escond|sorrat|silenci|esgueir|rastej|despist/], ['Furto', /\bfurt|roub|bater carteira|surrupi/], ['Intimidação', /intimid|ameac|assust|desafi|rosn/], ['Enganação', /engan|\bment[ei]|\bmint|blef|finj|fing|disfarc|ilud/], ['Persuasão', /persuad|convenc|negoci|pec[oa]|implor|diplom|acalm/],
   ['Atuação', /cant|danc|toc[oa] (a|o|uma?) (viola|violao|flauta|musica)|assobi|recit|discurs/], ['Medicina', /medicin|curativ|trat[oa]|socorr|estanc/], ['Arcanismo', /arcan|magi|feitic|ritual|encant|runa|invoc/], ['Investigação', /investig|vasculh|procur|busc|exam|analis|revist|decifr/], ['Percepção', /percep|observ|olh|escut|ouv|cheir|espi|repar|vigi/],
   ['Conhecimento', /conhec|lembr|estud|\bl(er|eio)\b|histori|pens/], ['Pontaria', /pontaria|atir|dispar|arremess|jog[oa]|lanc[oa]|flecha|mir[oa]/], ['Acrobacia', /acrobac|salt|pul[oa]|equilibr|desvi|esquiv|corr|fuj|fug/], ['Luta corpo a corpo', /atac|golp|soc|chut|cort|bat[oe]|lut|mat(o|ar)\b|enfrent|apunhal|\bdou\b/], ['Atletismo', /atlet|escal|sub[oi]|nad[oa]|empurr|pux|ergu|levant|arranc|quebr|arromb|forc[oa]|segur|carreg/],
   ['Persuasão', /\bfal|convers|pergunt|dig[oa]|cumpriment|ajud/],
@@ -269,7 +262,7 @@ const fala = (s, chave, lista) => diz(s, lista[sorteia(s, chave, lista)]);
 // Item comum: { n, a } vale +1 no atributo a. Item da forja: { n, a, b } com a soma dos benefícios em b.
 const valeEm = (i, a) => i.b ? i.b[a] || 0 : i.a === a ? 1 : 0, beneficios = i => Object.keys(ATR).filter(a => valeEm(i, a)).map(a => `+${valeEm(i, a)} em ${ATR[a]}`).join(', ');
 // Só os 3 melhores itens de cada atributo contam: por isso vale a pena mesclar.
-const bonus = (s, a) => s.h.at[a] + s.h.itens.map(i => valeEm(i, a)).sort((x, y) => y - x).slice(0, 3).reduce((x, y) => x + y, 0);
+const bonus = (s, a) => s.h.at[a] + Math.min(ITENS_TETO, s.h.itens.map(i => valeEm(i, a)).sort((x, y) => y - x).slice(0, 3).reduce((x, y) => x + y, 0));
 // ----- Ferreiro: mescla dois itens em um, com os benefícios somados. Limite de +3 por atributo em um mesmo item.
 const FORJA_MAX = 3;
 function previaForja(s, i, j) {
@@ -291,7 +284,7 @@ const cdDe = s => Math.min(16, 10 + Math.floor(s.cap / 2));
 function rola20(s) { const n = s.fila && s.fila.length ? s.fila.shift() : 1 + rnd(20); if (s.ant) s.ant.dados.push(n); return n; }
 // Fato que entra no diário e nos resumos.
 const anota = (s, t) => { s.fatos++; s.diario.push({ c: s.cap, t: encher(s, t) }); if (s.diario.length > 300) s.diario.shift(); };
-const defesa = s => 10 + bonus(s, 'Agi');
+const defesa = s => 10 + bonus(s, 'Agi') + ajuste(s, 'Agi', '').v + (temTipo(s.h, 'pesada') ? 2 : 0);
 
 // d guarda tudo o que o cartão do dado mostra; t é a mesma coisa em texto, para o histórico e a IA.
 function registra(s, d) {
@@ -303,10 +296,10 @@ let chamado = null; // pessoa citada na ação digitada: é com ela que a conver
 let dica = null; // perícia e objeto da ação digitada, usados pelo próximo teste
 function teste(s, a, cd = cdDe(s), per = '') {
   const g = dica && s.guardado && s.guardado.a === a ? s.guardado : null; if (g) s.guardado = null;
-  const n = g ? g.n : rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, tot = n + base + itens;
   if (dica && PERICIAS[dica.per] === a) per = dica.per;
+  const n = g ? g.n : rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, aj = ajuste(s, a, per), tot = n + base + itens + aj.v;
   const d = { titulo: per || ATR[a], atr: ATR[a], n, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica ? dica.us : '' };
-  if (g) d.guardado = 1;
+  if (aj.t) Object.assign(d, { aj: aj.v, ajt: aj.t }); if (g) d.guardado = 1;
   dica = null;
   return registra(s, d);
 }
@@ -322,8 +315,8 @@ function ataque(s, extra = 0) {
 function xp(s, n) {
   s.h.xp += n;
   while (s.h.xp >= s.h.niv * 60) {
-    s.h.xp -= s.h.niv * 60; s.h.niv++; s.h.pts++; s.h.max += 4; s.h.pv = s.h.max;
-    diz(s, `Nível ${s.h.niv}. Vida restaurada e 1 ponto de atributo para gastar na ficha.`, 'ganho'); anota(s, `Chegou ao nível ${s.h.niv}`);
+    s.h.xp -= s.h.niv * 60; const a = sobeNivel(s.h);
+    diz(s, `Nível ${s.h.niv}. Vida restaurada: ${s.h.max}.${a ? ` +1 em ${ATR[a]}.` : ''}${s.h.niv % 2 ? '' : ' Você tem 1 ponto livre na ficha.'}`, 'ganho'); anota(s, `Chegou ao nível ${s.h.niv}`);
   }
 }
 const ouro = (s, n) => { s.h.ouro = Math.max(0, s.h.ouro + n); diz(s, `${n > 0 ? '+' : '−'}${Math.abs(n)} ${mundoDe(s).moeda}`, 'ganho'); };
@@ -344,7 +337,7 @@ function pista(s, jaContada) {
   if (s.pist === 3) fala(s, 'pronto', PRONTO);
 }
 function premio(s) {
-  const w = mundoDe(s), faltam = w.tesouros.filter(t => !s.h.itens.some(i => i.n === t[0]));
+  const w = mundoDe(s), faltam = w.tesouros.concat(EQUIPS).filter(t => !s.h.itens.some(i => i.n === t[0]));
   if (faltam.length && rnd(3) === 0) {
     const [n, a] = faltam[rnd(faltam.length)];
     s.h.itens.push({ n, a });
@@ -411,6 +404,8 @@ function encontro(s) {
   fala(s, 'achado', T.achado); premio(s); pista(s);
 }
 
+// Ação própria da classe, quando dá para usar.
+function especial(s) { const e = CLASSES[s.h.classe].esp; return !e || e.exige && !temTipo(s.h, e.exige) || e.vida && s.h.pv <= e.vida ? [] : [{ id: 'esp', l: e.l + (e.vida ? ` (−${e.vida} de vida)` : ''), a: e.a, per: e.per, i: e.a === 'Agi' || e.a === 'Con' ? 'atacar' : 'estrela' }]; }
 // Opções da cena atual: { id, l: rótulo, a: atributo testado, i: intenção reconhecida no texto livre }
 function opcoes(s) {
   const w = mundoDe(s), c = s.cena;
@@ -424,6 +419,7 @@ function opcoes(s) {
   if (c.t === 'luta') return [
     { id: 'For', l: 'Atacar com força', a: 'For', i: 'atacar' }, { id: 'Agi', l: 'Golpe rápido', a: 'Agi', i: 'esconder' },
     { id: 'Men', l: 'Explorar uma fraqueza', a: 'Men', i: 'investigar' }, { id: 'Pre', l: 'Intimidar', a: 'Pre', i: 'conversar' },
+    ...especial(s),
     { id: 'fugir', l: 'Fugir', a: 'Agi', per: 'Fuga', i: 'fugir' }, ...cura];
   if (c.t === 'caido') return [{ id: 'poupar', l: 'Poupar e ficar com um drop comum', i: 'ajudar' }, { id: 'fim', l: 'Acabar com isso e revistar tudo', i: 'atacar' }];
   if (c.t === 'perigo') { const p = w.perigos[c.i]; return [1, 2].map(k => ({ id: 'p' + k, l: p[k][0], a: p[k][1], i: { For: 'atacar', Agi: 'fugir', Men: 'investigar', Pre: 'conversar' }[p[k][1]] })); }
@@ -492,10 +488,10 @@ function consequencia(s, a, r, efeito, machuca, jaContada) {
   if (c.t !== 'local' && c.t !== 'npc') return;
   if (efeito === 'pista') pista(s, jaContada);
 }
-function golpeia(s, a, crit) {
-  const c = s.cena, d = (2 + rnd(6) + bonus(s, a)) * (crit ? 2 : 1);
+function golpeia(s, a, crit, mais = 0, guarda = 0) {
+  const c = s.cena, d = Math.max(1, 2 + rnd(6) + bonus(s, a) + mais) * (crit ? 2 : 1);
   c.pv = Math.max(0, c.pv - d); diz(s, `${artigo('O', c.ini)} perde ${d} de vida.`, 'ok');
-  if (c.pv) return ataque(s); c.t = 'caido'; fala(s, 'caiu', T.caiu);
+  if (c.pv) return ataque(s, -guarda); c.t = 'caido'; fala(s, 'caiu', T.caiu);
 }
 function jogar(s, id) {
   const o = opcoes(s).find(o => o.id === id);
@@ -509,7 +505,7 @@ const apara = s => { if (s.log.length > LOG_MAX) { const c = s.log.splice(0, s.l
 function executa(s, id) {
   const w = mundoDe(s), c = s.cena;
   if (id === 'cura') {
-    const v = Math.min(s.h.max - s.h.pv, 10 + s.h.niv * 2);
+    const v = Math.min(s.h.max - s.h.pv, 10 + s.h.niv * 2 + (s.h.classe === 'clerigo' ? 6 : 0));
     s.h.cura--; s.h.pv += v; diz(s, `Você recupera ${v} de vida.`, 'ok');
     ataque(s);
     return;
@@ -536,7 +532,7 @@ function executa(s, id) {
       return fala(s, 'oi' + k, T.oi[k]);
     }
     if (id === 'loja') {
-      const f = w.tesouros.filter(t => !s.h.itens.some(i => i.n === t[0]));
+      const f = w.tesouros.concat(EQUIPS).filter(t => !s.h.itens.some(i => i.n === t[0]));
       s.cena = { t: 'loja', item: f.length ? f[rnd(f.length)] : null };
       return diz(s, s.h.ouro < 12 ? 'Quem vende olha para a sua bolsa magra e nem mostra a mercadoria boa.' : 'Alguém estende um pano no chão e exibe pouca coisa, mas coisa boa.');
     }
@@ -545,8 +541,8 @@ function executa(s, id) {
     }
     if (id === 'descansar') {
       fala(s, 'descanso', T.descanso); mudaTensao(s, -2);
-      if (rnd(4) === 0) return luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]);
-      s.h.pv = Math.min(s.h.max, s.h.pv + Math.ceil(s.h.max * .6));
+      const mato = s.h.classe === 'sobrevivente'; if (rnd(mato ? 12 : 4) === 0) return luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]);
+      s.h.pv = Math.min(s.h.max, s.h.pv + Math.ceil(s.h.max * (mato ? .85 : .6)));
       return diz(s, `Vida: ${s.h.pv} de ${s.h.max}`, 'ok');
     }
   }
@@ -554,11 +550,18 @@ function executa(s, id) {
   if (c.t === 'viagem') {
     s.lug = +id.slice(2); local(s); cartaoLugar(s, s.lug); anota(s, `Viajou ${artigo('a', w.lugares[s.lug][0])}`);
     fala(s, 'chega', T.chega); diz(s, w.lugares[s.lug][1] + ' ' + w.clima[sorteia(s, 'clima', w.clima)]);
-    if (rnd(4) === 0) encontro(s);
+    if (rnd(s.h.classe === 'sobrevivente' ? 10 : 4) === 0) encontro(s);
     return;
   }
   if (c.t === 'luta') {
     if (id === 'fugir') { if (teste(s, 'Agi', cdDe(s), 'Fuga').ok) { fala(s, 'foge', T.foge); return local(s); } fala(s, 'preso', T.preso); return ataque(s, 2); }
+    if (id === 'esp') {
+      const e = CLASSES[s.h.classe].esp; if (e.vida) { s.h.pv -= e.vida; diz(s, `O ritual cobra ${e.vida} de vida.`, 'ruim'); } if (e.tensao) mudaTensao(s, e.tensao);
+      const r = teste(s, e.a, cdDe(s), e.per); if (r.crit) fala(s, 'crit', CRITICO); if (r.desastre) fala(s, 'des', DESASTRE);
+      if (!r.ok) { fala(s, 'ruim' + e.a, RUIM[e.a]); return ataque(s, e.guarda ? 0 : 2 + (e.exposto || 0)); }
+      fala(s, 'ok' + e.a, T.ok[e.a]); if (e.cura && s.h.pv < s.h.max) { const v = Math.min(e.cura, s.h.max - s.h.pv); s.h.pv += v; diz(s, `Você recupera ${v} de vida.`, 'ok'); }
+      return golpeia(s, e.a, r.crit, e.dano, e.guarda || 0);
+    }
     const r = teste(s, id, cdDe(s), { For: 'Ataque com força', Agi: 'Golpe rápido', Men: 'Explorar fraqueza', Pre: 'Intimidação' }[id]);
     if (r.crit) fala(s, 'crit', CRITICO); if (r.desastre) fala(s, 'des', DESASTRE);
     if (r.ok) { fala(s, 'ok' + id, T.ok[id]); golpeia(s, id, r.crit); } else { fala(s, 'ruim' + id, RUIM[id]); ataque(s, 2); }
@@ -619,10 +622,10 @@ function executa(s, id) {
 const reputacao = s => s.rep <= -5 ? 'temida' : s.rep < 0 ? 'duvidosa' : s.rep < 3 ? 'desconhecida' : s.rep < 9 ? 'respeitada' : 'lendária';
 
 function novoJogo({ mundo, nome, classe, origem, desc, semente, foto, tracos, limites }) {
-  const at = { ...CLASSES[classe].at }; at[ORIGENS[origem].a]++;
+  const C = CLASSES[classe], at = { ...C.at }; at[ORIGENS[origem].a]++; const vida = vidaMax({ at, niv: 1 });
   const s = {
     v: FORMATO, guia: [], fila: [], diario: [], cartoes: [], mem: memoriaNova(), turnos: 0, fatos: 0, sess: null, sessoes: [], limites: limites || { evitar: [], livre: '', tom: 'normal' }, mundo, tensao: 2, relogios: [], missoes: [], npcs: [], notas: {}, esc: null, cap: 1, pist: 0, rep: 0, rel: {}, poup: [], rec: {}, log: [], cena: { t: 'local' },
-    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: 20, max: 20, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [], trof: [], bolsa: [] },
+    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: vida, max: vida, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [{ n: C.item[0], a: C.item[1] }], trof: [], bolsa: [] },
   };
   const w = mundoDe(s);
   s.lug = rnd(w.lugares.length); cartaoLugar(s, s.lug);
@@ -779,7 +782,7 @@ function preparaIA(s, texto, modo = 'agir', pedida = '') {
   return { pedido: {
     acao: texto, modo, cena: c.t,
     mundo: `${w.nome}. ${w.desc}`, lugar: w.lugares[s.lug].join(': '), objetivo: s.miss.obj,
-    heroi: `${s.h.nome}, ${CLASSES[s.h.classe].n}. ${ORIGENS[s.h.origem].t} Aparência: ${s.h.desc || 'não descrita'}. Reputação ${reputacao(s)}.`, estado: estadoPara(s), memoria: { essencial: s.mem.ess, resumo: s.mem.longa }, cartoes: cartoesDoTurno(s, texto).map(c => ({ nome: c.n, tipo: TIPOS_CARTAO[c.tipo], texto: c.t })),
+    heroi: `${s.h.nome}, ${CLASSES[s.h.classe].n}. Forte: ${CLASSES[s.h.classe].mais} Fraqueza: ${CLASSES[s.h.classe].menos} ${ORIGENS[s.h.origem].t} Aparência: ${s.h.desc || 'não descrita'}. Reputação ${reputacao(s)}.`, estado: estadoPara(s), memoria: { essencial: s.mem.ess, resumo: s.mem.longa }, cartoes: cartoesDoTurno(s, texto).map(c => ({ nome: c.n, tipo: TIPOS_CARTAO[c.tipo], texto: c.t })),
     presente: c.t === 'luta' || c.t === 'caido' ? `${c.ini}, inimigo, ${Math.round(c.pv / c.max * 100)}% da vida` : c.t === 'npc' ? w.npcs[c.npc].slice(0, 2).join(': ') : 'ninguém em especial',
     periciaRolada: s.guardado ? s.guardado.per || ATR[s.guardado.a] : pedida, orientacoes: s.guia || [],
     limites: { evitar: s.limites.evitar.map(k => LIMITES[k][0]), outros: s.limites.livre, tom: TONS[s.limites.tom] },

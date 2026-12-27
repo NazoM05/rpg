@@ -59,12 +59,12 @@ const MAIS_MUNDOS = {
 };
 // Um personagem por mundo, para começar em um minuto. A descrição já rende um retrato sem chamar a IA.
 const PRONTOS = {
-  valdoria: { nome: 'Íris Corvina', classe: 'sombra', origem: 'rua', desc: 'Mulher magra de cabelo preto curto, olhos cinza, cicatriz no rosto, capuz e capa verde', frase: 'Ladra aposentada. Voltou por uma dívida que não é dela.' },
-  nevoa: { nome: 'Otávio Reis', classe: 'erudito', origem: 'livros', desc: 'Homem velho, cabelo grisalho, bigode, óculos, terno marrom', frase: 'Avalia hotéis. Este não estava na lista quando ele saiu de casa.' },
-  cinturao: { nome: 'Nara Voss', classe: 'combatente', origem: 'soldo', desc: 'Mulher negra forte, cabelo raspado, olhos castanhos, jaqueta laranja', frase: 'Ex-segurança da Companhia. Sabe onde ficam as câmeras.' },
-  sertao: { nome: 'Chico Alumiado', classe: 'lider', origem: 'palco', desc: 'Homem moreno de chapéu, barba curta preta, camiseta vermelha', frase: 'Repentista. Já ganhou um duelo de versos contra uma assombração.' },
-  farois: { nome: 'Maré Alencar', classe: 'combatente', origem: 'soldo', desc: 'Mulher parda de cabelo cacheado ruivo, olhos verdes, sardas, armadura azul, espada', frase: 'Prometeu acender os três faróis apagados. Ainda não sabe como.' },
-  ramal: { nome: 'Davi Sampaio', classe: 'erudito', origem: 'livros', desc: 'Homem negro de cabelo afro, óculos, barba rala, moletom cinza', frase: 'Atendente de emergência. Recebeu uma ligação da própria casa vazia.' },
+  valdoria: { nome: 'Íris Corvina', classe: 'ladino', origem: 'rua', desc: 'Mulher magra de cabelo preto curto, olhos cinza, cicatriz no rosto, capuz e capa verde', frase: 'Ladra aposentada. Voltou por uma dívida que não é dela.' },
+  nevoa: { nome: 'Otávio Reis', classe: 'mago', origem: 'livros', desc: 'Homem velho, cabelo grisalho, bigode, óculos, terno marrom', frase: 'Avalia hotéis. Este não estava na lista quando ele saiu de casa.' },
+  cinturao: { nome: 'Nara Voss', classe: 'pistoleiro', origem: 'soldo', desc: 'Mulher negra forte, cabelo raspado, olhos castanhos, jaqueta laranja', frase: 'Ex-segurança da Companhia. Sabe onde ficam as câmeras.' },
+  sertao: { nome: 'Chico Alumiado', classe: 'clerigo', origem: 'palco', desc: 'Homem moreno de chapéu, barba curta preta, camiseta vermelha', frase: 'Repentista e benzedor. Já ganhou um duelo de versos contra uma assombração.' },
+  farois: { nome: 'Maré Alencar', classe: 'guerreiro', origem: 'soldo', desc: 'Mulher parda de cabelo cacheado ruivo, olhos verdes, sardas, armadura azul, espada', frase: 'Prometeu acender os três faróis apagados. Ainda não sabe como.' },
+  ramal: { nome: 'Davi Sampaio', classe: 'ocultista', origem: 'livros', desc: 'Homem negro de cabelo afro, óculos, barba rala, moletom cinza', frase: 'Atendente de emergência. Recebeu uma ligação da própria casa vazia.' },
 };
 Object.assign(MAIS_MUNDOS.farois, {
   ambiente: ['Redes de pesca secam ao sol, e uma delas ainda se debate.', 'Alguém pintou a data de hoje no casco de um barco naufragado há anos.', 'As conchas da calçada repetem conversas de ontem, bem baixinho.', 'Um degrau tem o desgaste de mil botas e uma pegada só de pé descalço.', 'Bandeirinhas de festa apontam contra o vento.', 'Um remo fincado na areia dá flor todo verão, e já é quase verão.', 'Há uma mesa posta para nove, com três lugares virados.', 'O sal desenhou na pedra um mapa que muda com a umidade.'],

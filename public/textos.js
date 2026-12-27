@@ -116,3 +116,20 @@ const MAIS_MUNDO = {
 // ----- Ferreiro
 const FERREIRO = ['O calor chega antes da porta. O ferreiro nem levanta os olhos: já ouviu, pelo som, o que você carrega.', 'Faíscas riscam o escuro da oficina. O ferreiro aponta a bancada vazia com o queixo.', 'Há peças de todo tipo penduradas no teto, e nenhuma é igual ao que era. O ferreiro limpa as mãos no avental.', 'O martelo para no meio do golpe. "Entre. Fogo aceso é porta aberta."'];
 const FORJA = ['As duas peças resistem, discutem e, por fim, concordam. O que sai da água chiando é uma só.', 'O ferreiro bate no ritmo de um coração. Quando para, você não sabe mais onde termina uma e começa a outra.', 'O fogo muda de cor duas vezes, uma para cada peça. A terceira cor é nova.', '"Elas já se conheciam", diz o ferreiro, e entrega a peça única ainda morna.'];
+// ----- Constituição e Sabedoria: mesmas listas dos outros atributos
+Object.assign(MAIS_OK, {
+  Con: ['Você recebe o golpe de propósito e, no instante em que {o:ini} comemora, devolve.', 'Você finca os pés. {O:ini} descobre que empurrar você é empurrar parede.', '{O:ini} cansa primeiro. Era só isso que você esperava.', 'Dói, e você continua. {O:ini} não tinha plano para isso.', 'Você prende o braço {de:ini} contra o corpo e não solta até ele ceder.', 'O fôlego {de:ini} acaba antes do seu.'],
+  Sab: ['Você já viu esse passo antes, em outro bicho e em outra noite. Sabe para onde ele vai.', 'O vento muda, você usa, {o:ini} não percebe.', 'Você espera. {O:ini} não sabe esperar, e paga por isso.', 'Um pé em falso {de:ini}, um galho no lugar certo, e o resto o chão resolve.', 'Você olha {o:ini} nos olhos e encontra o medo que ele escondia.', 'Você deixa {o:ini} vir até onde o terreno é seu.'],
+});
+Object.assign(RUIM, {
+  Con: ['Você tenta aguentar. O corpo discorda.', 'As pernas tremem na hora errada.', 'O fôlego falta bem no meio do plano.', '{O:ini} bate no mesmo lugar duas vezes, e na segunda você não segura.'],
+  Sab: ['Você leu o sinal ao contrário.', 'O instinto grita para a esquerda. Era à direita.', 'Você espera demais, e o momento vai embora sem se despedir.', '{O:ini} faz justo o que você achou que não faria.'],
+});
+Object.assign(LIVRE.ok, {
+  Con: ['O corpo reclama, mas obedece até o fim.', 'Você aguenta mais do que imaginava, e o pior passa.', 'Um minuto inteiro no limite. Depois, alívio.', 'Seu fôlego dura exatamente o necessário, e um pouco mais.'],
+  Sab: ['Um detalhe pequeno conta a história inteira, e você sabe ler.', 'Você confia no arrepio da nuca, e ele estava certo.', 'As mãos sabem o que fazer antes da cabeça.', 'Você para, respira e enxerga o que a pressa escondia.'],
+});
+Object.assign(LIVRE.ruim, {
+  Con: ['As pernas dobram antes da vontade.', 'O corpo pede a conta no pior momento.', 'Você resiste até o penúltimo segundo. Faltou o último.', 'O ar some, e a coragem vai junto.'],
+  Sab: ['Você tem certeza. Está errado, mas com muita certeza.', 'O sinal estava ali. Você só percebe quando já é tarde.', 'Você confia no lugar errado e na hora errada.', 'O cansaço decide por você, e decide mal.'],
+});

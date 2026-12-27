@@ -1,5 +1,5 @@
 // Tudo o que cerca a campanha e não é regra de jogo: formato salvo, desfazer, resumos, exportação e limites.
-const FORMATO = 4;
+const FORMATO = 5;
 
 // ----- Migração: aceita campanhas de qualquer versão anterior e completa o que falta, sem apagar nada.
 function migra(s) {
@@ -20,6 +20,8 @@ function migra(s) {
   if (!s.cartoes) { s.cartoes = []; cartaoLugar(s, s.lug); Object.keys(s.rel).forEach(k => cartaoNpc(s, k)); s.npcs.forEach(n => cartao(s, 'npc', n.n, n.nota)); }
   if (!s.sessoes) s.sessoes = []; if (s.turnos == null) { s.turnos = 0; s.fatos = s.diario.length; s.sess = null; }
   if (!s.mem) { s.mem = memoriaNova(); s.mem.longa = juntaMemoria('', s.diario.map(x => ponto(x.t))); s.mem.f = s.fatos; }
+  // Quatro atributos viraram seis: ninguém perde vida, número nem fica com excesso de carga por causa da troca.
+  const at = s.h.at; if (at.Con == null) { at.Con = at.For; at.Sab = at.Men; s.h.folga = Math.max(0, cargaDe(s.h) - cargaMax(s.h)); if (s.guardado && PERICIAS[s.guardado.per]) s.guardado.a = PERICIAS[s.guardado.per]; }
   s.v = Math.max(FORMATO, s.v || 1);
   return s;
 }
@@ -54,7 +56,7 @@ function escolhas(s) {
     ordem.push('explorar', 'falar', (s.h.trof || []).length > 2 ? 'loja' : 'viajar', 'viajar');
   } else if (c.t === 'luta') {
     if (h.pv < h.max * .4) ordem.push('cura', 'fugir');
-    ordem.push(...['For', 'Agi', 'Men', 'Pre'].sort((a, b) => bonus(s, b) - bonus(s, a)));
+    const f = x => bonus(s, x.a) + ajuste(s, x.a, x.per || '').v; ordem.push(...o.filter(x => x.a && x.id !== 'fugir').sort((a, b) => f(b) - f(a)).map(x => x.id));
   }
   // Cena com menos de três saídas ganha sugestões que valem como texto escrito pelo jogador.
   return [...new Set([...ordem.map(acha).filter(Boolean), ...o]), ...(COMPLETA[c.t] || []).map((l, k) => ({ id: 'x' + k, l, i: intencao(l), escrita: 1, per: periciaDe(l) }))].slice(0, 3);
@@ -86,9 +88,9 @@ function guiaSemIA(s, texto) {
 // ----- Ficha que rola: o resultado vai para a conversa e vale para a próxima ação escrita.
 function rolaFicha(s, a, per) {
   if (s.guardado) return false; const desde = s.log.length;
-  const n = rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, tot = n + base + itens, dt = cdDe(s), titulo = per || ATR[a];
+  const n = rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, aj = ajuste(s, a, per), tot = n + base + itens + aj.v, dt = cdDe(s), titulo = per || ATR[a];
   s.log.push({ k: 'eu', t: `Rolar ${titulo}` });
-  registra(s, { titulo, atr: ATR[a], n, base, itens, tot, dt, ok: n === 20 || (n > 1 && tot >= dt), usando: '' });
+  registra(s, { titulo, atr: ATR[a], n, base, itens, tot, dt, ok: n === 20 || (n > 1 && tot >= dt), usando: '', ...(aj.t ? { aj: aj.v, ajt: aj.t } : {}) });
   s.guardado = { a, per: per || '', n };
   s.log.push({ k: 'ganho', t: `Resultado guardado. Ele vale para a próxima ação que você escrever ou falar.` }); fechaTurno(s, desde, 1);
   return true;
@@ -112,7 +114,7 @@ function anteriormente(s) {
 }
 function capitulos(s) { const m = new Map(); for (const x of s.diario) { if (!m.has(x.c)) m.set(x.c, []); m.get(x.c).push(ponto(x.t)); } return [...m]; }
 function diarioMarkdown(s) {
-  const w = mundoDe(s), h = s.h, l = ['# Diário de ' + h.nome, '', `**Mundo:** ${w.nome}  `, `**Classe:** ${CLASSES[h.classe].n}, nível ${h.niv}  `, `**Vida:** ${h.pv}/${h.max}  `, `**Reputação:** ${reputacao(s)}`, ''];
+  const w = mundoDe(s), h = s.h, l = ['# Diário de ' + h.nome, '', `**Mundo:** ${w.nome}  `, `**Classe:** ${CLASSES[h.classe].n}, nível ${h.niv}  `, `**Vida:** ${h.pv}/${h.max}  `, `**Carga:** ${cargaDe(h)}/${cargaMax(h)}  `, `**Atributos:** ${Object.keys(ATR).map(a => `${ATR[a]} ${h.at[a]}`).join(', ')}  `, `**Reputação:** ${reputacao(s)}`, ''];
   for (const [c, xs] of capitulos(s)) l.push(`## Capítulo ${c}`, '', ...xs.map(x => '- ' + x), '');
   if (s.sessoes.length) l.push('## Sessões', '', ...s.sessoes.map(e => `**Sessão ${e.n}**, ${dataBR(e.em)}, ${e.t} turnos. ${e.txt}\n`));
   if (s.mem.ess) l.push('## Essencial', '', s.mem.ess, '');
@@ -142,8 +144,8 @@ function importaCampanha(texto) {
     else if (tem(MUNDOS, m.id)) mundo = { id: m.id }; else return { erro: 'O mundo desta campanha não existe nesta versão do jogo.' };
     if (!tem(CLASSES, h.classe) || !tem(ORIGENS, h.origem)) return { erro: 'A ficha do personagem está incompleta.' };
     const s = { v: FORMATO, mundo, cap: num(c.cap, 1, 9999), pist: num(c.pist, 0, 3), rep: num(c.rep, -999, 999, 0), rel: {}, poup: lista(c.poup, 30).map(x => txt(x, 60)).filter(Boolean), rec: {}, guia: lista(c.guia, 5).map(x => txt(x, 300)).filter(Boolean), fila: [], ant: null }, w = mundoDe(s);
-    const max = num(h.max, 1, 9999, 20), at = {}; for (const a in ATR) at[a] = num((h.at || {})[a], 0, 99, 0);
-    s.h = { nome: txt(h.nome, 30) || 'Sem Nome', classe: h.classe, origem: h.origem, desc: txt(h.desc, 500), semente: num(h.semente, 1, 1e9), foto: typeof h.foto === 'string' && h.foto.length < 6e5 && FOTO_OK.test(h.foto) ? h.foto : null, tracos: null, at, max, pv: num(h.pv, 1, max, max), xp: num(h.xp, 0, 1e6, 0), niv: num(h.niv, 1, 999), pts: num(h.pts, 0, 99, 0), ouro: num(h.ouro, 0, 1e7, 0), cura: num(h.cura, 0, 999, 0),
+    const max = num(h.max, 1, 9999, 20), at = {}; for (const a in ATR) if (a in (h.at || {}) || !['Con', 'Sab'].includes(a)) at[a] = num((h.at || {})[a], 0, 99, 0); if (at.Con == null || at.Sab == null) { delete at.Con; delete at.Sab; }
+    s.h = { nome: txt(h.nome, 30) || 'Sem Nome', classe: h.classe, origem: h.origem, desc: txt(h.desc, 500), semente: num(h.semente, 1, 1e9), foto: typeof h.foto === 'string' && h.foto.length < 6e5 && FOTO_OK.test(h.foto) ? h.foto : null, tracos: null, at, max, pv: num(h.pv, 1, max, max), xp: num(h.xp, 0, 1e6, 0), niv: num(h.niv, 1, 999), pts: num(h.pts, 0, 99, 0), folga: num(h.folga, 0, 999, 0), ouro: num(h.ouro, 0, 1e7, 0), cura: num(h.cura, 0, 999, 0),
       itens: lista(h.itens, 200).filter(i => i && txt(i.n) && tem(ATR, i.a)).map(i => { const o = { n: txt(i.n, 60), a: i.a }, b = {}; if (i.b && typeof i.b === 'object') { for (const a in ATR) { const v = num(i.b[a], 0, FORJA_MAX, 0); if (v) b[a] = v; } if (Object.keys(b).length) o.b = b; } return o; }), trof: lista(h.trof, 200).filter(i => i && txt(i.n)).map(i => ({ n: txt(i.n, 60), v: num(i.v, 0, 999, 1), q: num(i.q, 1, 999) })) };
     if (h.tracos && typeof h.tracos === 'object') { const t = {}; for (const k of ['g', 'corpo', 'pele', 'cabelo', 'corCabelo', 'corOlhos', 'barba', 'corBarba', 'traje', 'corRoupa', 'corChapeu', 'arma']) t[k] = txt(h.tracos[k], 20); t.sinais = lista(h.tracos.sinais, 20).map(x => txt(x, 20)); s.h.tracos = t; }
     s.h.bolsa = lista(h.bolsa, 30).map(x => txt(x, 60)).filter(Boolean);
@@ -157,7 +159,7 @@ function importaCampanha(texto) {
     const rl = lista(c.relogios, 6).filter(r => r && txt(r.n)).map(r => { const t = num(r.t, 2, 12, 6), x = { n: txt(r.n, 80), tipo: r.tipo === 'progresso' ? 'progresso' : 'ameaca', v: num(r.v, 0, t, 0), t }; if (r.cap) x.cap = 1; return x; });
     s.relogios = []; relogioDoCapitulo(s); if (rl.filter(r => r.cap).length === 1) s.relogios = rl; s.tensao = num(c.tensao, 0, 10, s.tensao);
     const ce = c.cena || {}, mx = num(ce.max, 1, 9999, 10); s.cena = ce.t === 'luta' && alvos.includes(ce.ini) ? { t: 'luta', ini: ce.ini, max: mx, pv: num(ce.pv, 1, mx, mx), chefe: !!ce.chefe } : { t: 'local' };
-    s.log = lista(c.log, 1e5).slice(-LOG_MAX).filter(l => l && ['n', 'eu', 'ok', 'ruim', 'ganho', 'cap', 'ini', 'drop'].includes(l.k) && typeof l.t === 'string').map(l => { const x = { k: l.k, t: txt(l.t, 3000) }; if (['falar', 'guiar'].includes(l.m)) x.m = l.m; if (l.k === 'ini') Object.assign(x, { chefe: !!l.chefe, pv: num(l.pv, 0, 9999, 0) }); if (l.d && typeof l.d === 'object') { const d = l.d; x.d = { titulo: txt(d.titulo, 60), atr: txt(d.atr, 20), n: num(d.n, 1, 20), base: num(d.base, -99, 99, 0), itens: num(d.itens, 0, 99, 0), tot: num(d.tot, -99, 999, 0), dt: num(d.dt, 0, 99, 10), ok: !!d.ok, usando: txt(d.usando, 40) }; if (txt(d.quem)) Object.assign(x.d, { quem: txt(d.quem, 60), extra: 1 }); } return x; });
+    s.log = lista(c.log, 1e5).slice(-LOG_MAX).filter(l => l && ['n', 'eu', 'ok', 'ruim', 'ganho', 'cap', 'ini', 'drop'].includes(l.k) && typeof l.t === 'string').map(l => { const x = { k: l.k, t: txt(l.t, 3000) }; if (['falar', 'guiar'].includes(l.m)) x.m = l.m; if (l.k === 'ini') Object.assign(x, { chefe: !!l.chefe, pv: num(l.pv, 0, 9999, 0) }); if (l.d && typeof l.d === 'object') { const d = l.d; x.d = { titulo: txt(d.titulo, 60), atr: txt(d.atr, 20), n: num(d.n, 1, 20), base: num(d.base, -99, 99, 0), itens: num(d.itens, 0, 99, 0), tot: num(d.tot, -99, 999, 0), dt: num(d.dt, 0, 99, 10), ok: !!d.ok, usando: txt(d.usando, 40) }; if (txt(d.ajt)) Object.assign(x.d, { aj: num(d.aj, -20, 20, 0), ajt: txt(d.ajt, 120) }); if (txt(d.quem)) Object.assign(x.d, { quem: txt(d.quem, 60), extra: 1 }); } return x; });
     if (Array.isArray(c.diario)) s.diario = c.diario.slice(-300).filter(x => x && txt(x.t)).map(x => ({ c: num(x.c, 1, 9999), t: txt(x.t, 300) }));
     if (Array.isArray(c.cartoes)) s.cartoes = c.cartoes.slice(-80).filter(x => x && txt(x.n)).map(x => { const o = { n: txt(x.n, 60), tipo: tem(TIPOS_CARTAO, x.tipo) ? x.tipo : 'outro', g: lista(x.g, 8).map(g => txt(g, 60)).filter(Boolean), t: txt(x.t, 600) }; if (x.auto) o.auto = 1; return o; });
     s.sessoes = lista(c.sessoes, 60).filter(x => x && txt(x.txt)).map((x, k) => ({ n: num(x.n, 1, 9999, k + 1), em: num(x.em, 0, 4e12), t: num(x.t, 0, 1e6), c: num(x.c, 1, 9999), txt: txt(x.txt, 2500) }));

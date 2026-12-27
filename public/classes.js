@@ -1,0 +1,52 @@
+// Classes, atributos derivados e o que cada classe faz de melhor e de pior. Todas somam 8 pontos: nenhuma é só melhor.
+const ATR = { For: 'Força', Con: 'Constituição', Agi: 'Destreza', Men: 'Inteligência', Sab: 'Sabedoria', Pre: 'Carisma' };
+const ATR_TETO = 10, ITENS_TETO = 5; // atributo ganho por nível e soma dos itens em um atributo
+// forte: atributos que sobem sozinhos com o nível. mais/menos: o que o jogador vê antes de escolher e o que o mestre recebe.
+// esp: ação própria em luta. Todas têm um preço: vida, tensão, item exigido ou dano menor.
+const CLASSES = {
+  guerreiro: { n: 'Guerreiro', d: 'Aguenta e avança', at: { For: 3, Con: 3, Agi: 1, Men: 0, Sab: 1, Pre: 0 }, forte: ['For', 'Con'], item: ['a couraça de placas', 'Con'],
+    mais: 'Armadura pesada sem penalidade. +2 em Luta corpo a corpo e Resistência.', menos: 'Enigmas, mentiras e conversa difícil: Inteligência e Carisma zerados.', esp: { l: 'Segurar a linha', a: 'Con', per: 'Resistência', dano: -1, guarda: 4 } },
+  ladino: { n: 'Ladino', d: 'Entra e sai sem ser visto', at: { For: 0, Con: 1, Agi: 4, Men: 1, Sab: 1, Pre: 1 }, forte: ['Agi'], item: ['a gazua de arame', 'Agi'],
+    mais: '+2 em Furtividade, Furto, fuga e armadilhas.', menos: 'Pouca vida e pouca carga. Cercado, cai rápido.', esp: { l: 'Golpe pelas costas', a: 'Agi', per: 'Furtividade', dano: 2, exposto: 2 } },
+  mago: { n: 'Mago', d: 'Dobra as regras do mundo', at: { For: 0, Con: 0, Agi: 1, Men: 4, Sab: 2, Pre: 1 }, forte: ['Men'], item: ['o grimório remendado', 'Men'],
+    mais: '+2 em Arcanismo. Item arcano dá +1 em Inteligência.', menos: 'A menor vida e a menor carga. Armadura pesada tira 2 de Destreza e de Inteligência.', esp: { l: 'Lançar magia', a: 'Men', per: 'Arcanismo', dano: 3, exposto: 2 } },
+  clerigo: { n: 'Clérigo', d: 'Cura, conforta e convence', at: { For: 0, Con: 2, Agi: 0, Men: 0, Sab: 3, Pre: 3 }, forte: ['Sab', 'Pre'], item: ['o símbolo de luz', 'Sab'],
+    mais: '+2 em Medicina. Suas curas rendem +6. Item sagrado dá +1 em Sabedoria.', menos: 'Lento: Destreza zerada, fácil de acertar e ruim de fuga.', esp: { l: 'Chamar a luz', a: 'Sab', per: '', dano: -1, cura: 3 } },
+  sobrevivente: { n: 'Sobrevivente', d: 'Conhece o mato e a noite', at: { For: 1, Con: 3, Agi: 1, Men: 0, Sab: 3, Pre: 0 }, forte: ['Con', 'Sab'], item: ['a manta de viagem', 'Con'],
+    mais: '+2 em Sobrevivência e Resistência. Menos emboscadas ao viajar e dormir, e descanso melhor.', menos: 'Perdido entre livros e gente fina: Inteligência e Carisma zerados.', esp: { l: 'Usar o terreno', a: 'Sab', per: 'Sobrevivência', dano: 0, guarda: 2 } },
+  pistoleiro: { n: 'Pistoleiro', d: 'Fala mansa, gatilho rápido', at: { For: 0, Con: 1, Agi: 3, Men: 0, Sab: 1, Pre: 3 }, forte: ['Agi', 'Pre'], item: ['a garrucha de dois canos', 'Agi'],
+    mais: '+2 em Pontaria com arma de fogo na bolsa.', menos: 'Sem arma de fogo, perde o tiro e o bônus. Cada disparo aumenta a tensão.', esp: { l: 'Atirar', a: 'Agi', per: 'Pontaria', dano: 3, tensao: 1, exige: 'fogo' } },
+  ocultista: { n: 'Ocultista', d: 'Sabe o que não devia', at: { For: 0, Con: 1, Agi: 0, Men: 3, Sab: 3, Pre: 1 }, forte: ['Men', 'Sab'], item: ['a faca de giz', 'Sab'],
+    mais: '+2 em Conhecimento. O ritual causa o maior dano do jogo.', menos: 'O ritual custa 3 de vida e aumenta a tensão, mesmo se falhar. Destreza zerada.', esp: { l: 'Fazer um ritual', a: 'Men', per: 'Arcanismo', dano: 7, vida: 3, tensao: 1 } },
+  // Classes das campanhas começadas antes desta versão: continuam valendo, mas não aparecem na criação.
+  combatente: { antiga: 1, n: 'Combatente', d: 'Resolve de frente', at: {}, forte: ['For'], mais: 'Força.', menos: 'Inteligência baixa.' }, sombra: { antiga: 1, n: 'Sombra', d: 'Rápido e silencioso', at: {}, forte: ['Agi'], mais: 'Destreza.', menos: 'Força baixa.' },
+  erudito: { antiga: 1, n: 'Erudito', d: 'Vê o que ninguém vê', at: {}, forte: ['Men'], mais: 'Inteligência.', menos: 'Força baixa.' }, lider: { antiga: 1, n: 'Líder', d: 'Convence e inspira', at: {}, forte: ['Pre'], mais: 'Carisma.', menos: 'Destreza baixa.' },
+};
+// Equipamento comum a todos os mundos: aparece na loja e entre os prêmios.
+const EQUIPS = Object.values(CLASSES).filter(c => c.item).map(c => c.item);
+
+// ----- Tipo de item pelo nome: vale também para o que já estava nas campanhas salvas.
+const TIPOS_ITEM = [['pesada', /couraca|armadura|manopla|\belmo|cota de malha|ombreira|placa cromada|escudo/], ['fogo', /garrucha|pistola|revolver|espingarda|carabina/], ['arcano', /grimorio|livro|folheto|cajado|nucleo de memoria|decodificador|varinha|runa/], ['sagrado', /simbolo de luz|terco|patua|rosario|reliquia|selo real|sino/]];
+const tipoItem = n => (TIPOS_ITEM.find(([, r]) => r.test(semAcento(n))) || [''])[0], temTipo = (h, t) => h.itens.some(i => tipoItem(i.n) === t), pesoItem = n => tipoItem(n) === 'pesada' ? 3 : 1;
+
+// ----- Vida e carga saem dos atributos.
+const vidaMax = h => 12 + 4 * h.at.Con + h.at.For + (h.niv - 1) * (2 + Math.ceil(h.at.Con / 2));
+const cargaDe = h => h.itens.reduce((a, i) => a + pesoItem(i.n), 0) + h.bolsa.length + h.trof.length;
+const cargaMax = h => 6 + 2 * h.at.For + h.at.Con + (h.folga || 0);
+// Muda atributos ou nível e leva a vida junto. A diferença preserva a vida de quem veio de uma versão antiga.
+function cresceHeroi(h, f) { const a = vidaMax(h); f(); const d = vidaMax(h) - a; h.max += d; h.pv = Math.min(h.max, h.pv + d); }
+function sobeNivel(h) {
+  const f = CLASSES[h.classe].forte; let ganhou = '';
+  cresceHeroi(h, () => { h.niv++; const a = f[h.niv % f.length]; if (h.at[a] < ATR_TETO) { h.at[a]++; ganhou = a; } }); if (h.niv % 2 === 0) h.pts++; h.pv = h.max; return ganhou;
+}
+
+// ----- O que a classe, a armadura e o peso somam ou tiram de um teste. Devolve { v, t }: t explica no cartão do dado.
+const PERICIA_CLASSE = { guerreiro: ['Luta corpo a corpo', 'Resistência'], ladino: ['Furtividade', 'Furto', 'Fuga'], mago: ['Arcanismo'], clerigo: ['Medicina'], sobrevivente: ['Sobrevivência', 'Resistência'], pistoleiro: [], ocultista: ['Conhecimento'] };
+function ajuste(s, a, per) {
+  const h = s.h, c = h.classe, l = [], n = CLASSES[c].n;
+  if ((PERICIA_CLASSE[c] || []).includes(per) || c === 'ladino' && a === 'Agi' && s.cena.t === 'perigo' || c === 'pistoleiro' && per === 'Pontaria' && temTipo(h, 'fogo')) l.push([2, n]);
+  if (c === 'mago' && a === 'Men' && temTipo(h, 'arcano')) l.push([1, 'item arcano']); if (c === 'clerigo' && a === 'Sab' && temTipo(h, 'sagrado')) l.push([1, 'item sagrado']);
+  if (c !== 'guerreiro' && !CLASSES[c].antiga && temTipo(h, 'pesada') && (a === 'Agi' || a === 'Men' && (c === 'mago' || c === 'ocultista'))) l.push([-2, 'armadura pesada']);
+  if (a === 'Agi' && cargaDe(h) > cargaMax(h)) l.push([-2, 'excesso de carga']);
+  return { v: l.reduce((x, y) => x + y[0], 0), t: l.map(([v, t]) => `${v > 0 ? '+' : '−'}${Math.abs(v)} ${t}`).join(', ') };
+}
