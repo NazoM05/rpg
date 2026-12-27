@@ -78,7 +78,9 @@ try:
             for _ in range(20):
                 if est()['cena']['t'] == 'local': break
                 e.click('#pula'); e.wait_for_timeout(80)
-            a, n = est(), len(pedidos()); diz(e, acao); d, nv = est(), pedidos()[n:]; ch = lambda s: (s['h']['bolsa'], s['missoes'], s['npcs'], [r for r in s['relogios'] if not r.get('cap')])
+            a, n = est(), len(pedidos()); diz(e, acao); d, nv = est(), pedidos()[n:]
+            if [l for l in d['log'] if l.get('d') and not l['d'].get('quem')][-1]['d']['n'] in (1, 20): return torto(acao, vezes, aplica) # crítico natural mexe na ficha por conta própria
+            ch = lambda s: (s['h']['bolsa'], s['missoes'], s['npcs'], [r for r in s['relogios'] if not r.get('cap')])
             assert len(nv) == vezes, (acao, len(nv)); assert ('Deu ' in e.locator('.fala.dm').last.inner_text() or 'Deu ' in e.locator('.fala.dm').nth(-2).inner_text()), acao; assert (ch(a) != ch(d)) == aplica, (acao, ch(a), ch(d)); return nv
         nv = torto('salto TORTO1', 2, True); ok('hp' in nv[1]['correcao'], 'resposta torta: pede de novo com o motivo e aplica a segunda')
         torto('salto TORTO2', 2, False); ok(True, 'duas respostas tortas: só a narração'); torto('salto CORTADO', 2, False); ok(True, 'JSON cortado: só a narração'); torto('salto SEMESQUEMA', 2, True); ok(True, 'API recusa o esquema: manda como texto')
@@ -125,6 +127,22 @@ try:
         for (w, h) in ((390, 844), (360, 640), (1440, 900)):
             x = pagina(w, h, calma=False); cria(x, 'Lia', 4 if w == 390 else 0); poe_luta(x, True); x.locator('#escolhas button').first.click(); x.wait_for_selector('.corte.chefe'); ok(x.locator('.enc').last.is_hidden() if x.locator('.enc').count() else True, f'cutscene do chefe em {w}px'); x.wait_for_timeout(1700); x.screenshot(path=f'{IMG}/15-corte-{w}.png'); r = x.evaluate("(()=>{const a=document.querySelector('.corte .nome').getBoundingClientRect(),b=document.querySelector('.corte .vulto').getBoundingClientRect();return [a.left>=0&&a.right<=innerWidth&&a.bottom<=innerHeight,b.top>=0,document.documentElement.scrollWidth<=innerWidth]})()"); assert all(r), r
             x.click('.corte'); x.wait_for_timeout(350); ok(x.locator('.corte').count() == 0, 'toque pula a cutscene'); x.wait_for_function(PRONTO, timeout=9000); ok(x.locator('.enc').last.is_visible(), 'depois vem o cartão do inimigo')
+        # Golpes: arma do herói no inimigo e marca do inimigo na tela
+        y = pagina(390, 844, calma=False); cria(y, 'Lia', 0)
+        def cena(ini, itens, fila, classe='guerreiro', pv=60):
+            y.evaluate("a=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);s.cena={t:'luta',ini:a[0],pv:a[4],max:60};s.h.itens=a[1];s.fila=a[2];s.h.classe=a[3];s.h.pv=s.h.max=40;s.esc=null;s.ant=null;s.guardado=null;s.tensao=2;localStorage[k]=JSON.stringify(s)}", [ini, itens, fila, classe, pv]); y.reload(); y.wait_for_timeout(300); y.click('text=Jogar'); y.wait_for_timeout(150)
+        def bate(nome, botao, deu, levou):
+            y.locator('#escolhas button, #ops button').filter(has_text=botao).first.click() if y.locator('#escolhas button').filter(has_text=botao).count() else (y.click('#mais'), y.locator('#ops button').filter(has_text=botao).first.click())
+            for cl, tem in (('deu', deu), ('levou', levou)):
+                if not tem: continue
+                y.wait_for_selector('.golpe.' + cl, timeout=9000); y.wait_for_timeout(330); y.screenshot(path=f'{IMG}/17-{nome}-{cl}.png'); assert tem in y.inner_text('.golpe.' + cl), (tem, y.inner_text('.golpe.' + cl)); y.wait_for_selector('.golpe.' + cl, state='detached')
+            y.wait_for_function(PRONTO, timeout=9000); ok(y.locator('.golpe').count() == 0, 'golpe: ' + nome)
+        cena('a loba de cinza', [{'n': 'a espada velha', 'a': 'For'}], [15, 19]); bate('espada', 'Atacar com força', 'espada velha', '−')
+        cena('o vaqueiro de ferro', [{'n': 'a garrucha de dois canos', 'a': 'Agi'}], [15, 19], 'pistoleiro'); bate('pistola', 'Atirar', 'garrucha', '−')
+        cena('o cavaleiro oco', [{'n': 'o machado cego', 'a': 'For'}], [15, 19], pv=1); y.locator('#escolhas button').filter(has_text='Atacar com força').first.click(); y.wait_for_selector('.golpe.deu'); y.evaluate("document.getAnimations().forEach(a=>{a.pause();a.currentTime=430})"); y.screenshot(path=f'{IMG}/18-arma.png'); y.evaluate("document.getAnimations().forEach(a=>a.play())"); ok(y.locator('.alvo-g.tomba').count() == 1, 'inimigo vencido tomba'); y.wait_for_function(PRONTO, timeout=9000)
+        cena('a loba de cinza', [], [15, 19]); y.locator('#escolhas button').filter(has_text='Atacar com força').first.click(); y.wait_for_selector('.rolando'); t0 = time.time(); y.evaluate("document.querySelector('.rolando').click()"); y.wait_for_function(PRONTO, timeout=9000); ok(time.time() - t0 < 1.2 and y.locator('#log canvas').count() == 0, 'toque na conversa acelera o turno')
+        cena('a coisa do duto', [], [20], 'ocultista'); bate('ritual', 'Fazer um ritual', 'ritual', None)
+        cena('o Gerente', [], [2, 20]); bate('critico', 'Intimidar', None, '−')
         poe_luta(q, True); q.locator('#escolhas button').first.click(); q.wait_for_timeout(200); ok(q.locator('.corte').count() == 0 and q.locator('.enc').last.is_visible(), 'movimento reduzido: sem cutscene')
         for w, h in ((820, 1100), (1440, 900)): k = pagina(w, h); cria(k, 'Lia', 1); k.locator('#escolhas button').first.click(); k.wait_for_function(PRONTO); k.wait_for_timeout(200); audita(k, f'{w} px'); k.screenshot(path=f'{IMG}/7-{w}.png')
         assert not erros, erros

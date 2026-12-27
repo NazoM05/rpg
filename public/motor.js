@@ -294,11 +294,11 @@ function registra(s, d) {
 }
 let chamado = null; // pessoa citada na ação digitada: é com ela que a conversa começa
 let dica = null; // perícia e objeto da ação digitada, usados pelo próximo teste
-function teste(s, a, cd = cdDe(s), per = '') {
+function teste(s, a, cd = cdDe(s), per = '', us = '') {
   const g = dica && s.guardado && s.guardado.a === a ? s.guardado : null; if (g) s.guardado = null;
   if (dica && PERICIAS[dica.per] === a) per = dica.per;
   const n = g ? g.n : rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, aj = ajuste(s, a, per), tot = n + base + itens + aj.v;
-  const d = { titulo: per || ATR[a], atr: ATR[a], n, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica ? dica.us : '' };
+  const d = { titulo: per || ATR[a], atr: ATR[a], n, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica && dica.us || us };
   if (aj.t) Object.assign(d, { aj: aj.v, ajt: aj.t }); if (g) d.guardado = 1;
   dica = null; if (n === 1 || n === 20) criticos.push({ bom: n === 20, luta: s.cena.t === 'luta' });
   return registra(s, d);
@@ -587,12 +587,12 @@ function executa(s, id) {
     if (id === 'fugir') { if (teste(s, 'Agi', cdDe(s), 'Fuga').ok) { fala(s, 'foge', T.foge); return local(s); } fala(s, 'preso', T.preso); return ataque(s, 2); }
     if (id === 'esp') {
       const e = CLASSES[s.h.classe].esp; if (e.vida) { s.h.pv -= e.vida; diz(s, `O ritual cobra ${e.vida} de vida.`, 'ruim'); } if (e.tensao) mudaTensao(s, e.tensao);
-      const r = teste(s, e.a, cdDe(s), e.per); if (r.crit) fala(s, 'crit', CRITICO); if (r.desastre) fala(s, 'des', DESASTRE);
+      const r = teste(s, e.a, cdDe(s), e.per, armaDoBotao(s, 'esp')); if (r.crit) fala(s, 'crit', CRITICO); if (r.desastre) fala(s, 'des', DESASTRE);
       if (!r.ok) { fala(s, 'ruim' + e.a, RUIM[e.a]); return ataque(s, e.guarda ? 0 : 2 + (e.exposto || 0)); }
       fala(s, 'ok' + e.a, T.ok[e.a]); if (e.cura && s.h.pv < s.h.max) { const v = Math.min(e.cura, s.h.max - s.h.pv); s.h.pv += v; diz(s, `Você recupera ${v} de vida.`, 'ok'); }
       return golpeia(s, e.a, r.crit, e.dano, e.guarda || 0);
     }
-    const r = teste(s, id, cdDe(s), { For: 'Ataque com força', Agi: 'Golpe rápido', Men: 'Explorar fraqueza', Pre: 'Intimidação' }[id]);
+    const r = teste(s, id, cdDe(s), { For: 'Ataque com força', Agi: 'Golpe rápido', Men: 'Explorar fraqueza', Pre: 'Intimidação' }[id], armaDoBotao(s, id));
     if (r.crit) fala(s, 'crit', CRITICO); if (r.desastre) fala(s, 'des', DESASTRE);
     if (r.ok) { fala(s, 'ok' + id, T.ok[id]); golpeia(s, id, r.crit); } else { fala(s, 'ruim' + id, RUIM[id]); ataque(s, 2); }
     return;

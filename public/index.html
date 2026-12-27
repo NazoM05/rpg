@@ -168,6 +168,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 <script src="campanha.js"></script>
 <script src="motor.js"></script>
 <script src="palco.js"></script>
+<script src="golpes.js"></script>
 <script src="dado3d.js"></script>
 <script src="voz.js"></script>
 <script>
@@ -288,29 +289,47 @@ function cartaoInimigo(l) {
   e.append(im, cria('div', {}, cria('small', { textContent: l.chefe ? 'Chefe do capítulo' : 'Inimigo' }), cria('strong', { textContent: artigo('O', l.t) }), cria('span', { textContent: `Vida ${l.pv}` }), cria('small', { textContent: 'Pode deixar cair' }), cria('ul', {}, ...f.d.map(([n, x]) => cria('li', { className: 'r-' + x, textContent: `${n} (${DROP_COR[x]})` })))));
   return e;
 }
+// Mostra algo em tela cheia por um tempo. Um toque ou qualquer tecla encerra antes.
+function tela(e, ms, aoAbrir) {
+  return new Promise(ok => {
+    const fim = () => { if (fimCorte !== fim) return; fimCorte = null; clearTimeout(t); removeEventListener('keydown', fim); e.classList.add('sai'); setTimeout(() => e.remove(), 220); ok(); }, t = setTimeout(fim, ms);
+    fimCorte = fim; e.onclick = fim; addEventListener('keydown', fim); document.body.append(e); if (aoAbrir) aoAbrir();
+  });
+}
 // Mini cutscene: tela cheia por dois segundos, ou três se for chefe. Um toque ou qualquer tecla pula.
 let fimCorte = null;
 function cutscene(l) {
   const s = jogo, w = mundoDe(s), i = [...w.inimigos, w.vil].find(x => x[0] === l.t), e = cria('div', { className: `corte ${entradaDe(l.t)}${l.chefe ? ' chefe' : ''}` }), fundo = cria('div', { className: 'fundo' }), at = cria('div', { className: 'vulto' });
   e.setAttribute('aria-hidden', 'true'); fundo.innerHTML = arteLugar(s).replace(/ceuc/g, 'ceuk'); at.innerHTML = spriteInimigo(l.t);
   e.append(fundo, at, cria('div', { className: 'clarao' }), cria('div', { className: 'nome' }, cria('small', { textContent: l.chefe ? 'Chefe do capítulo' : 'Inimigo' }), cria('b', { textContent: artigo('O', l.t) }), ...(i ? [cria('p', { textContent: i[1] })] : [])), cria('span', { className: 'dica-pula', textContent: 'Toque para pular' }));
-  return new Promise(ok => {
-    const fim = () => { if (!fimCorte) return; fimCorte = null; clearTimeout(t); removeEventListener('keydown', fim); e.classList.add('sai'); setTimeout(() => e.remove(), 220); ok(); }, t = setTimeout(fim, l.chefe ? 3400 : 2400);
-    fimCorte = fim; e.onclick = fim; addEventListener('keydown', fim); document.body.append(e);
-  });
+  return tela(e, l.chefe ? 3400 : 2400);
+}
+// Golpe em tela cheia, menos de um segundo. O inimigo deixa a marca dele na tela; o herói acerta o inimigo com a arma que usou.
+function mostraGolpe(g) {
+  const s = jogo, d = g.d, meu = g.em === 'eu', crit = d && d.n === 20, e = cria('div', { className: `golpe ${meu ? 'levou' : 'deu'}${crit ? ' forte-g' : ''}` }), num = cria('b', { className: 'num-g', textContent: '−' + g.n }), caixa = cria('div', { className: 'marca' });
+  e.setAttribute('aria-hidden', 'true');
+  if (meu) { const m = d && d.quem ? marcaInimigo(d.quem, d.titulo) : { cor: '#ff8379', svg: marca(d ? 'impacto' : 'vidro', 1, String(g.n) + (d ? d.titulo : '')) }; e.style.color = m.cor; caixa.innerHTML = m.svg; e.append(caixa, cria('div', { className: 'txt-g' }, num, cria('span', { textContent: d && d.quem ? d.titulo : 'Você se fere' }))); }
+  else {
+    const nome = $('ini').dataset.n || (d && d.quem) || s.cena.ini || '', k = d && d.quem ? 'punho' : armaDoTeste(d || {}, s.h.classe), a = ARMAS_GOLPE[k], alvo = cria('div', { className: 'alvo-g' + (s.cena.t === 'caido' ? ' tomba' : '') }), arma = cria('div', { className: 'arma-g ' + a[5] });
+    e.style.color = a[4]; alvo.innerHTML = spriteInimigo(nome); caixa.innerHTML = marca(a[2], a[3], k + nome); arma.innerHTML = `<svg viewBox="0 0 100 100">${a[1]}</svg>`;
+    e.append(alvo, caixa, ...(d && d.quem ? [] : [arma]), cria('div', { className: 'txt-g' }, num, cria('span', { textContent: d && d.quem ? 'Se feriu no próprio erro' : d && d.usando ? d.usando : d ? d.titulo : '' })));
+  }
+  return tela(e, crit || !meu && s.cena.t === 'caido' ? 1450 : meu ? 950 : 1150, () => { if (meu) { pintaVida(); $('topo').classList.remove('treme'); void $('topo').offsetWidth; $('topo').classList.add('treme'); } else if (s.cena.ini === $('ini').dataset.n) { $('ini').querySelector('i').style.width = s.cena.pv / s.cena.max * 100 + '%'; $('ini').querySelector('span').textContent = `${artigo('O', s.cena.ini)}: ${s.cena.pv}/${s.cena.max}`; } });
 }
 // Transforma cada linha do registro em balão, cartão de dado ou faixa de capítulo; devolve o primeiro elemento novo.
 function escreve(linhas, novo) {
-  const log = $('log'); let primeiro = null;
+  const log = $('log'); let primeiro = null, dono = null; // dono: o último dado, a quem pertence o dano que vier depois
   const junta = e => { if (novo) e.classList.add('novo'); log.append(e); primeiro = primeiro || e; return e; };
   for (const l of linhas) {
     const d = lerDado(l);
-    if (d) { junta(cartaoDado(d)); continue; }
+    if (d) { dono = junta(cartaoDado(d)); dono.d = d; continue; }
     if (l.k === 'ini') { junta(cartaoInimigo(l)).corte = () => cutscene(l); continue; }
     if (l.k === 'cap') { junta(cria('div', { className: 'cap moldura', textContent: l.t })); continue; }
     if (l.k === 'eu') { junta(Object.assign(cria('div', { className: 'fala eu' }, cria('div', {}, cria('small', { textContent: jogo.h.nome + (l.m === 'falar' ? ' diz' : l.m === 'guiar' ? ' ao mestre' : '') }), cria('br'), cria('div', { className: 'balao' }, cria('p', { textContent: l.t }))), avatar()), {})).dataset.m = l.m || ''; continue; }
     let b = log.lastElementChild; if (!b || !b.classList.contains('dm')) { b = cria('div', { className: 'fala dm' }); const a = cria('div', { className: 'av' }); a.innerHTML = ic('mestre'); a.firstChild.style.cssText = 'width:100%;height:100%;padding:5px;margin:0'; const bal = cria('div', { className: 'balao' }), np = NarrationPlayer({ tts, prefs: vp, aoMudarVel: () => { pintaVoz(); tts.ajusta(); }, texto: () => [...bal.querySelectorAll('p,.meta')].map(x => x.classList.contains('meta') ? 'Objetivo: ' + x.lastChild.textContent : x.textContent).join(' ') });
       b.append(a, cria('div', {}, cria('div', { className: 'topo' }, cria('small', { textContent: 'Mestre' }), np), bal)); junta(b); }
+    const eu = /^Você perde (\d+) de vida\.$/.exec(l.t), ele = l.k === 'ok' && / perde (\d+) de vida\.$/.exec(l.t);
+    if (novo && (eu || ele)) { const e = dono || b, x = dono && dono.d; (e.golpes = e.golpes || []).push(eu ? { em: 'eu', n: +eu[1], d: x } : { em: 'ele', n: +ele[1], d: x }); }
     const m = /^Objetivo: (.+)$/.exec(l.t);
     b.querySelector('.balao').append(l.k === 'n' ? cria('p', { textContent: l.t }) : m ? cria('div', { className: 'meta' }, cria('b', { textContent: 'Objetivo' }), m[1]) : cria('span', { className: 'nota ' + l.k, textContent: l.t }));
   }
@@ -323,9 +342,12 @@ function pintaLog() {
   if (n) $('log').append(cria('button', { type: 'button', className: 'antigas', textContent: 'Mostrar mensagens anteriores', onclick: () => { const alt = document.body.scrollHeight - scrollY; aMostra += 200; pintaLog(); scrollTo(0, document.body.scrollHeight - alt); } })); escreve(l.slice(n));
 }
 function abre(s) { if (jogo && jogo !== s) encerra(jogo); if (s.sess && Date.now() - s.em > 18e5) encerra(s); tts.para(); stt.cancela(); revisa(false); jogo = s; aMostra = 150; ir('jogo'); fazRosto(s); pintaLog(); $('painel').className = ''; pinta(); fechaRecap(); scrollTo(0, s.log.length < 12 ? 0 : document.body.scrollHeight); }
+const pintaVida = () => { const s = jogo, h = s.h; $('pv').style.width = h.pv / h.max * 100 + '%'; $('hs').textContent = `Vida ${h.pv}/${h.max}, ${artigo('em', mundoDe(s).lugares[s.lug][0])}`; };
+// Tocar na conversa durante o turno mostra o resto dele de uma vez.
+let apressa = null; $('log').addEventListener('click', e => { if (apressa && !e.target.closest('button')) apressa(); });
 function pinta() {
   const s = jogo, h = s.h, c = s.cena, w = mundoDe(s), luta = c.t === 'luta';
-  poe($('mini'), h, w.cores); $('hn').textContent = h.nome; $('pv').style.width = h.pv / h.max * 100 + '%'; $('hs').textContent = `Vida ${h.pv}/${h.max}, ${artigo('em', w.lugares[s.lug][0])}`; pintaPalco();
+  poe($('mini'), h, w.cores); $('hn').textContent = h.nome; pintaVida(); pintaPalco();
   $('bf').lastChild.textContent = h.pts ? 'Ficha +' + h.pts : 'Ficha';
   const foe = luta || c.t === 'caido', ini = $('ini'); ini.hidden = !foe;
   if (foe) {
@@ -351,15 +373,18 @@ async function age(f, acao) {
   const meu = ++turno; fechaRecap(); fotografa(s, acao || {}); f(); s.em = Date.now(); grava(s); lembra(s);
   const eu = escreve(s.log.slice(s.log.lastIndexOf(ult) + 1), true), novos = [...log.children].slice(antes), fim = () => { pensando = false; pinta(); if (vp.le().auto) tts.enfileira(novos.map(x => x.querySelector('.np')).filter(Boolean).map(x => x.item())); };
   if (!vp.le().auto) tts.para();
-  if (!novos.some(x => x.rola || x.corte) || semMovimento()) { fim(); return rolaAte(eu); }
+  if (!novos.some(x => x.rola || x.corte || x.golpes) || semMovimento()) { fim(); return rolaAte(eu); }
   // O que vem depois de cada dado só aparece quando ele para.
   pensando = true; document.querySelectorAll('#ops button,#escolhas button,#turno button,#mic,#env,#txt').forEach(b => { b.disabled = true; });
   novos.forEach((x, i) => { x.hidden = i > 0; }); rolaAte(eu);
+  let pressa = false; const corre = new Promise(ok => { apressa = () => { pressa = true; ok(); }; });
   for (const x of novos) {
-    if (jogo !== s || meu !== turno) return; if (x.corte) { await x.corte(); if (jogo !== s || meu !== turno) return; } x.hidden = false;
-    if (x.rola) { x.classList.add('rolando'); if (x.getBoundingClientRect().bottom > innerHeight - 190) rolaAte(x, Math.max($('topo').offsetHeight + 14, innerHeight / 3)); await x.rola(); x.classList.remove('rolando'); await new Promise(ok => setTimeout(ok, 350)); }
+    if (jogo !== s || meu !== turno) return; if (x.corte && !pressa) { await x.corte(); if (jogo !== s || meu !== turno) return; } x.hidden = false;
+    if (x.rola) { x.classList.add('rolando'); if (x.getBoundingClientRect().bottom > innerHeight - 190) rolaAte(x, Math.max($('topo').offsetHeight + 14, innerHeight / 3)); if (!pressa) await Promise.race([x.rola(), corre]); x.classList.remove('rolando'); if (pressa) x.para(); else await Promise.race([new Promise(ok => setTimeout(ok, 350)), corre]); }
+    for (const g of x.golpes || []) { if (jogo !== s || meu !== turno) return; if (!pressa) await mostraGolpe(g); }
+    if (/Você recupera \d+ de vida/.test(x.textContent)) { $('topo').classList.remove('cura'); void $('topo').offsetWidth; $('topo').classList.add('cura'); }
   }
-  if (jogo !== s || meu !== turno) return; fim();
+  apressa = null; if (jogo !== s || meu !== turno) return; fim();
   const ultimo = novos[novos.length - 1]; if (ultimo.getBoundingClientRect().bottom > innerHeight - $('pe').offsetHeight) rolaAte(novos.filter(x => x.classList.contains('enc')).pop() || novos.filter(x => x.rola).pop());
 }
 // Mapa do lugar atual: sempre o mesmo desenho para o mesmo lugar; as peças mostram quem está em cena.
