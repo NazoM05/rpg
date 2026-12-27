@@ -34,6 +34,7 @@ Cada final tem:
 - "testes": a perícia que cada uma das 3 escolhas vai exigir, na mesma ordem. Se possível, perícias diferentes.
 - "delta": só o que ESTE final mudou. O normal é quase tudo vazio ou zero.
   - "hp": vida do herói. Negativo só na falha que fere (-1 a -4). Positivo só se ele foi tratado. 0 em luta.
+  - Mesclar itens é só com o ferreiro do jogo: nunca junte dois itens em um pelo delta.
   - "ganha" e "perde": objetos que entraram ou saíram do inventário, com nome curto. Para perder ou gastar, use o nome igual ao do inventário. A narração e o delta têm de concordar: se o herói pega algo, está em "ganha".
   - "missoes": só missões paralelas, com pedido e fim claros. "nova" quando alguém pede algo; "andamento" para atualizar a nota; "concluida" ou "perdida" no fim. Repita o nome igual ao do estado. A principal é do jogo.
   - "npcs": quem apareceu ou mudou de opinião, com nome próprio. "atitude" é a mudança, de -2 a 2. "nota" é um fato útil para lembrar. Não inclua o herói nem inimigos.
