@@ -35,12 +35,16 @@ const ROTAS = { '/api/narrar': ['acao', 300, p => gemini(REGRAS, FORMATO, p)], '
 let minuto = 0, usos = 0;
 const cheio = () => { const m = Math.floor(Date.now() / 60000); if (m !== minuto) { minuto = m; usos = 0; } return ++usos > 60; };
 
-async function gemini(regras, formato, pedido) {
-  const r = await fetch(`${GEMINI_URL}/v1beta/models/${MODELO}:generateContent`, {
-    method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CHAVE },
+// Sobrecarga (5xx) ou cota (429) no modelo principal: tenta uma vez o reserva, que também tem plano grátis.
+async function gemini(...a) {
+  try { return await chama(MODELO, ...a); } catch (e) { if (!e.reserva) throw e; console.error(e.message); return chama('gemini-3.1-flash-lite', ...a); }
+}
+async function chama(modelo, regras, formato, pedido) {
+  const r = await fetch(`${GEMINI_URL}/v1beta/models/${modelo}:generateContent`, {
+    method: 'POST', signal: AbortSignal.timeout(11000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CHAVE },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: regras }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(pedido) }] }], generationConfig: { responseMimeType: 'application/json', responseJsonSchema: formato } }),
   });
-  if (!r.ok) throw Error(`Gemini ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 400)}`);
+  if (!r.ok) throw Object.assign(Error(`${modelo} ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 400)}`), { reserva: r.status === 429 || r.status >= 500 });
   const partes = (await r.json()).candidates?.[0]?.content?.parts || [];
   return JSON.parse(partes.filter(p => !p.thought).map(p => p.text || '').join(''));
 }

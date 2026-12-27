@@ -126,7 +126,7 @@ const coresSel = () => MUNDOS[mundoSel === 'meu' ? $('mb').value : mundoSel].cor
 function pintaRetrato() {
   const h = { desc: $('desc').value, semente, foto, tracos, nome: $('nome').value }; poe($('ret'), h, coresSel());
   const r = lerRetrato(h.desc, semente).reconhecido;
-  $('rec').textContent = foto ? 'Usando a sua foto.' : tracos ? 'Retrato feito a partir da sua descrição.' : r.length ? 'Reconheci: ' + r.join(', ') + '.' : 'Descreva pele, cabelo, olhos, barba, roupa e acessórios.';
+  $('rec').textContent = foto ? 'Usando a sua foto.' : tracos ? 'Retrato feito a partir da sua descrição.' : lido && !lendo && !semServidor ? 'O Gemini não respondeu, então usei só as palavras que reconheci. Toque em Gerar retrato para tentar de novo.' : r.length ? 'Reconheci: ' + r.join(', ') + '.' : 'Descreva pele, cabelo, olhos, barba, roupa e acessórios.';
 }
 // O Gemini lê a descrição inteira; sem ele, vale a leitura por palavras.
 async function leAparencia(desc, variacao) { const r = desc.trim() && await pede('api/retrato', { descricao: desc, variacao }); return r && typeof r === 'object' ? r : null; }
