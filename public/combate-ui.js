@@ -12,6 +12,8 @@ function PainelLuta(raiz, acoes) {
   forma.onsubmit = x => { x.preventDefault(); const t = campo.value.replace(/\s+/g, ' ').trim(); if (!t || preso) return; campo.value = ''; acoes.escreve(t); };
   raiz.append(fundo, e('div', 'cb-topo', rosto, e('div', 'cb-turno', rod, vez), ordem), dele.x, palco, minha.x, narra, log, e('div', 'cb-pe', botoes, extra));
   let preso = false, chave = '', pv = null, corre = null; palco.onclick = () => { if (corre) corre(); };
+  // mexe: toca uma animação do inimigo e devolve a espera dela. A respiração fica no desenho; o resto, na caixa.
+  let quem = '', parada = null; const mexe = tipo => { if (acoes.parado()) return null; const a = anima1(alvo, quem, tipo); return a && a.finished.catch(() => {}); };
   const usa = l => [...dados.children].forEach(d => d.classList.toggle('usa', +d.dataset.l === l));
   const pinta1 = (v, a, m) => { v.i.style.width = Math.max(0, a) / m * 100 + '%'; v.t.textContent = `${Math.max(0, a)}/${m}`; };
   const chips = (v, l) => { v.chips.textContent = ''; for (const [t, bom] of l) v.chips.append(e('i', bom ? 'bom' : 'mau', t)); };
@@ -36,9 +38,9 @@ function PainelLuta(raiz, acoes) {
   // Retrato fiel do estado. Durante a animação só os números sobem e descem; no fim, tudo volta a sair daqui.
   function pinta(s, ocupado) {
     const c = s && s.cena, cb = c && c.cb; if (!cb) return fecha(); preso = ocupado; const w = mundoDe(s), h = s.h, k = [s.id, c.ini, cb.ord.heroi, cb.ord.inimigo, s.lug].join(), novo = k !== chave;
-    if (novo) { chave = k; fundo.innerHTML = arteLugar(s).replace(/ceuc/g, 'ceuk'); alvo.innerHTML = spriteInimigo(c.ini); alvo.firstChild.setAttribute('preserveAspectRatio', 'xMidYMax meet'); acoes.retrato(rosto); nomeAlvo.textContent = semArtigo(c.ini); dado.className = 'cb-dado'; usa(20); extra.open = false; log.textContent = ''; narra.textContent = ''; }
+    if (novo) { chave = k; fundo.innerHTML = arteLugar(s).replace(/ceuc/g, 'ceuk'); alvo.innerHTML = spriteInimigo(c.ini); alvo.firstChild.setAttribute('preserveAspectRatio', 'xMidYMax meet'); quem = c.ini; alvo.getAnimations && alvo.getAnimations().forEach(a => a.cancel()); parada = acoes.parado() ? null : anima1(alvo.firstChild, quem, 'p'); acoes.retrato(rosto); nomeAlvo.textContent = semArtigo(c.ini); dado.className = 'cb-dado'; usa(20); extra.open = false; log.textContent = ''; narra.textContent = ''; }
     if (raiz.hidden) { raiz.hidden = false; raiz.classList.remove('sai'); document.body.classList.add('em-luta'); acoes.trava(true); }
-    raiz.dataset.t = c.t; raiz.classList.toggle('chefe', !!c.chefe); raiz.classList.toggle('prep', !!c.prep && c.t === 'luta'); alvo.classList.toggle('fora', c.t === 'caido');
+    raiz.dataset.t = c.t; raiz.classList.toggle('chefe', !!c.chefe); raiz.classList.toggle('prep', !!c.prep && c.t === 'luta'); alvo.classList.toggle('fora', c.t === 'caido'); if (parada) { if (c.t === 'caido') parada.cancel(); else parada.playbackRate = c.fase ? 1.5 : 1; } if (c.t !== 'caido' && alvo.getAnimations) alvo.getAnimations().filter(a => a.id === 'inimigo-tomba').forEach(a => a.cancel());
     rod.textContent = c.t === 'caido' ? 'Vitória' : c.t === 'derrota' ? 'Derrota' : `Rodada ${cb.rod}`; vez.textContent = c.t !== 'luta' ? 'Escolha o que acontece' : ocupado ? 'Resolvendo...' : 'Seu turno';
     const eu = e('span', 'eu' + (c.t === 'luta' && !ocupado ? ' vez' : ''), e('i', 'cb-ret'), e('b', '', cb.ord.heroi)), el = e('span', 'el', e('i', 'cb-ret'), e('b', '', cb.ord.inimigo)); acoes.retrato(eu.firstChild); el.firstChild.innerHTML = spriteInimigo(c.ini); ordem.textContent = ''; ordem.append(...(cb.pri === 'heroi' ? [eu, el] : [el, eu])); ordem.setAttribute('role', 'img'); ordem.setAttribute('aria-label', `Iniciativa: ${h.nome} ${cb.ord.heroi}, ${c.ini} ${cb.ord.inimigo}`);
     dele.n.textContent = artigo('O', c.ini); dele.s.textContent = `CA ${cb.ca + (cb.inimigo.defende ? 2 : 0)} · ${JEITOS[cb.jeito].n}`; pinta1(dele, c.pv, c.max); chips(dele, [...(c.prep ? [['Prepara golpe especial', 0]] : []), ...(cb.inimigo.defende ? [['Defendendo', 0]] : []), ...(cb.inimigo.sangra ? [[`${nomeSangra(s)} ${cb.inimigo.sangra}`, 1]] : [])]);
@@ -65,12 +67,14 @@ function PainelLuta(raiz, acoes) {
       if (l.d) {
         dd = l.d; vez.textContent = dd.quem ? `Vez ${artigo('de', dd.quem)}` : 'Seu turno'; ordem.querySelectorAll('span').forEach(x => x.classList.toggle('vez', x.classList.contains(dd.quem ? 'el' : 'eu'))); usa(20);
         if (!pressa) { const cv = cria('canvas', { width: 260, height: 260 }); dado.className = 'cb-dado tem rola'; sentenca.textContent = dd.titulo; conta.textContent = dd.quem ? `ataca contra Defesa ${dd.dt}` : `d20 ${sinal(dd.tot - dd.n)} contra ${dd.titulo === 'Fuga' ? 'DT' : 'CA'} ${dd.dt}`; face.textContent = ''; face.append(cv); await Promise.race([rolaD20(cv, dd.n, { ms: dd.quem ? 850 : 1100, cor: (dd.quem ? !dd.ok : dd.ok) ? 'ouro' : 'ferro' }), corrida]); }
-        if (!vivo()) break; mostraDado(dd); linhasRegistro([l]).forEach(anota1); await pausa(520); continue;
+        if (!vivo()) break; mostraDado(dd); linhasRegistro([l]).forEach(anota1);
+        const gesto = pressa ? null : dd.quem ? mexe(semAcento(dd.titulo) === semAcento(fichaChefe(dd.quem).f) ? 'e' : 'a') : !dd.ok && dd.titulo !== 'Fuga' ? mexe('esquiva') : null;
+        await (gesto ? Promise.race([gesto, corrida]) : pausa(520)); continue;
       }
       if (l.k === 'n') { narra.textContent = l.t; continue; }
       const x = muda(l); if (l.k !== 'eu' && l.k !== 'cap') if (!x || /:/.test(l.t)) linhasRegistro([l]).forEach(anota1);
-      if (x) { const [q, v] = x; pv[q] = Math.max(0, Math.min(m[q], pv[q] + v)); if (v < 0 && !/cobra|:/.test(l.t)) { usa(q ? 6 : 4); if (!pressa) await acoes.golpe({ em: q ? 'ele' : 'eu', n: -v, d: dd }); if (!vivo()) break; const u = log.lastElementChild; if (u && !/dano|vida/.test(u.textContent)) u.append(` Dano ${-v}.`); } pinta1(q ? dele : minha, pv[q], m[q]); await pausa(260); }
-      else if (l.k === 'ruim' || l.k === 'ok') await pausa(420);
+      if (x) { const [q, v] = x; pv[q] = Math.max(0, Math.min(m[q], pv[q] + v)); if (v < 0 && !/cobra|:/.test(l.t)) { usa(q ? 6 : 4); if (!pressa) await acoes.golpe({ em: q ? 'ele' : 'eu', n: -v, d: dd }); if (!vivo()) break; const u = log.lastElementChild; if (u && !/dano|vida/.test(u.textContent)) u.append(` Dano ${-v}.`); } pinta1(q ? dele : minha, pv[q], m[q]); if (v < 0 && q && !pressa) { const m1 = mexe(pv[1] ? 'leva' : 'tomba'); if (m1) await Promise.race([m1, corrida]); } await pausa(260); }
+      else if (l.k === 'ruim' || l.k === 'ok') { const g = pressa ? null : /^Golpe especial a caminho/.test(l.t) ? mexe('prepara') : /^Segunda fase/.test(l.t) ? mexe('fase') : null; await (g ? Promise.race([g, corrida]) : pausa(420)); }
     }
     corre = null;
   }
