@@ -35,6 +35,9 @@ function desfaz(s) {
   return a;
 }
 
+// Mudança feita pelo jogador fora do turno (limites, retrato, anotações): vale também para o ponto de volta, senão desfazer a apagaria.
+function edita(s, f) { f(s); if (s.ant) { const e = JSON.parse(s.ant.e); f(e); s.ant.e = JSON.stringify(e); } }
+
 // ----- As três ações em destaque depois de cada narração; as outras ficam em "Mais ações".
 const COMPLETA = { perigo: ['Procuro outra saída'], dilema: ['Faço mais perguntas antes de decidir'], caido: ['Ameaço para conseguir respostas'], loja: ['Escuto a conversa em volta', 'Examino as peças de perto'], npc: ['Observo com atenção'] };
 function escolhas(s) {

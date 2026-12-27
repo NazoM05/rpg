@@ -1,6 +1,6 @@
 // node testes/motor.js: joga milhares de rodadas ao acaso e confere textos, regras e leitura do retrato.
 const fs = require('fs'), assert = require('assert');
-const M = new Function(['textos', 'inimigos', 'estado', 'campanha', 'motor'].map(f => fs.readFileSync(`${__dirname}/../public/${f}.js`, 'utf8')).join('\n') + ';return {MUNDOS,CLASSES,ORIGENS,novoJogo,jogar,livre,opcoes,criarMundo,lerRetrato,desenhar,artigo,intencao,CORES,preparaIA,aplicaIA,rolar,PERICIAS,INIMIGOS,spriteInimigo,fichaInimigo,periciaDe,semArtigo,LIMITES,FORMATO,migra,fotografa,desfaz,escolhas,pulaCena,rolaFicha,anteriormente,diarioMarkdown,recapWhatsApp,exportaCampanha,importaCampanha,mundoDe,FORMATO_IA,validaResposta,salvaNarracao,aplicaDelta,estadoPara,conhecidos}')();
+const M = new Function(['textos', 'inimigos', 'estado', 'campanha', 'motor'].map(f => fs.readFileSync(`${__dirname}/../public/${f}.js`, 'utf8')).join('\n') + ';return {MUNDOS,CLASSES,ORIGENS,novoJogo,jogar,livre,opcoes,criarMundo,lerRetrato,desenhar,artigo,intencao,CORES,preparaIA,aplicaIA,rolar,PERICIAS,INIMIGOS,spriteInimigo,fichaInimigo,periciaDe,semArtigo,LIMITES,FORMATO,migra,fotografa,desfaz,escolhas,pulaCena,rolaFicha,anteriormente,diarioMarkdown,recapWhatsApp,exportaCampanha,importaCampanha,mundoDe,FORMATO_IA,validaResposta,salvaNarracao,aplicaDelta,estadoPara,conhecidos,edita}')();
 const meu = M.criarMundo({ base: 'sertao', nome: 'Meu', lugares: 'praia, o farol', inimigos: 'sereia', vilao: 'Capitão Negro' });
 const mundos = [...Object.keys(M.MUNDOS).map(id => ({ id })), meu], cenas = {};
 let maxCap = 0, caps = 0, n = 0, mortes = 0, ganhos = 0;
@@ -75,6 +75,7 @@ for (let k = 0; k < 1500; k++) {
   // Exportar e importar devolve a mesma campanha.
   const r = M.importaCampanha(M.exportaCampanha(s)); assert(r.s, r.erro); assert.deepEqual([r.s.h.pv, r.s.h.itens, r.s.miss, r.s.diario, r.s.log.length, r.s.mundo], [s.h.pv, s.h.itens, s.miss, s.diario, s.log.length, s.mundo].map(x => JSON.parse(JSON.stringify(x)))); joga(r.s, 5);
 }
+{ const s = novo(0); M.fotografa(s, {}); M.livre(s, 'escalo'); M.edita(s, x => { x.limites = { evitar: ['insetos'], livre: '', tom: 'leve' }; }); M.desfaz(s); assert.equal(s.limites.evitar[0], 'insetos', 'desfazer apagou os limites'); }
 // Os modos aparecem no registro; falar usa Presença; guiar não rola dado.
 { const s = novo(1); s.log.length = 0; M.livre(s, 'Quem está aí?', 'falar'); assert.equal(s.log[0].m, 'falar'); assert.equal(M.PERICIAS[s.log.find(l => l.d).d.titulo], 'Pre'); s.cena = { t: 'local' }; s.log.length = 0; M.livre(s, 'quero mais mistério', 'guiar'); assert(!s.log.some(l => l.d) && s.guia.includes('quero mais mistério'));
   assert(M.aplicaIA(s, 'clima mais leve', ia({ sucesso: fin('A luz volta.') }), 'guiar')); assert.equal(M.aplicaIA(s, 'x', { falha: 'b' }, 'guiar'), false); assert.equal(M.preparaIA(s, 'oi', 'falar').pedido.modo, 'falar'); }

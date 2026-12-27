@@ -386,7 +386,7 @@ function FormLimites(el, id) {
   el.append(cria('fieldset', {}, cria('legend', { textContent: 'O que fica fora da história' }), cria('div', { className: 'vetos' }, ...cx.map(c => cria('label', {}, c, LIMITES[c.value][0])))), cria('label', {}, 'Outros limites', livre), cria('label', { style: 'display:block;margin-top:12px' }, 'Tom', tom), cria('p', { className: 'dica', textContent: 'O texto pronto evita esses temas por palavras-chave, e o mestre com IA recebe os limites como regra. Se algo escapar, use Pular cena.' }));
   const o = { le: () => ({ evitar: cx.filter(c => c.checked).map(c => c.value), livre: livre.value.trim(), tom: tom.value }), poe(l = { evitar: [], livre: '', tom: 'normal' }) { cx.forEach(c => { c.checked = l.evitar.includes(c.value); }); livre.value = l.livre; tom.value = l.tom; } }; o.poe(); return o;
 }
-const limNovo = FormLimites($('guias'), 'ln'), limJogo = FormLimites($('lmc'), 'lj'); $('lms').onclick = () => { jogo.limites = limJogo.le(); grava(jogo); fecha($('lim')); };
+const limNovo = FormLimites($('guias'), 'ln'), limJogo = FormLimites($('lmc'), 'lj'); $('lms').onclick = () => { edita(jogo, x => { x.limites = limJogo.le(); }); grava(jogo); fecha($('lim')); };
 // ----- Levar a campanha: arquivo, diário e recap
 function baixa(nome, texto, tipo) { const a = cria('a', { href: URL.createObjectURL(new Blob([texto], { type: tipo })), download: nome }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 async function copia(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const a = cria('textarea', { value: t, style: 'position:fixed;opacity:0' }); document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* sem cópia neste navegador */ } a.remove(); return ok; } }
@@ -451,7 +451,7 @@ $('bd').onclick = $('bdi').onclick = () => mostra($('mesa')); $('mx').onclick = 
 $('fq').onclick = async () => {
   const s = jogo, h = s.h, b = $('fq'); b.disabled = true; b.textContent = 'Desenhando...'; const nova = 1 + rnd(1e6), t = await leAparencia(h.desc, nova);
   b.disabled = false; b.textContent = t ? 'Refazer retrato' : 'Não deu agora. Tentar de novo';
-  if (t) { h.tracos = t; h.semente = nova; grava(s); if (jogo === s) { fazRosto(s); pinta(); } }
+  if (t) { edita(s, x => { x.h.tracos = t; x.h.semente = nova; }); grava(s); if (jogo === s) { fazRosto(s); pinta(); } }
 };
 function pintaFicha() {
   const s = jogo, h = s.h, w = mundoDe(s), html = (c, x, ...f) => { const e = cria('div', { className: c }); e.innerHTML = x; e.append(...f); return e; };
