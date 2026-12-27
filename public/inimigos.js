@@ -98,6 +98,7 @@ const semArtigo = n => n.replace(/^(os?|as?) /i, '');
 const fichaInimigo = nome => { const n = semArtigo(nome); return Object.keys(INIMIGOS).includes(n) ? INIMIGOS[n] : GENERICO; };
 // Cada desenho é um quadro de 120x142 de inimigos.webp, 8 por linha. Mudou um campo s ou a ordem: rode ferramentas/pixel.py.
 const spriteInimigo = nome => {
-  const f = fichaInimigo(nome), k = PIXEL.indexOf(f === GENERICO ? '' : semArtigo(nome)), svg = (x, y, d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} 120 142" style="overflow:hidden">${d}</svg>`;
-  return k < 0 ? svg(0, 0, f.s()) : svg(k % 8 * 120, (k >> 3) * 142, `<image href="inimigos.webp" width="960" height="${Math.ceil(PIXEL.length / 8) * 142}" style="image-rendering:pixelated"/>`);
+  const f = fichaInimigo(nome), k = PIXEL.indexOf(f === GENERICO ? '' : semArtigo(nome)), svg = (v, d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v}" style="overflow:hidden">${d}</svg>`;
+  // O recorte fica em um svg interno: caixa de qualquer proporção mostra só este quadro.
+  return svg('0 0 120 142', k < 0 ? f.s() : `<svg width="120" height="142" viewBox="${k % 8 * 120} ${(k >> 3) * 142} 120 142" style="overflow:hidden"><image href="inimigos.webp" width="960" height="${Math.ceil(PIXEL.length / 8) * 142}" style="image-rendering:pixelated"/></svg>`);
 };

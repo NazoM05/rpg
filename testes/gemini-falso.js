@@ -12,6 +12,7 @@ http.createServer((q, r) => { let b = ''; q.on('data', d => { b += d; }).on('end
   const p = JSON.parse(b), t = p.contents[0].parts[0].text, j = t ? JSON.parse(t) : {}, manda = (o, ms = 60) => setTimeout(() => r.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof o === 'string' ? o : JSON.stringify(o) }] } }] })), ms);
   if (process.env.DIARIO) fs.appendFileSync(process.env.DIARIO, JSON.stringify(j) + '\n');
   if (j.descricao) return manda({ g: 'f' });
+  if (j.fatos) { if (/FALHA/.test(j.acao)) { r.writeHead(400); return r.end('x'); } return manda({ texto: /NUMERO/.test(j.acao) ? 'Você tira 9 de vida dele.' : 'O golpe sai como você pensou, e o chão responde.' }, /LENTO/.test(j.acao) ? 9000 : 60); }
   if (j.trecho) return manda({ texto: j.tipo === 'sessao' ? 'Querido diário, hoje a corda aguentou.' : 'Resumo da IA: a corda aguentou.' });
   if (/FALHA/.test(j.acao) || /SEMESQUEMA/.test(j.acao) && p.generationConfig.responseJsonSchema) { r.writeHead(400); return r.end('x'); }
   n++; const guia = j.modo === 'guiar', x = { pericia: j.modo === 'falar' ? 'Persuasão' : 'Atletismo', usando: guia ? '' : 'corda', opcao: '', efeito: 'nada',
