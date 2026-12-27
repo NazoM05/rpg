@@ -199,7 +199,7 @@ let fila = Promise.resolve();
 const grava = s => { campanhas[s.id] = s; const copia = JSON.parse(JSON.stringify(s)); fila = fila.then(() => salvar(copia)).then(() => avisa(''), () => avisa('Não consegui salvar a última jogada. Vou tentar de novo na próxima.')); };
 
 // ----- Telas
-function ir(t) { if (jogo && t !== 'jogo') encerra(jogo); pensando = false; turno++; for (const x of ['inicio', 'criar', 'jogo']) $(x).hidden = x !== t; if (t !== 'jogo') { som.para(); tts.para(); stt.cancela(); } if (t === 'inicio') { jogo = null; pintaInicio(); } if (t === 'criar') pintaRetrato(); scrollTo(0, 0); }
+function ir(t) { if (fimCorte) fimCorte(); if (jogo && t !== 'jogo') encerra(jogo); pensando = false; turno++; for (const x of ['inicio', 'criar', 'jogo']) $(x).hidden = x !== t; if (t !== 'jogo') { som.para(); tts.para(); stt.cancela(); } if (t === 'inicio') { jogo = null; pintaInicio(); } if (t === 'criar') pintaRetrato(); scrollTo(0, 0); }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
 const poe = (el, h, cores) => { if (h.foto && FOTO_OK.test(h.foto)) troca(el, cria('img', { src: h.foto, alt: 'Retrato de ' + (h.nome || 'personagem') })); else el.innerHTML = retratoSvg(h, cores); };
 const SILH = { valdoria: 'M0 92V70L30 60V40H36V30H42V40H48V58L90 66L110 50V22L118 8L126 22V52L170 64L215 56V92Z', nevoa: 'M0 92V74Q30 64 50 70V34L108 12L166 34V70Q190 64 215 72V92ZM70 44h10v12H70zM102 44h10v12h-10zM134 44h10v12h-10z', cinturao: 'M0 92V80H215V92ZM60 62a48 15 0 1 0 96 0a48 15 0 1 0-96 0M100 60V20H116V60ZM106 20V6H110V20ZM24 24l9-6 8 7-6 9-10-1z', sertao: 'M0 92V76Q60 66 110 76T215 72V92ZM50 78V28H58V78ZM38 40H44V52H52V58H38ZM64 36H70V54H56V48H64ZM140 74V50L158 38L176 50V74Z', farois: 'M0 92V80Q50 70 100 78V34H96V24H100L108 12L116 24H120V34H116V78Q170 68 215 80V92ZM150 74h34l-6 8h-22zM166 72V46l14 24z', ramal: 'M0 92V44H26V30H50V92ZM54 92V56H82V92ZM86 92V22H116V92ZM120 92V48H146V92ZM150 92V34H180V92ZM184 92V58H215V92ZM92 30h6v8h-6zM104 46h6v8h-6zM10 52h6v8h-6zM158 44h6v8h-6zM128 58h6v8h-6z', meu: 'M0 92V70Q50 40 100 66Q150 30 215 60V92ZM104 14l4 10 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z' };
@@ -283,6 +283,17 @@ function cartaoInimigo(l) {
   e.append(im, cria('div', {}, cria('small', { textContent: l.chefe ? 'Chefe do capítulo' : 'Inimigo' }), cria('strong', { textContent: artigo('O', l.t) }), cria('span', { textContent: `Vida ${l.pv}` }), cria('small', { textContent: 'Pode deixar cair' }), cria('ul', {}, ...f.d.map(([n, x]) => cria('li', { className: 'r-' + x, textContent: `${n} (${DROP_COR[x]})` })))));
   return e;
 }
+// Mini cutscene: tela cheia por dois segundos, ou três se for chefe. Um toque ou qualquer tecla pula.
+let fimCorte = null;
+function cutscene(l) {
+  const s = jogo, w = mundoDe(s), i = [...w.inimigos, w.vil].find(x => x[0] === l.t), e = cria('div', { className: `corte ${entradaDe(l.t)}${l.chefe ? ' chefe' : ''}` }), fundo = cria('div', { className: 'fundo' }), at = cria('div', { className: 'vulto' });
+  e.setAttribute('aria-hidden', 'true'); fundo.innerHTML = arteLugar(s).replace(/ceuc/g, 'ceuk'); at.innerHTML = spriteInimigo(l.t);
+  e.append(fundo, at, cria('div', { className: 'clarao' }), cria('div', { className: 'nome' }, cria('small', { textContent: l.chefe ? 'Chefe do capítulo' : 'Inimigo' }), cria('b', { textContent: artigo('O', l.t) }), ...(i ? [cria('p', { textContent: i[1] })] : [])), cria('span', { className: 'dica-pula', textContent: 'Toque para pular' }));
+  return new Promise(ok => {
+    const fim = () => { if (!fimCorte) return; fimCorte = null; clearTimeout(t); removeEventListener('keydown', fim); e.classList.add('sai'); setTimeout(() => e.remove(), 220); ok(); }, t = setTimeout(fim, l.chefe ? 3400 : 2400);
+    fimCorte = fim; e.onclick = fim; addEventListener('keydown', fim); document.body.append(e);
+  });
+}
 // Transforma cada linha do registro em balão, cartão de dado ou faixa de capítulo; devolve o primeiro elemento novo.
 function escreve(linhas, novo) {
   const log = $('log'); let primeiro = null;
@@ -290,7 +301,7 @@ function escreve(linhas, novo) {
   for (const l of linhas) {
     const d = lerDado(l);
     if (d) { junta(cartaoDado(d)); continue; }
-    if (l.k === 'ini') { junta(cartaoInimigo(l)); continue; }
+    if (l.k === 'ini') { junta(cartaoInimigo(l)).corte = () => cutscene(l); continue; }
     if (l.k === 'cap') { junta(cria('div', { className: 'cap moldura', textContent: l.t })); continue; }
     if (l.k === 'eu') { junta(Object.assign(cria('div', { className: 'fala eu' }, cria('div', {}, cria('small', { textContent: jogo.h.nome + (l.m === 'falar' ? ' diz' : l.m === 'guiar' ? ' ao mestre' : '') }), cria('br'), cria('div', { className: 'balao' }, cria('p', { textContent: l.t }))), avatar()), {})).dataset.m = l.m || ''; continue; }
     let b = log.lastElementChild; if (!b || !b.classList.contains('dm')) { b = cria('div', { className: 'fala dm' }); const a = cria('div', { className: 'av' }); a.innerHTML = ic('mestre'); a.firstChild.style.cssText = 'width:100%;height:100%;padding:5px;margin:0'; const bal = cria('div', { className: 'balao' }), np = NarrationPlayer({ tts, prefs: vp, aoMudarVel: () => { pintaVoz(); tts.ajusta(); }, texto: () => [...bal.querySelectorAll('p,.meta')].map(x => x.classList.contains('meta') ? 'Objetivo: ' + x.lastChild.textContent : x.textContent).join(' ') });
@@ -334,12 +345,12 @@ async function age(f, acao) {
   const meu = ++turno; fechaRecap(); fotografa(s, acao || {}); f(); s.em = Date.now(); grava(s); lembra(s);
   const eu = escreve(s.log.slice(s.log.lastIndexOf(ult) + 1), true), novos = [...log.children].slice(antes), fim = () => { pensando = false; pinta(); if (vp.le().auto) tts.enfileira(novos.map(x => x.querySelector('.np')).filter(Boolean).map(x => x.item())); };
   if (!vp.le().auto) tts.para();
-  if (!novos.some(x => x.rola) || semMovimento()) { fim(); return rolaAte(eu); }
+  if (!novos.some(x => x.rola || x.corte) || semMovimento()) { fim(); return rolaAte(eu); }
   // O que vem depois de cada dado só aparece quando ele para.
   pensando = true; document.querySelectorAll('#ops button,#escolhas button,#turno button,#mic,#env,#txt').forEach(b => { b.disabled = true; });
   novos.forEach((x, i) => { x.hidden = i > 0; }); rolaAte(eu);
   for (const x of novos) {
-    if (jogo !== s || meu !== turno) return; x.hidden = false;
+    if (jogo !== s || meu !== turno) return; if (x.corte) { await x.corte(); if (jogo !== s || meu !== turno) return; } x.hidden = false;
     if (x.rola) { x.classList.add('rolando'); if (x.getBoundingClientRect().bottom > innerHeight - 190) rolaAte(x, Math.max($('topo').offsetHeight + 14, innerHeight / 3)); await x.rola(); x.classList.remove('rolando'); await new Promise(ok => setTimeout(ok, 350)); }
   }
   if (jogo !== s || meu !== turno) return; fim();
