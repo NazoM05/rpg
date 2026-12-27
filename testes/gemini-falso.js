@@ -6,6 +6,7 @@ http.createServer((q, r) => { let b = ''; q.on('data', d => { b += d; }).on('end
   const p = JSON.parse(b), t = p.contents[0].parts[0].text, j = t ? JSON.parse(t) : {}, manda = (o, ms = 60) => setTimeout(() => r.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof o === 'string' ? o : JSON.stringify(o) }] } }] })), ms);
   if (process.env.DIARIO) fs.appendFileSync(process.env.DIARIO, JSON.stringify(j) + '\n');
   if (j.descricao) return manda({ g: 'f' });
+  if (j.trecho) return manda({ texto: j.tipo === 'sessao' ? 'Querido diário, hoje a corda aguentou.' : 'Resumo da IA: a corda aguentou.' });
   if (/FALHA/.test(j.acao) || /SEMESQUEMA/.test(j.acao) && p.generationConfig.responseJsonSchema) { r.writeHead(400); return r.end('x'); }
   n++; const guia = j.modo === 'guiar', x = { pericia: j.modo === 'falar' ? 'Persuasão' : 'Atletismo', usando: guia ? '' : 'corda', opcao: '', efeito: 'nada',
     sucesso: fin(guia ? `Rumo novo ${n}.` : `Deu certo ${n}.`, { ganha: ['a chave de osso'], missoes: [{ nome: 'Achar o gato da vizinha', situacao: 'nova', nota: 'Sumiu perto do poço' }], npcs: [{ nome: 'Tereza', atitude: 1, nota: 'Vende chás' }], relogios: [{ nome: 'A maré sobe', tipo: 'ameaca', avanca: 1, total: 6 }], tensao: 1 }),

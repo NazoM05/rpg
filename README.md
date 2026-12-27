@@ -33,6 +33,8 @@ A mesa de dados (d4 a d100) fica no botão com o ícone de d20 e na tela inicial
 - `public/inimigos.js`: golpes, drops e sprite de cada inimigo. Para mudar um drop, edite `[nome, raridade, tipo]`.
 - `public/dado3d.js`: animação do d20.
 - `public/estado.js`: esquema fixo da resposta do Gemini, validação e aplicação na ficha. Usado pelo servidor e pelo navegador.
+- `public/mundos.js`: mundos novos e personagens prontos. `public/memoria.js`: cartões, memória em camadas, busca e diário de sessão.
+- `public/palco.js`: arte dos lugares e som ambiente, gerados no aparelho.
 - `public/campanha.js`: formato da campanha salva, migração, desfazer, escolhas, limites, resumo, diário e importar/exportar.
 - `public/sw.js` e `public/manifest.webmanifest`: instalação e uso sem rede. Arquivo novo em `public/` entra sozinho no servidor; para abrir sem rede, some à lista do `sw.js`.
 
