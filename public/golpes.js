@@ -37,10 +37,14 @@ const GOLPES = {
   'vaqueiro de ferro': [['laco'], ['impacto'], '#ff8a2e'], 'onça de barro': [['garra', 5], ['fogo'], '#ffb03b'], 'jagunço sem sombra': [['corte'], ['tiros', 1], '#f0d9a0'], 'mulher do redemoinho': [['corte', 3], ['poeira'], '#efc98a'], 'coronel empalhado': [['chicote'], ['papel'], '#e6c46c'], 'Homem do Trato': [['papel'], ['mordida'], '#f0c040'],
   'saqueador da maré': [['gancho'], ['laco'], '#aab9c6'], 'serpente de espuma': [['mordida'], ['onda'], '#6fd0de'], 'gigante de coral': [['impacto', 3], ['vidro'], '#f58f8f'], 'harpia de sal': [['vidro'], ['garra', 3], '#dfe8ee'], 'corsário de bronze': [['corte', 2], ['impacto'], '#d8ab62'], 'Rainha da Maré Preta': [['onda'], ['grito'], '#4fb4cc'],
   'entregador sem pedido': [['impacto'], ['pneu'], '#e06048'], 'moradora do 404': [['mao'], ['grito'], '#cbb2e0'], 'vigia repetido': [['impacto', 2], ['impacto', 4], '#ffe08a'], 'coisa do sinal': [['grito'], ['falha'], '#6fd6e0'], 'perito sem digitais': [['garra', 2], ['furo'], '#8fc0d6'], 'Voz do Ramal': [['grito'], ['falha'], '#ff8a6a'],
+  'Carrasco Aposentado': [['corte'], ['impacto'], '#e0a08a'], 'Abadessa Submersa': [['grito'], ['chicote'], '#8fdce6'], 'Maître das Cadeiras Vazias': [['furo'], ['corte'], '#dce4ea'], 'Pianista do Salão Fechado': [['corte', 4], ['fios'], '#e88a96'], 'Guindasteira Onze': [['impacto'], ['impacto', 2], '#e0a02c'], 'Cirurgião Automático': [['corte', 2], ['furo'], '#5fe0c8'],
+  'Maquinista do Trem sem Trilho': [['impacto'], ['poeira'], '#ffb03b'], 'Sanfoneiro do Fim do Mundo': [['impacto', 2], ['grito'], '#f0c56a'], 'Guardião do Farol Apagado': [['raio'], ['impacto', 3], '#8fb6d8'], 'Almirante de Âncoras': [['gancho'], ['chicote'], '#aab9c6'], 'Síndico do Alvorada': [['garra', 5], ['papel'], '#e8c88a'], 'Locutora da Madrugada': [['papel'], ['grito'], '#ff8a7a'],
+  'Rei Esqueleto': [['corte'], ['grito'], '#f0d38a'], 'Lich do Cajado Azul': [['raio'], ['mao'], '#6fc4ff'], 'Dragão Rubro': [['mordida'], ['garra', 4], '#ff6a3c'], 'Golem de Brasa': [['impacto'], ['impacto', 4], '#ffb04a'],
 };
 function marca(tipo, n, semente) { let x = 7; for (const l of semente) x = (x * 31 + l.charCodeAt(0)) >>> 0; const al = (a, b) => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return a + (x >>> 16) % (b - a + 1); }; return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${MARCAS[tipo](al, n)}</svg>`; }
 function marcaInimigo(quem, golpe) {
-  const n = semArtigo(quem), g = fichaInimigo(quem).g, k = Math.max(0, g.findIndex(x => semAcento(x) === semAcento(golpe))), f = Object.keys(GOLPES).includes(n) ? GOLPES[n] : [['impacto'], ['garra', 3], '#ff8379'], [t, q] = f[k];
+  const n = semArtigo(quem), ch = fichaChefe(quem), g = fichaInimigo(quem).g, k = Math.max(0, g.findIndex(x => semAcento(x) === semAcento(golpe))), f = Object.keys(GOLPES).includes(n) ? GOLPES[n] : [['impacto'], ['garra', 3], '#ff8379'], [t, q] = f[k];
+  if (semAcento(golpe) === semAcento(ch.f)) return { cor: f[2], svg: marca(ch.m[0], ch.m[1], n + 'especial') };
   return { cor: f[2], svg: marca(t, q, n + k) };
 }
 

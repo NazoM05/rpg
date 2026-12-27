@@ -123,7 +123,7 @@ const MUNDOS = {
   },
 };
 
-Object.assign(MUNDOS, MAIS_MUNDOS);
+Object.assign(MUNDOS, MAIS_MUNDOS); for (const k in CHEFES_MUNDO) MUNDOS[k].chefes = CHEFES_MUNDO[k];
 
 const T = {
   missoes: [
@@ -227,7 +227,7 @@ function rolar(lados, qtd = 1, mais = 0) {
   return { nome: `${q}d${lados}${m ? (m > 0 ? ' + ' : ' − ') + Math.abs(m) : ''}`, dados, total: dados.reduce((a, b) => a + b, m) };
 }
 const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const mundoDe = s => s.mundo.base ? { ...MUNDOS[s.mundo.base], ...s.mundo } : MUNDOS[s.mundo.id];
+const mundoDe = s => s.mundo.base ? { ...MUNDOS[s.mundo.base], ...(s.mundo.inimigos ? { chefes: [] } : {}), ...s.mundo } : MUNDOS[s.mundo.id];
 
 // "o lobo" -> "do lobo", "no lobo", "ao lobo", "pelo lobo"
 function artigo(k, nome) {
@@ -295,13 +295,14 @@ function registra(s, d) {
 let chamado = null; // pessoa citada na ação digitada: é com ela que a conversa começa
 let dica = null; // perícia e objeto da ação digitada, usados pelo próximo teste
 function teste(s, a, cd = cdDe(s), per = '', us = '') {
+  const ch = chefeDe(s); if (ch) { if (ch.r[0] === 'esquiva' && ch.r[1] === a) cd += 3; if (s.cena.zonzo) { cd += 3; s.cena.zonzo = 0; } }
   const g = dica && s.guardado && s.guardado.a === a ? s.guardado : null; if (g) s.guardado = null;
   if (dica && PERICIAS[dica.per] === a) per = dica.per;
   const n = g ? g.n : rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, aj = ajuste(s, a, per), tot = n + base + itens + aj.v;
   const d = { titulo: per || ATR[a], atr: ATR[a], n, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica && dica.us || us };
   if (aj.t) Object.assign(d, { aj: aj.v, ajt: aj.t }); if (g) d.guardado = 1;
   dica = null; if (n === 1 || n === 20) criticos.push({ bom: n === 20, luta: s.cena.t === 'luta' });
-  return registra(s, d);
+  const r = registra(s, d); if (!r.ok && ch && ch.r[0] === 'refaz') curaChefe(s, 2 + Math.floor(s.cap / 3)); return r;
 }
 // ----- 1 e 20 naturais do herói: o preço ou o prêmio vem no fim do turno, por cima do resultado normal.
 let criticos = [];
@@ -330,16 +331,39 @@ function perde1(s) {
   const h = s.h, n = h.trof.length + h.bolsa.length; if (!n) { if (h.ouro) ouro(s, -Math.ceil(h.ouro / 2)); return; }
   const k = rnd(n), x = k < h.trof.length ? h.trof.splice(k, 1)[0].n : h.bolsa.splice(k - h.trof.length, 1)[0]; diz(s, `Você perde: ${x}`, 'ruim');
 }
-// Vez do inimigo: d20 + ataque contra a Defesa do herói. extra: guarda aberta depois de uma falha.
-function ataque(s, extra = 0) {
+// ----- Chefes: regra própria, golpe especial anunciado um turno antes e segunda fase na metade da vida. Fichas em chefes.js.
+const chefeDe = s => s.cena.t === 'luta' && s.cena.chefe ? fichaChefe(s.cena.ini) : null, regraChefe = f => REGRAS_CHEFE[f.r[0]](f.r[1]);
+function curaChefe(s, n) { const c = s.cena, v = Math.min(n, c.max - c.pv); if (v > 0) { c.pv += v; diz(s, `${artigo('O', c.ini)} recupera ${v} de vida.`, 'ruim'); } }
+function viraFase(s, f) {
+  const c = s.cena; if (c.t !== 'luta' || c.fase || !c.pv || c.pv > c.max / 2) return;
+  c.fase = 1; c.aberta = 0; diz(s, f.meio); diz(s, 'Segunda fase: o golpe especial vem com mais frequência.', 'ruim');
+}
+// Dano do herói depois da regra do chefe.
+function filtraDano(s, f, a, d) {
+  const c = s.cena, r = f.r[0], repetiu = r === 'decora' && c.ult === a; c.ult = a;
+  if (r === 'casca' && !c.aberta) { if (a === f.r[1]) { c.aberta = 1; diz(s, 'A casca se quebra: agora todo golpe entra inteiro.', 'ok'); } else { diz(s, `A casca segura metade do golpe. Só ${ATR[f.r[1]]} a quebra.`, 'ruim'); return Math.ceil(d / 2); } }
+  if (repetiu) { diz(s, 'O golpe já é conhecido e perde metade da força. Troque de atributo.', 'ruim'); return Math.ceil(d / 2); }
+  return d;
+}
+// Vez do inimigo: d20 + ataque contra a Defesa do herói. extra: guarda aberta depois de uma falha. seguido: segundo golpe da mesma vez.
+function ataque(s, extra = 0, seguido = false) {
   const c = s.cena; if (c.t !== 'luta') return;
+  const f = chefeDe(s), forte = !!(f && c.prep);
+  if (forte) { c.prep = 0; extra += 3; } else if (f && !seguido) {
+    c.tv = (c.tv || 0) + 1; if ((c.fase ? c.tv % 2 === 0 : c.tv % 3 === 2)) { c.prep = 1; diz(s, f.prep); return diz(s, `Golpe especial a caminho: ${f.f}. Acerte com ${contraChefe(f)} para quebrar.`, 'ruim'); }
+  }
   const g = fichaInimigo(c.ini).g, base = 2 + Math.min(6, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0) + (s.tensao > 6 ? 1 : 0), n = rola20(s), tot = n + base + extra, dt = defesa(s);
-  c.golpe = g[sorteia(s, 'golpe', g)];
+  c.golpe = forte ? f.f : g[sorteia(s, 'golpe', g)];
   const r = registra(s, { titulo: artigo('O', c.golpe), quem: c.ini, atr: 'Ataque', n, base, itens: extra, extra: 1, tot, dt, ok: n === 20 || (n > 1 && tot >= dt) });
   if (r.crit) fala(s, 'iniCrit', INI_CRITICO); else if (r.desastre) fala(s, 'iniDes', INI_DESASTRE); else if (r.ok) fala(s, 'iniOk', INI_ACERTA); else fala(s, 'iniErra', INI_ERRA);
-  if (r.ok) dano(s, (1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0)) * (r.crit ? 2 : 1));
+  if (r.ok) dano(s, (1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0) + (forte ? 3 + Math.floor(s.cap / 3) : 0) + (f && f.r[0] === 'furia' ? Math.floor((1 - c.pv / c.max) * 4) : 0)) * (r.crit ? 2 : 1));
+  if (r.ok && f && s.cena === c) {
+    if (f.r[0] === 'cobra') { if (s.h.ouro) ouro(s, -Math.min(s.h.ouro, 3 + s.cap)); else curaChefe(s, 4); }
+    if (f.r[0] === 'zonzo') { c.zonzo = 1; diz(s, 'Você perde o equilíbrio: o próximo teste fica 3 pontos mais difícil.', 'ruim'); }
+  }
   if (r.crit) mudaTensao(s, 2);
-  if (r.desastre && s.cena === c) { const v = 3 + rnd(6) + Math.floor(s.cap / 2); c.pv = Math.max(0, c.pv - v); diz(s, `${artigo('O', c.ini)} se fere no próprio erro: perde ${v} de vida.`, 'ok'); if (!c.pv) { c.t = 'caido'; fala(s, 'caiu', T.caiu); } }
+  if (r.desastre && s.cena === c) { const v = 3 + rnd(6) + Math.floor(s.cap / 2); c.pv = Math.max(0, c.pv - v); diz(s, `${artigo('O', c.ini)} se fere no próprio erro: perde ${v} de vida.`, 'ok'); if (!c.pv) { c.t = 'caido'; fala(s, 'caiu', T.caiu); } else if (f) viraFase(s, f); }
+  if (r.ok && f && f.r[0] === 'dobro' && !forte && !seguido && s.cena === c) ataque(s, 0, true);
 }
 function xp(s, n) {
   s.h.xp += n;
@@ -395,7 +419,7 @@ function novaMissao(s) {
   const lug = (s.lug + 1 + rnd(w.lugares.length - 1)) % w.lugares.length;
   const m = chefao ? T.vilao : T.missoes[sorteia(s, 'missoes', T.missoes)];
   s.pist = 0;
-  s.miss = { npc: sorteia(s, 'npc', w.npcs), lug, tes: w.tesouros[r][0], alvo: chefao ? w.vil[0] : w.inimigos[sorteia(s, 'alvo', w.inimigos)][0], chefao };
+  s.miss = { npc: sorteia(s, 'npc', w.npcs), lug, tes: w.tesouros[r][0], alvo: chefao ? w.vil[0] : w.chefes.length ? w.chefes[sorteia(s, 'chefe', w.chefes)][0] : w.inimigos[sorteia(s, 'alvo', w.inimigos)][0], chefao };
   s.cena = { t: 'local' };
   // O lugar da missão é onde o alvo está, não onde o herói está.
   cartaoLugar(s, lug); cartaoNpc(s, s.miss.npc); const pos = s.lug; s.lug = lug;
@@ -407,12 +431,13 @@ function novaMissao(s) {
   diz(s, `Objetivo: ${s.miss.obj}. Reúna 3 pistas.`, 'ganho'); anota(s, `Nova missão: ${s.miss.obj}`);
 }
 function luta(s, nome, chefe) {
-  const w = mundoDe(s), i = w.inimigos.find(x => x[0] === nome) || w.vil;
-  const pv = Math.round(Math.min(34, 7 + s.cap * 2) * (chefe ? 1.7 : 1));
+  const w = mundoDe(s), i = seres(w).find(x => x[0] === nome) || w.vil;
+  const pv = Math.round(Math.min(34, 7 + s.cap * 2) * (chefe ? 2.4 : 1));
   s.cena = { t: 'luta', ini: nome, pv, max: pv, chefe: !!chefe };
   if (!chefe) fala(s, 'entrada', T.entrada);
   s.log.push({ k: 'ini', t: nome, chefe: !!chefe, pv });
   diz(s, `{O:ini} está diante de você. ${i[1]}`);
+  if (chefe) { const f = fichaChefe(nome); diz(s, `Regra do chefe: ${regraChefe(f)}.`, 'ganho'); diz(s, `Golpe especial: ${f.f}. Quando o preparo começar, acerte com ${contraChefe(f)} para quebrar.`, 'ganho'); }
 }
 function encontro(s) {
   const w = mundoDe(s), r = rnd(100);
@@ -518,8 +543,13 @@ function consequencia(s, a, r, efeito, machuca, jaContada) {
   if (efeito === 'pista') pista(s, jaContada);
 }
 function golpeia(s, a, crit, mais = 0, guarda = 0) {
-  const c = s.cena, d = Math.max(1, 2 + rnd(6) + bonus(s, a) + mais) * (crit ? 2 : 1);
+  const c = s.cena, f = chefeDe(s); let d = Math.max(1, 2 + rnd(6) + bonus(s, a) + mais) * (crit ? 2 : 1); if (f) d = filtraDano(s, f, a, d);
   c.pv = Math.max(0, c.pv - d); diz(s, `${artigo('O', c.ini)} perde ${d} de vida.`, 'ok');
+  if (f && c.pv) {
+    const quebra = c.prep && (crit || f.c.includes(a)); if (quebra) c.prep = 0; viraFase(s, f);
+    if (f.r[0] === 'espinho' && f.r[1] === a && dano(s, 2 + Math.floor(s.cap / 4))) return;
+    if (quebra && !crit) return diz(s, `Você quebra o preparo, e ${c.ini} perde a vez.`, 'ok');
+  }
   if (c.pv && crit) return diz(s, `${artigo('O', c.ini)} fica sem reação e perde a vez.`, 'ok');
   if (c.pv) return ataque(s, -guarda); c.t = 'caido'; fala(s, 'caiu', T.caiu);
 }
@@ -815,7 +845,7 @@ function preparaIA(s, texto, modo = 'agir', pedida = '') {
     acao: texto, modo, cena: c.t,
     mundo: `${w.nome}. ${w.desc}`, lugar: w.lugares[s.lug].join(': '), objetivo: s.miss.obj,
     heroi: `${s.h.nome}, ${CLASSES[s.h.classe].n}. Forte: ${CLASSES[s.h.classe].mais} Fraqueza: ${CLASSES[s.h.classe].menos} ${ORIGENS[s.h.origem].t} Aparência: ${s.h.desc || 'não descrita'}. Reputação ${reputacao(s)}.`, estado: estadoPara(s), memoria: { essencial: s.mem.ess, resumo: s.mem.longa }, cartoes: cartoesDoTurno(s, texto).map(c => ({ nome: c.n, tipo: TIPOS_CARTAO[c.tipo], texto: c.t })),
-    presente: c.t === 'luta' || c.t === 'caido' ? `${c.ini}, inimigo, ${Math.round(c.pv / c.max * 100)}% da vida` : c.t === 'npc' ? w.npcs[c.npc].slice(0, 2).join(': ') : 'ninguém em especial',
+    presente: c.t === 'luta' || c.t === 'caido' ? `${c.ini}, ${c.chefe ? `chefe do capítulo (${regraChefe(fichaChefe(c.ini))}${c.prep ? `; está preparando ${fichaChefe(c.ini).f}` : ''})` : 'inimigo'}, ${Math.round(c.pv / c.max * 100)}% da vida` : c.t === 'npc' ? w.npcs[c.npc].slice(0, 2).join(': ') : 'ninguém em especial',
     periciaRolada: s.guardado ? s.guardado.per || ATR[s.guardado.a] : pedida, orientacoes: s.guia || [],
     limites: { evitar: s.limites.evitar.map(k => LIMITES[k][0]), outros: s.limites.livre, tom: TONS[s.limites.tom] },
     opcoes: modo !== 'agir' || s.guardado || pedida ? [] : semRisco(s, texto).map(o => ({ id: o.id, texto: o.l })),
@@ -829,7 +859,7 @@ function aplicaIA(s, texto, resposta, modo = 'agir', pedida = '') {
   if (!r || modo === 'guiar' && !r.sucesso.narracao) return false;
   const antes = s.cena.t, lug = s.lug, desde = s.log.length, cap = s.cap, { per, a } = periciaDoTurno(s, texto, modo, pedida || r.pericia);
   // As três sugestões só valem se a cena continua a mesma depois do resultado.
-  const fecha = f => { s.esc = v.r && f && s.cena.t === antes && s.lug === lug ? { t: antes, l: f.escolhas, p: f.testes } : null; fechaTurno(s, desde); return true; };
+  const fecha = f => { s.esc = v.r && f && !s.cena.prep && s.cena.t === antes && s.lug === lug ? { t: antes, l: f.escolhas, p: f.testes } : null; fechaTurno(s, desde); return true; };
   s.esc = null; s.log.push(falado(texto, modo));
   if (modo === 'guiar') { s.log.push({ k: 'ganho', t: 'Sem teste: orientação ao mestre' }, { k: 'n', t: r.sucesso.narracao }); guarda5(s, texto); if (v.r) aplicaDelta(s, r.sucesso.delta, 'neutro'); return fecha(r.sucesso); }
   if (r.opcao) { diz(s, 'Sem teste: ação sem risco', 'ganho'); s.log.push({ k: 'n', t: r.sucesso.narracao }); aplicaDelta(s, r.sucesso.delta, 'neutro'); if (s.cena.t === antes) executa(s, r.opcao); return fecha(null); }
