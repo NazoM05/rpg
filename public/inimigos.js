@@ -96,4 +96,8 @@ const GENERICO = { g: ['um golpe pesado', 'um ataque surpresa'], d: [['Fragmento
   s: () => corpo({ a: '#3a3545', b: '#211e2a', p: '#17151d', manto: 1 }) + v('M42 36Q40 8 60 6Q80 8 78 36Q82 50 74 56Q46 60 46 56Q38 50 42 36Z', '#2b2735') + v('M50 28Q60 20 70 28Q70 44 60 46Q50 44 50 28Z', '#08070b') + olhos('#ff6a4a', 34, 4.5, 2.2) + t('M85 98L104 60', '#aab2bb', 5) };
 const semArtigo = n => n.replace(/^(os?|as?) /i, '');
 const fichaInimigo = nome => { const n = semArtigo(nome); return Object.keys(INIMIGOS).includes(n) ? INIMIGOS[n] : GENERICO; };
-const spriteInimigo = nome => { const f = fichaInimigo(nome); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 142">${f.semSombra ? '' : '<ellipse cx="60" cy="133" rx="42" ry="7" fill="#000" opacity=".45"/>'}${f.s()}</svg>`; };
+// Cada desenho é um quadro de 120x142 de inimigos.webp, 8 por linha. Mudou um campo s ou a ordem: rode ferramentas/pixel.py.
+const spriteInimigo = nome => {
+  const f = fichaInimigo(nome), k = PIXEL.indexOf(f === GENERICO ? '' : semArtigo(nome)), svg = (x, y, d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} 120 142" style="overflow:hidden">${d}</svg>`;
+  return k < 0 ? svg(0, 0, f.s()) : svg(k % 8 * 120, (k >> 3) * 142, `<image href="inimigos.webp" width="960" height="${Math.ceil(PIXEL.length / 8) * 142}" style="image-rendering:pixelated"/>`);
+};
