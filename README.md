@@ -19,6 +19,23 @@ Web Service Node, comando de início `node servidor.js`, variável de ambiente `
 
 A mesa de dados (d4 a d100) fica no botão com o ícone de d20 e na tela inicial.
 
+## Voz
+
+| Arquivo | O que tem |
+| --- | --- |
+| `public/voz.js` | Serviços sem tela: `useTextToSpeech`, `useSpeechToText`, `motorServidor`, `motorNavegador`, `normalizaRPG` |
+| `public/voz-ui.js` | Componentes: `NarrationPlayer`, `AutoNarrateToggle`, `VoiceRecorderButton`, `VoiceSettingsModal`, `Aviso` |
+| `servidor.js` | `GET/POST /api/voz` (fala) e `POST /api/transcribe` (WAV para texto) |
+
+O primeiro provedor com chave é usado, e o seguinte entra se ele falhar. Sem nenhum, o navegador fala e ouve sozinho.
+
+- Fala: ElevenLabs (`ELEVENLABS_API_KEY` e `ELEVENLABS_VOZ_EPICO`, `ELEVENLABS_VOZ_MISTERIOSO`, `ELEVENLABS_VOZ_CALMO` com os IDs das vozes), depois Gemini (`GEMINI_API_KEY`; modelo em `GEMINI_TTS`).
+- Transcrição: Groq (`GROQ_API_KEY`), OpenAI (`OPENAI_API_KEY`), depois Gemini.
+- Outro provedor: acrescente uma função em `FALAS` (texto, estilo -> `{ tipo, dados }`) ou em `OUVIDOS` (WAV -> texto). A tela não muda.
+- A OpenAI anunciou o fim de `/audio/speech` para 6/1/2027, por isso ela não está em `FALAS`.
+
+O microfone só funciona em HTTPS ou em localhost.
+
 ## Testar
 
 `node teste.js`

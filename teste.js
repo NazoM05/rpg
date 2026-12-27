@@ -55,6 +55,11 @@ for (const mau of ['"/><script>', '__proto__', 'constructor', 7, null, {}]) {
   const svg = M.desenhar(M.lerRetrato('x', 1, { g: mau, pele: mau, corCabelo: mau, cabelo: mau, corOlhos: mau, barba: mau, corBarba: mau, traje: mau, corRoupa: mau, corChapeu: mau, arma: mau, corpo: mau, sinais: mau }));
   assert(!/script|undefined|NaN|function|\[object/.test(svg));
 }
+// Voz: dados falados viram notação, e o WAV sai com cabeçalho e tamanho certos.
+const V = new Function('window', fs.readFileSync(__dirname + '/public/voz.js', 'utf8') + ';return {normalizaRPG,partesDaFala,fazWav}')({});
+for (const [a, b] of [['rolar de vinte de investigação', 'rolar d20 de investigação'], ['Rolar d 20 de investigação.', 'Rolar d20 de investigação.'], ['rolo dois dê seis de dano', 'rolo 2d6 de dano'], ['jogo um dado de 12', 'jogo um dado d12'], ['quero rolar um D20', 'quero rolar um d20'], ['ataco com a espada longa', 'ataco com a espada longa'], ['fujo de oito lobos', 'fujo de oito lobos'], ['mais de 20 inimigos', 'mais de 20 inimigos'], ['3 d 8 de cura', '3d8 de cura'], ['peço ajuda de seis guardas', 'peço ajuda de seis guardas']]) assert.equal(V.normalizaRPG(a), b);
+const longo = 'Uma frase curta. ' + 'palavra '.repeat(80) + '. "Fim?"', ps = V.partesDaFala(longo); assert(ps.every(x => x.length <= 180)); assert.equal(ps.join(''), longo.trim());
+const w = V.fazWav([new Float32Array(48000).fill(.5)], 48000); assert.equal(w.size, 44 + 32000);
 console.log({ n, cenas, maxCap, mediaCap: caps / 100 });
 const ds = ['cara moreno, barba por fazer, cabelo preto, moletom cinza', 'homem negro forte, dreads, cavanhaque, jaqueta preta', 'samurai com máscara, armadura vermelha, katana', 'rapaz branco de cabelo raspado, boné azul, camiseta branca', 'homem gordo de bigode, terno preto', 'lobisomem de cabelo castanho longo, machado', 'elfa de cabelo prateado, arco, capa verde', 'mago velho de barba longa branca, chapéu azul, cajado', 'Orc careca com presas, armadura prata, sério', 'Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz', 'mulher magra de coque, óculos', 'homem, capuz preto, espada'];
 fs.writeFileSync('/tmp/retratos.html', '<body style="margin:0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px">' + ds.map((d, i) => M.desenhar(M.lerRetrato(d, i + 1))).join(''));
