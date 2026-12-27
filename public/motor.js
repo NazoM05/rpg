@@ -283,9 +283,11 @@ const cdDe = s => Math.min(16, 10 + Math.floor(s.cap / 2));
 
 // Todo d20 da aventura sai daqui. Depois de desfazer ou refazer, os mesmos resultados voltam na mesma ordem.
 function rola20(s) { const n = s.fila && s.fila.length ? s.fila.shift() : 1 + rnd(20); if (s.ant) s.ant.dados.push(n); return n; }
+// Um d20, ou dois com vantagem ou desvantagem. O dado que não valeu vai junto, para o cartão mostrar.
+function rolaCom(s, v) { const a = rola20(s); if (!v) return { n: a }; const b = rola20(s); return { n: v > 0 ? Math.max(a, b) : Math.min(a, b), n2: v > 0 ? Math.min(a, b) : Math.max(a, b), van: v }; }
 // Fato que entra no diário e nos resumos.
 const anota = (s, t) => { s.fatos++; s.diario.push({ c: s.cap, t: encher(s, t) }); if (s.diario.length > 300) s.diario.shift(); };
-const defesa = s => 10 + bonus(s, 'Agi') + ajuste(s, 'Agi', '').v + (temTipo(s.h, 'pesada') ? 2 : 0) + (s.cena.cb && s.cena.cb.heroi.defende ? GUARDA : 0);
+const defesa = s => 10 + bonus(s, 'Agi') + ajuste(s, 'Agi', '').v + (temTipo(s.h, 'pesada') ? 2 : 0) - (nFaixa(s.h) > 1 ? 2 : 0) + (s.cena.cb && s.cena.cb.heroi.defende ? GUARDA : 0);
 
 // d guarda tudo o que o cartão do dado mostra; t é a mesma coisa em texto, para o histórico e a IA.
 function registra(s, d) {
@@ -301,9 +303,9 @@ function teste(s, a, cd = cdDe(s), per = '', us = '') {
   const cb = s.cena.t === 'luta' && s.cena.cb; if (cb && per !== 'Fuga') { cd += cb.ca - cdDe(s) + (cb.inimigo.defende ? 2 : 0); cb.inimigo.defende = 0; }
   const g = dica && s.guardado && s.guardado.a === a ? s.guardado : null; if (g) s.guardado = null;
   if (dica && PERICIAS[dica.per] === a) per = dica.per;
-  const n = g ? g.n : rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, aj = ajuste(s, a, per); if (cb && cb.foco) { cb.foco = 0; aj.v += LEITURA; aj.t = [aj.t, `+${LEITURA} por ter defendido`].filter(Boolean).join(', '); }
+  const dd = g ? { n: g.n, ...(g.van ? { n2: g.n2, van: g.van } : {}) } : rolaCom(s, vantagemDe(s, a, per)), n = dd.n, base = s.h.at[a], itens = bonus(s, a) - base, aj = ajuste(s, a, per); if (cb && cb.foco) { cb.foco = 0; aj.v += LEITURA; aj.t = [aj.t, `+${LEITURA} por ter defendido`].filter(Boolean).join(', '); }
   const tot = n + base + itens + aj.v; if (cb) cb.folga = tot - cd;
-  const d = { titulo: per || ATR[a], atr: ATR[a], n, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica && dica.us || us };
+  const d = { titulo: per || ATR[a], atr: ATR[a], ...dd, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica && dica.us || us };
   if (aj.t) Object.assign(d, { aj: aj.v, ajt: aj.t }); if (g) d.guardado = 1;
   dica = null; if (n === 1 || n === 20) criticos.push({ bom: n === 20, luta: s.cena.t === 'luta' });
   const r = registra(s, d); if (!r.ok && ch && ch.r[0] === 'refaz') curaChefe(s, 2 + Math.floor(s.cap / 3)); return r;
@@ -483,7 +485,7 @@ function opcoes(s) {
     { id: 'For', l: 'Atacar com força', a: 'For', i: 'atacar' }, { id: 'Agi', l: 'Golpe rápido', a: 'Agi', i: 'esconder' },
     { id: 'Men', l: 'Explorar uma fraqueza', a: 'Men', i: 'investigar' }, { id: 'Pre', l: 'Intimidar', a: 'Pre', i: 'conversar' },
     ...especial(s), ...(c.cb ? [{ id: 'defender', l: 'Defender', i: 'defender' }] : []),
-    { id: 'fugir', l: 'Fugir', a: 'Agi', per: 'Fuga', i: 'fugir' }, ...cura];
+    ...(faixaDe(s.h).k === 'preso' ? [] : [{ id: 'fugir', l: 'Fugir', a: 'Agi', per: 'Fuga', i: 'fugir' }]), ...cura];
   if (c.t === 'derrota') return opcoesDerrota(s);
   if (c.t === 'caido') return [{ id: 'poupar', l: 'Poupar e ficar com um drop comum', i: 'ajudar' }, { id: 'fim', l: 'Acabar com isso e revistar tudo', i: 'atacar' }];
   if (c.t === 'perigo') { const p = w.perigos[c.i]; return [1, 2].map(k => ({ id: 'p' + k, l: p[k][0], a: p[k][1], i: { For: 'atacar', Agi: 'fugir', Men: 'investigar', Pre: 'conversar' }[p[k][1]] })); }
@@ -585,6 +587,8 @@ function executa(s, id) {
   }
   if (id === 'sair') { diz(s, { npc: 'Vocês se despedem, e cada um volta aos próprios problemas.', loja: 'Você agradece e segue.', ferreiro: 'O martelo volta a bater antes de você cruzar a porta.', enigma: 'Há perguntas que podem esperar.', viagem: 'Melhor ficar mais um pouco.' }[c.t]); return local(s); }
   if (c.t === 'local') {
+    // Carga demais: não dá um passo para fora daqui.
+    if (faixaDe(s.h).k === 'preso' && (id === 'viajar' || id === 'climax' && s.lug !== s.miss.lug)) { fala(s, 'preso2', NAO_ANDA); return diz(s, `Carga ${cargaDe(s.h)} de ${cargaMax(s.h)}. Largue algo no inventário para seguir.`, 'ruim'); }
     if (id === 'explorar') {
       const r = teste(s, 'Men', cdDe(s), 'Investigação'); if (r.ok) { fala(s, 'ambiente', w.ambiente); if (r.crit) return; return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada); }
       fala(s, 'explorarRuim', T.explorarRuim);
@@ -613,7 +617,7 @@ function executa(s, id) {
       s.cena = { t: 'ferreiro' }; fala(s, 'ferreiro', FERREIRO); return diz(s, s.h.itens.length > 1 ? '"Traga duas peças. Eu devolvo uma, com a força das duas."' : '"Para mesclar, preciso de duas peças com benefício. Volte quando tiver."');
     }
     if (id === 'descansar') {
-      fala(s, 'descanso', T.descanso); mudaTensao(s, -2);
+      fala(s, 'descanso', T.descanso); mudaTensao(s, -2); if (s.h.fad) { s.h.fad = 0; diz(s, 'A fadiga passa.', 'ok'); }
       const mato = s.h.classe === 'sobrevivente'; if (rnd(mato ? 12 : 4) === 0) return luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]);
       s.h.pv = Math.min(s.h.max, s.h.pv + Math.ceil(s.h.max * (mato ? .85 : .6)));
       return diz(s, `Vida: ${s.h.pv} de ${s.h.max}`, 'ok');
@@ -623,7 +627,8 @@ function executa(s, id) {
   if (c.t === 'viagem') {
     s.lug = +id.slice(2); local(s); cartaoLugar(s, s.lug); anota(s, `Viajou ${artigo('a', w.lugares[s.lug][0])}`);
     fala(s, 'chega', T.chega); diz(s, w.lugares[s.lug][1] + ' ' + w.clima[sorteia(s, 'clima', w.clima)]);
-    if (rnd(s.h.classe === 'sobrevivente' ? 10 : 4) === 0) encontro(s);
+    const fx = faixaDe(s.h); if (fx.k === 'esmagado') { s.h.fad = Math.min(FADIGA_MAX, (s.h.fad || 0) + 1); diz(s, `O peso cobra a viagem. Fadiga ${s.h.fad}: −${pesoFadiga(s.h)} em testes físicos até você descansar.`, 'ruim'); }
+    if (rnd(s.h.classe === 'sobrevivente' ? 6 + fx.perigo : fx.perigo) === 0) encontro(s);
     return;
   }
   if (c.t === 'luta') {
@@ -695,13 +700,16 @@ function executa(s, id) {
     }
   }
 }
+const NAO_ANDA = ['Você ajeita as alças, dá um passo e para. O corpo inteiro diz que não.', 'A bagagem puxa para trás com mais força do que você puxa para a frente.', 'Você sai do lugar por um instante. O peso traz você de volta.'];
+// Avisa quando a carga muda para uma faixa ruim, ou quando sai dela.
+function avisaCarga(s) { const h = s.h, n = nFaixa(h), antes = h.fx === undefined ? 1 : h.fx; h.fx = n; if (n > 1 && n > antes) diz(s, `${FAIXAS[n].n}: carga ${cargaDe(h)} de ${cargaMax(h)}. ${FAIXAS[n].t}`, 'ruim'); else if (antes > 1 && n < 2) diz(s, 'O peso voltou ao normal.', 'ok'); }
 const reputacao = s => s.rep <= -5 ? 'temida' : s.rep < 0 ? 'duvidosa' : s.rep < 3 ? 'desconhecida' : s.rep < 9 ? 'respeitada' : 'lendária';
 
 function novoJogo({ mundo, nome, classe, origem, desc, semente, foto, tracos, limites }) {
   const C = CLASSES[classe], at = { ...C.at }; at[ORIGENS[origem].a]++; const vida = vidaMax({ at, niv: 1 });
   const s = {
     v: FORMATO, guia: [], fila: [], diario: [], cartoes: [], mem: memoriaNova(), turnos: 0, fatos: 0, sess: null, sessoes: [], limites: limites || { evitar: [], livre: '', tom: 'normal' }, mundo, tensao: 2, relogios: [], missoes: [], npcs: [], notas: {}, esc: null, cap: 1, pist: 0, rep: 0, rel: {}, poup: [], rec: {}, log: [], cena: { t: 'local' },
-    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: vida, max: vida, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, moch: 0, itens: [{ n: C.item[0], a: C.item[1] }], trof: [], bolsa: [] },
+    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: vida, max: vida, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, moch: 0, fad: 0, itens: [{ n: C.item[0], a: C.item[1] }], trof: [], bolsa: [] },
   };
   const w = mundoDe(s);
   s.lug = rnd(w.lugares.length); cartaoLugar(s, s.lug);

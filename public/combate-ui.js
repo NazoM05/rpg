@@ -24,15 +24,15 @@ function PainelLuta(raiz, acoes) {
   function mostraDado(d) { // resultado parado: o mesmo d20 dos cartões da conversa
     const bom = d.quem ? !d.ok : d.ok; dado.className = 'cb-dado tem ' + (bom ? 'bom' : 'mau') + (d.n === 20 || d.n === 1 ? ' crit' : ''); face.innerHTML = acoes.d20(d.n, !bom);
     sentenca.textContent = d.quem ? (d.n === 20 ? 'Crítico em você' : d.ok ? 'Acertou você' : 'Errou você') : d.n === 20 ? 'Crítico!' : d.n === 1 ? 'Falha crítica' : d.titulo === 'Fuga' ? d.ok ? 'Escapou' : 'Não escapou' : d.ok ? 'Acertou' : 'Errou';
-    conta.textContent = `${d.n} ${sinal(d.tot - d.n)} = ${d.tot} contra ${d.quem ? 'Defesa' : d.titulo === 'Fuga' ? 'DT' : 'CA'} ${d.dt}`;
+    conta.textContent = `${d.van ? `${d.n} e ${d.n2}: ` : ''}${d.n} ${sinal(d.tot - d.n)} = ${d.tot} contra ${d.quem ? 'Defesa' : d.titulo === 'Fuga' ? 'DT' : 'CA'} ${d.dt}`;
   }
   const RESUMO = { For: 'Atacar', Agi: 'Golpe rápido', Men: 'Achar fraqueza', Pre: 'Intimidar', defender: 'Defender', fugir: 'Fugir' };
   function acao(s, o) {
     const c = s.cena, fim = c.t !== 'luta', t = testeDe(s, o), arma = o.a && o.id !== 'fugir' ? armaDoBotao(s, o.id) : '', b = bt('', () => acoes.joga(o.id)), f = c.prep ? fichaChefe(c.ini).c : [];
     b.dataset.id = o.id; b.disabled = preso || !!o.falta; b.innerHTML = o.id === 'defender' ? ic('escudo') : t ? icT(t) : ic(o.i);
-    const n = t ? sinal(bonus(s, t.a) + ajuste(s, t.a, t.per).v) : '', sub = fim ? o.d || '' : o.id === 'cura' ? '×' + s.h.cura : o.id === 'defender' ? `Defesa +${GUARDA}` : [n, arma].filter(Boolean).join(' ');
+    const va = t ? vantagemDe(s, t.a, t.per) : 0, n = t ? sinal(bonus(s, t.a) + ajuste(s, t.a, t.per).v) + (va ? va > 0 ? ' ▲' : ' ▼' : '') : '', sub = fim ? o.d || '' : o.id === 'cura' ? '×' + s.h.cura : o.id === 'defender' ? `Defesa +${GUARDA}` : [n, arma].filter(Boolean).join(' ');
     b.append(e('span', '', fim ? o.l : o.id === 'esp' ? o.l : o.id === 'cura' ? 'Curar' : RESUMO[o.id] || o.l), e('small', '', sub));
-    if (!fim) b.setAttribute('aria-label', o.l + (t ? `, teste de ${ATR[t.a]} ${n}` : '') + (arma ? `, com ${arma}` : '')); if (o.a && o.id !== 'fugir' && f.includes(o.a)) { b.classList.add('quebra'); b.setAttribute('aria-label', b.getAttribute('aria-label') + ', quebra o golpe especial'); } if (fim && o.id !== 'poupar') b.classList.add('forte-b');
+    if (!fim) b.setAttribute('aria-label', o.l + (t ? `, teste de ${ATR[t.a]} ${n.slice(0, 3).trim()}${va ? ', com ' + VANTAGEM[va] : ''}` : '') + (arma ? `, com ${arma}` : '')); if (o.a && o.id !== 'fugir' && f.includes(o.a)) { b.classList.add('quebra'); b.setAttribute('aria-label', b.getAttribute('aria-label') + ', quebra o golpe especial'); } if (fim && o.id !== 'poupar') b.classList.add('forte-b');
     return b;
   }
   // Retrato fiel do estado. Durante a animação só os números sobem e descem; no fim, tudo volta a sair daqui.
@@ -49,7 +49,7 @@ function PainelLuta(raiz, acoes) {
       pv = [h.pv, c.pv]; const ls = s.log.slice(inicioLuta(s) + 1); log.textContent = ''; linhasRegistro(ls).slice(-60).forEach(anota1); const ult = ls.map(l => l.k).lastIndexOf('eu'), n = ls.slice(ult + 1).filter(l => l.k === 'n'); narra.textContent = n.map(l => l.t).join(' '); const d = ls.filter(l => l.d).pop(); if (d && !dado.classList.contains('tem')) mostraDado(d.d);
     }
     const foco = raiz.contains(document.activeElement) && document.activeElement.dataset.id, o = opcoes(s), acha = i => o.find(x => x.id === i), falta = (i, l, k) => acha(i) || { id: i, l, i: k, falta: 1 };
-    const l = c.t === 'luta' ? [...['For', 'Agi', 'Men', 'Pre', 'esp', 'defender'].map(acha).filter(Boolean), falta('cura', `Usar ${w.cura}`, 'curar'), acha('fugir')] : o;
+    const l = c.t === 'luta' ? [...['For', 'Agi', 'Men', 'Pre', 'esp', 'defender'].map(acha).filter(Boolean), falta('cura', `Usar ${w.cura}`, 'curar'), falta('fugir', 'Fugir', 'fugir')] : o;
     botoes.textContent = ''; botoes.append(...l.map(x => acao(s, x))); extra.hidden = c.t !== 'luta' && !s.ant; forma.hidden = c.t !== 'luta'; extra.firstChild.textContent = c.t === 'luta' ? 'Outra ação…' : 'Mais'; campo.disabled = envia.disabled = pula.disabled = ocupado; volta.disabled = ocupado || !s.ant; if (foco) { const b = botoes.querySelector(`[data-id="${foco}"]`); if (b && !b.disabled) b.focus({ preventScroll: true }); }
   }
   function fecha() {

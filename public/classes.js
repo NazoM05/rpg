@@ -45,6 +45,21 @@ const cargaDe = h => h.itens.reduce((a, i) => a + cargaItem(i), 0) + h.bolsa.red
 // Mochila aumenta a capacidade, com teto. Força de item não conta: só a do herói.
 const MOCHILAS = [{ n: 'sem mochila', mais: 0 }, { n: 'mochila de couro', mais: 2, preco: 25 }, { n: 'mochila de viagem', mais: 4, preco: 60 }, { n: 'mochila de carga', mais: 8, preco: 140 }];
 const cargaMax = h => Math.max(6, 10 + 2 * h.at.For) + MOCHILAS[h.moch || 0].mais + (h.folga || 0);
+// ----- Faixas de carga. perigo: uma chance em N de encontro ao chegar de viagem.
+const FAIXAS = [
+  { k: 'leve', ate: .5, n: 'Leve', t: 'Vantagem em Furtividade e fuga.', perigo: 4 }, { k: 'normal', ate: 1, n: 'Normal', t: '', perigo: 4 },
+  { k: 'sobre', ate: 1.3, n: 'Sobrecarregado', t: 'Desvantagem em Destreza, −2 na Defesa e viagens mais arriscadas.', perigo: 3 },
+  { k: 'esmagado', ate: 1.6, n: 'Esmagado', t: 'Desvantagem em testes físicos e em toda a luta, −2 na Defesa e +1 de fadiga por viagem.', perigo: 2 },
+  { k: 'preso', ate: Infinity, n: 'Imóvel', t: 'Você não consegue viajar nem fugir. Largue algo no inventário.', perigo: 2 },
+];
+const nFaixa = h => { const r = cargaDe(h) / cargaMax(h); return FAIXAS.findIndex(f => r <= f.ate); }, faixaDe = h => FAIXAS[nFaixa(h)];
+const FISICOS = ['For', 'Con', 'Agi'], FADIGA_MAX = 6, pesoFadiga = h => Math.min(3, h.fad || 0);
+// Vantagem (1): dois d20, vale o maior. Desvantagem (-1): vale o menor. Nunca se soma a outro redutor de carga no mesmo teste.
+function vantagemDe(s, a, per) {
+  const k = faixaDe(s.h).k; if (k === 'leve') return ['Furtividade', 'Fuga'].includes(per) ? 1 : 0;
+  return k === 'sobre' ? a === 'Agi' ? -1 : 0 : k === 'esmagado' || k === 'preso' ? FISICOS.includes(a) || s.cena.t === 'luta' ? -1 : 0 : 0;
+}
+const VANTAGEM = { 1: 'vantagem', '-1': 'desvantagem' };
 // Regra de carga até o formato 5, só para a migração.
 const excessoAntigo = h => Math.max(0, h.itens.reduce((a, i) => a + (tipoItem(i.n) === 'pesada' ? 3 : 1), 0) + h.bolsa.length + h.trof.length - (6 + 2 * h.at.For + h.at.Con + (h.folga || 0)));
 // Muda atributos ou nível e leva a vida junto. A diferença preserva a vida de quem veio de uma versão antiga.
@@ -61,6 +76,6 @@ function ajuste(s, a, per) {
   if ((PERICIA_CLASSE[c] || []).includes(per) || c === 'ladino' && a === 'Agi' && s.cena.t === 'perigo' || c === 'pistoleiro' && per === 'Pontaria' && temTipo(h, 'fogo')) l.push([2, n]);
   if (c === 'mago' && a === 'Men' && temTipo(h, 'arcano')) l.push([1, 'item arcano']); if (c === 'clerigo' && a === 'Sab' && temTipo(h, 'sagrado')) l.push([1, 'item sagrado']);
   if (c !== 'guerreiro' && !CLASSES[c].antiga && temTipo(h, 'pesada') && (a === 'Agi' || a === 'Men' && (c === 'mago' || c === 'ocultista'))) l.push([-2, 'armadura pesada']);
-  if (a === 'Agi' && cargaDe(h) > cargaMax(h)) l.push([-2, 'excesso de carga']);
+  if (h.fad && FISICOS.includes(a)) l.push([-pesoFadiga(h), 'fadiga']);
   return { v: l.reduce((x, y) => x + y[0], 0), t: l.map(([v, t]) => `${v > 0 ? '+' : '−'}${Math.abs(v)} ${t}`).join(', ') };
 }
