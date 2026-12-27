@@ -286,7 +286,7 @@ function pinta() {
     const sp = ini.querySelector('.spr'), pv = c.ini + c.pv; if (ini.dataset.n !== c.ini) { ini.dataset.n = c.ini; sp.innerHTML = spriteInimigo(c.ini); } else if (ini.dataset.pv !== pv) { ini.classList.remove('leva'); void ini.offsetWidth; ini.classList.add('leva'); }
     ini.dataset.pv = pv; ini.classList.toggle('fora', c.t === 'caido'); ini.querySelector('span').textContent = `${artigo('O', c.ini)}: ${c.pv}/${c.max}`; ini.querySelector('i').style.width = c.pv / c.max * 100 + '%';
   } else ini.dataset.n = '';
-  const tres = escolhas(s), botao = o => { const b = cria('button', { type: 'button', className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => age(() => jogar(s, o.id), { op: o.id }) }); b.innerHTML = ic(o.i); return b; }, sub = o => o.a ? [cria('small', { textContent: ATR[o.a] + ' +' + bonus(s, o.a) })] : [];
+  const tres = escolhas(s), botao = o => { const b = cria('button', { type: 'button', className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => o.escrita ? envia(o.l, 'agir') : age(() => jogar(s, o.id), { op: o.id }) }); b.innerHTML = ic(o.i); return b; }, sub = o => o.a ? [cria('small', { textContent: ATR[o.a] + ' +' + bonus(s, o.a) })] : [];
   troca($('escolhas'), ...tres.map(o => { const b = botao(o); b.append(cria('span', { textContent: o.l }), ...sub(o)); return b; }));
   troca($('ops'), ...opcoes(s).filter(o => !tres.some(x => x.id === o.id)).map(o => { const b = botao(o); b.append(o.l, ...sub(o)); return b; }));
   const volta = (k, t, f) => { const b = cria('button', { type: 'button', disabled: pensando || !s.ant, onclick: f }); b.innerHTML = ic(k); b.append(t); return b; };
@@ -349,7 +349,7 @@ async function envia(t, m) {
   const s = jogo, p = preparaIA(s, t, m), meu = ++turno; pensando = true; pinta();
   const r = p && await pede('api/narrar', p.pedido);
   if (jogo !== s || meu !== turno) return; pensando = false;
-  $('txt').value = ''; cresce(); age(() => { if (!r || !aplicaIA(s, t, r, m)) livre(s, t, m); }, { texto: t, modo: m }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
+  if ($('txt').value.replace(/\s+/g, ' ').trim() === t) { $('txt').value = ''; cresce(); } age(() => { if (!r || !aplicaIA(s, t, r, m)) livre(s, t, m); }, { texto: t, modo: m }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
 }
 // ----- Modos de entrada
 const MODOS = { agir: ['Agir', 'O que você faz?'], falar: ['Falar', 'Escreva a sua fala...'], guiar: ['Guiar', 'Oriente o mestre...'] };

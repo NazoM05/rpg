@@ -34,6 +34,7 @@ function desfaz(s) {
 }
 
 // ----- As três ações em destaque depois de cada narração; as outras ficam em "Mais ações".
+const COMPLETA = { perigo: ['Procuro outra saída'], dilema: ['Faço mais perguntas antes de decidir'], caido: ['Ameaço para conseguir respostas'], loja: ['Escuto a conversa em volta', 'Examino as peças de perto'], npc: ['Observo com atenção'] };
 function escolhas(s) {
   const o = opcoes(s), c = s.cena, h = s.h, acha = id => o.find(x => x.id === id), ordem = [];
   if (c.t === 'local') {
@@ -43,7 +44,8 @@ function escolhas(s) {
     if (h.pv < h.max * .4) ordem.push('cura', 'fugir');
     ordem.push(...['For', 'Agi', 'Men', 'Pre'].sort((a, b) => bonus(s, b) - bonus(s, a)));
   }
-  return [...new Set([...ordem.map(acha).filter(Boolean), ...o])].slice(0, 3);
+  // Cena com menos de três saídas ganha sugestões que valem como texto escrito pelo jogador.
+  return [...new Set([...ordem.map(acha).filter(Boolean), ...o]), ...(COMPLETA[c.t] || []).map((l, k) => ({ id: 'x' + k, l, i: intencao(l), escrita: 1 }))].slice(0, 3);
 }
 
 // ----- Pular cena: sai na hora, sem teste, sem perda e sem pergunta.
