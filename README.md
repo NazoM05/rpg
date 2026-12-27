@@ -13,6 +13,14 @@ RPG de texto. Cliques nas opções usam a narração própria (`public/motor.js`
 
 Nunca coloque a chave no código nem no GitHub.
 
+## Como a IA mexe no jogo
+
+1. O jogo manda a ação e o estado da ficha (vida, inventário, missões, conhecidos, relógios, tensão).
+2. O Gemini devolve dois finais, sucesso e falha, cada um com narração, 3 escolhas e `delta`. Ele não vê o dado.
+3. O servidor confere o JSON. Se estiver errado, pede de novo uma vez, dizendo o motivo.
+4. O jogo confere de novo, rola o d20 e aplica só o `delta` do final que aconteceu. Falha nunca dá prêmio.
+5. Se a segunda resposta também vier errada, aparece só a narração e a ficha não muda.
+
 ## Hospedar (Render, por exemplo)
 
 Web Service Node, comando de início `node servidor.js`, variável de ambiente `GEMINI_API_KEY`. Para trocar o modelo, use `GEMINI_MODEL`.
@@ -24,6 +32,7 @@ A mesa de dados (d4 a d100) fica no botão com o ícone de d20 e na tela inicial
 - `public/motor.js`: regras, testes, lutas e retrato. `public/textos.js`: variações de narração.
 - `public/inimigos.js`: golpes, drops e sprite de cada inimigo. Para mudar um drop, edite `[nome, raridade, tipo]`.
 - `public/dado3d.js`: animação do d20.
+- `public/estado.js`: esquema fixo da resposta do Gemini, validação e aplicação na ficha. Usado pelo servidor e pelo navegador.
 - `public/campanha.js`: formato da campanha salva, migração, desfazer, escolhas, limites, resumo, diário e importar/exportar.
 - `public/sw.js` e `public/manifest.webmanifest`: instalação e uso sem rede. Arquivo novo em `public/` entra sozinho no servidor; para abrir sem rede, some à lista do `sw.js`.
 
