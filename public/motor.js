@@ -775,7 +775,9 @@ const retratoSvg = (h, cores) => desenhar(lerRetrato(h.desc, h.semente, h.tracos
 
 // ---------- Texto digitado com IA: ela escolhe o atributo e escreve os dois finais sem ver o dado; o jogo rola depois. ----------
 // Opções que a IA pode acionar sem teste: nada de ataque, investigação ou outra ação com risco.
-const semRisco = s => s.cena.t === 'luta' || s.cena.t === 'perigo' ? [] : opcoes(s).filter(o => !o.a && !['falar', 'forjar'].includes(o.id));
+// O chefe só entra se o jogador falar nele: um palpite da IA não pode começar a luta final.
+const querChefe = (s, t) => contem(t, semArtigo(s.miss.alvo)) || contem(t, semArtigo(s.miss.alvo).split(' ')[0]) || /enfrent|confront|\bchefe\b/.test(semAcento(t));
+const semRisco = (s, texto) => s.cena.t === 'luta' || s.cena.t === 'perigo' ? [] : opcoes(s).filter(o => !o.a && !['falar', 'forjar'].includes(o.id) && (o.id !== 'climax' || querChefe(s, texto)));
 function preparaIA(s, texto, modo = 'agir', pedida = '') {
   const ops = opcoes(s), w = mundoDe(s), c = s.cena, t = semAcento(texto).trim();
   if (modo === 'agir' && (ops.some(o => semAcento(o.l) === t) || !pedida && forjaPedida(s, texto))) return null; // é o mesmo que clicar no botão
@@ -786,14 +788,14 @@ function preparaIA(s, texto, modo = 'agir', pedida = '') {
     presente: c.t === 'luta' || c.t === 'caido' ? `${c.ini}, inimigo, ${Math.round(c.pv / c.max * 100)}% da vida` : c.t === 'npc' ? w.npcs[c.npc].slice(0, 2).join(': ') : 'ninguém em especial',
     periciaRolada: s.guardado ? s.guardado.per || ATR[s.guardado.a] : pedida, orientacoes: s.guia || [],
     limites: { evitar: s.limites.evitar.map(k => LIMITES[k][0]), outros: s.limites.livre, tom: TONS[s.limites.tom] },
-    opcoes: modo !== 'agir' || s.guardado || pedida ? [] : semRisco(s).map(o => ({ id: o.id, texto: o.l })),
+    opcoes: modo !== 'agir' || s.guardado || pedida ? [] : semRisco(s, texto).map(o => ({ id: o.id, texto: o.l })),
     historia: s.log.filter(l => l.k !== 'ini').slice(-16).map(l => (l.k === 'eu' ? 'Jogador: ' : '') + l.t).join('\n').slice(-5000),
   } };
 }
 // Devolve false se não houver nem texto para mostrar; nesse caso o motor próprio responde.
 // Resposta fora do esquema: o dado rola, a narração aparece e nenhuma mudança da IA entra na ficha.
 function aplicaIA(s, texto, resposta, modo = 'agir', pedida = '') {
-  const ids = s.guardado || pedida ? [] : semRisco(s).map(o => o.id), v = resposta && !resposta.invalido ? validaResposta(resposta, modo, ids) : { erro: 'sem resposta' }, r = v.r || salvaNarracao(resposta);
+  const ids = s.guardado || pedida ? [] : semRisco(s, texto).map(o => o.id), v = resposta && !resposta.invalido ? validaResposta(resposta, modo, ids) : { erro: 'sem resposta' }, r = v.r || salvaNarracao(resposta);
   if (!r || modo === 'guiar' && !r.sucesso.narracao) return false;
   const antes = s.cena.t, lug = s.lug, desde = s.log.length, cap = s.cap, { per, a } = periciaDoTurno(s, texto, modo, pedida || r.pericia);
   // As três sugestões só valem se a cena continua a mesma depois do resultado.
