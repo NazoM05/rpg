@@ -19,4 +19,4 @@ a,summary,[tabindex]{outline-offset:3px}
 @media(min-width:600px){#escolhas{grid-template-columns:repeat(3,minmax(0,1fr))}#escolhas button{grid-template-columns:22px minmax(0,1fr)}#escolhas small{grid-column:2}}
 @media(min-width:860px){#abaixo{padding:0 20px 18px}}
 select{overflow:hidden;text-overflow:ellipsis}.sessao{overflow:hidden}
-@media(max-width:380px){#mais,#pula{padding:6px 7px;font-size:13px}#pula{margin-left:6px}#modos button{padding:8px 7px}}
+@media(max-width:380px){#mais,#pula{padding:6px 7px;font-size:13px}#pula{margin-left:6px}#modos button{padding:8px 7px;min-width:44px}}
