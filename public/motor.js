@@ -254,9 +254,13 @@ function sorteia(s, chave, lista) {
   let rec = s.rec[chave] || [];
   if (rec.length >= lista.length) rec = lista.length > 1 ? rec.slice(-1) : [];
   s.rec[chave] = rec;
-  const livres = lista.map((_, i) => i).filter(i => !rec.includes(i));
+  // Tema vetado na sessão zero fica fora do sorteio, a menos que não sobre nada.
+  const veto = ((s.limites || {}).evitar || []).map(k => LIMITES[k][1]), pode = i => !veto.length || !veto.some(r => r.test(semAcento(JSON.stringify(lista[i]))));
+  let livres = lista.map((_, i) => i).filter(i => !rec.includes(i) && pode(i));
+  if (!livres.length) livres = lista.map((_, i) => i).filter(pode);
+  if (!livres.length) livres = lista.map((_, i) => i);
   const i = livres[rnd(livres.length)];
-  rec.push(i);
+  if (!rec.includes(i)) rec.push(i);
   return i;
 }
 const diz = (s, t, k = 'n') => { s.log.push({ k, t: k === 'n' ? encher(s, t) : t }); };
@@ -264,6 +268,10 @@ const fala = (s, chave, lista) => diz(s, lista[sorteia(s, chave, lista)]);
 const bonus = (s, a) => s.h.at[a] + Math.min(3, s.h.itens.filter(i => i.a === a).length);
 const cdDe = s => Math.min(16, 10 + Math.floor(s.cap / 2));
 
+// Todo d20 da aventura sai daqui. Depois de desfazer ou refazer, os mesmos resultados voltam na mesma ordem.
+function rola20(s) { const n = s.fila && s.fila.length ? s.fila.shift() : 1 + rnd(20); if (s.ant) s.ant.dados.push(n); return n; }
+// Fato que entra no diário e nos resumos.
+const anota = (s, t) => { (s.diario = s.diario || []).push({ c: s.cap, t: encher(s, t) }); if (s.diario.length > 300) s.diario.shift(); };
 const defesa = s => 10 + bonus(s, 'Agi');
 
 // d guarda tudo o que o cartão do dado mostra; t é a mesma coisa em texto, para o histórico e a IA.
@@ -274,16 +282,18 @@ function registra(s, d) {
 }
 let dica = null; // perícia e objeto da ação digitada, usados pelo próximo teste
 function teste(s, a, cd = cdDe(s), per = '') {
-  const n = 1 + rnd(20), base = s.h.at[a], itens = bonus(s, a) - base, tot = n + base + itens;
+  const g = dica && s.guardado && s.guardado.a === a ? s.guardado : null; if (g) s.guardado = null;
+  const n = g ? g.n : rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, tot = n + base + itens;
   if (dica && PERICIAS[dica.per] === a) per = dica.per;
   const d = { titulo: per || ATR[a], atr: ATR[a], n, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica ? dica.us : '' };
+  if (g) d.guardado = 1;
   dica = null;
   return registra(s, d);
 }
 // Vez do inimigo: d20 + ataque contra a Defesa do herói. extra: guarda aberta depois de uma falha.
 function ataque(s, extra = 0) {
   const c = s.cena; if (c.t !== 'luta') return;
-  const g = fichaInimigo(c.ini).g, base = 2 + Math.min(6, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0), n = 1 + rnd(20), tot = n + base + extra, dt = defesa(s);
+  const g = fichaInimigo(c.ini).g, base = 2 + Math.min(6, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0), n = rola20(s), tot = n + base + extra, dt = defesa(s);
   c.golpe = g[sorteia(s, 'golpe', g)];
   const r = registra(s, { titulo: artigo('O', c.golpe), quem: c.ini, atr: 'Ataque', n, base, itens: extra, extra: 1, tot, dt, ok: n === 20 || (n > 1 && tot >= dt) });
   if (r.crit) fala(s, 'iniCrit', INI_CRITICO); else if (r.desastre) fala(s, 'iniDes', INI_DESASTRE); else if (r.ok) fala(s, 'iniOk', INI_ACERTA); else fala(s, 'iniErra', INI_ERRA);
@@ -293,7 +303,7 @@ function xp(s, n) {
   s.h.xp += n;
   while (s.h.xp >= s.h.niv * 60) {
     s.h.xp -= s.h.niv * 60; s.h.niv++; s.h.pts++; s.h.max += 4; s.h.pv = s.h.max;
-    diz(s, `Nível ${s.h.niv}. Vida restaurada e 1 ponto de atributo para gastar na ficha.`, 'ganho');
+    diz(s, `Nível ${s.h.niv}. Vida restaurada e 1 ponto de atributo para gastar na ficha.`, 'ganho'); anota(s, `Chegou ao nível ${s.h.niv}`);
   }
 }
 const ouro = (s, n) => { s.h.ouro = Math.max(0, s.h.ouro + n); diz(s, `${n > 0 ? '+' : '−'}${Math.abs(n)} ${mundoDe(s).moeda}`, 'ganho'); };
@@ -303,14 +313,14 @@ function dano(s, n) {
   if (s.h.pv > 0) return false;
   s.lug = rnd(mundoDe(s).lugares.length); s.cena = { t: 'local' };
   s.h.pv = Math.ceil(s.h.max / 2); s.h.ouro = Math.floor(s.h.ouro / 2);
-  fala(s, 'morte', MORTE);
+  fala(s, 'morte', MORTE); anota(s, 'Caiu em combate ou em perigo e acordou {em:lug}');
   return true;
 }
 function pista(s, jaContada) {
   if (s.pist >= 3) return;
   s.pist++;
   if (!jaContada) fala(s, 'pistas', T.pistas);
-  diz(s, `Pista ${s.pist} de 3`, 'ganho');
+  diz(s, `Pista ${s.pist} de 3`, 'ganho'); anota(s, `Encontrou a pista ${s.pist} de 3 sobre {o:alvo}`);
   if (s.pist === 3) fala(s, 'pronto', PRONTO);
 }
 function premio(s) {
@@ -325,7 +335,7 @@ function premio(s) {
 function guarda(s, [n, r, tipo]) {
   const h = s.h, raro = r === 'c' ? '' : ` (${RARIDADE[r].n})`;
   if (tipo === 'cura') { h.cura++; return diz(s, `${n}: +1 ${mundoDe(s).cura}`, 'ganho'); }
-  if (ATR[tipo] && !h.itens.some(i => i.n === n)) { h.itens.push({ n, a: tipo }); return diz(s, `${n}${raro}: +1 em ${ATR[tipo]}`, 'ganho'); }
+  if (ATR[tipo] && !h.itens.some(i => i.n === n)) { h.itens.push({ n, a: tipo }); anota(s, `Conseguiu ${n}`); return diz(s, `${n}${raro}: +1 em ${ATR[tipo]}`, 'ganho'); }
   const valor = ATR[tipo] ? (r === 'r' ? 45 : 22) : tipo, tr = h.trof = h.trof || [], ja = tr.find(x => x.n === n);
   if (ja) ja.q++; else tr.push({ n, v: valor, q: 1 });
   diz(s, `${n}${raro}: vale ${valor} ${mundoDe(s).moeda}`, 'ganho');
@@ -351,7 +361,7 @@ function novaMissao(s) {
   diz(s, `Capítulo ${s.cap}`, 'cap');
   diz(s, m[0]);
   s.lug = pos;
-  diz(s, `Objetivo: ${s.miss.obj}. Reúna 3 pistas.`, 'ganho');
+  diz(s, `Objetivo: ${s.miss.obj}. Reúna 3 pistas.`, 'ganho'); anota(s, `Nova missão: ${s.miss.obj}`);
 }
 function luta(s, nome, chefe) {
   const w = mundoDe(s), i = w.inimigos.find(x => x[0] === nome) || w.vil;
@@ -419,13 +429,21 @@ const INTENCOES = [
 ];
 const intencao = t => (INTENCOES.find(([, r]) => r.test(semAcento(t))) || ['?'])[0];
 
+// Perícia da ação digitada: a do teste já rolado na ficha, ou a que o texto pede. Falar puxa sempre para Presença.
+function periciaDoTurno(s, texto, modo, sugerida) {
+  if (s.guardado) return { per: s.guardado.per, a: s.guardado.a };
+  let per = sugerida || periciaDe(texto); if (modo === 'falar' && PERICIAS[per] !== 'Pre') per = 'Persuasão';
+  return { per, a: PERICIAS[per] };
+}
+const falado = (t, m) => m === 'agir' ? { k: 'eu', t } : { k: 'eu', t: m === 'falar' && !/^["“]/.test(t) ? `“${t}”` : t, m };
 // Ação digitada sem IA: escolhe entre as opções da tela ou faz um teste da perícia que o texto pede.
-function livre(s, texto) {
-  const ops = opcoes(s), t = semAcento(texto).trim(), semArt = x => semAcento(x).replace(/^(ir (ao|a|aos|as)|os?|as?|uma?) /, ''), i = intencao(texto), per = periciaDe(texto), us = usandoDe(s, texto), a = PERICIAS[per];
-  const direto = ops.find(o => semAcento(o.l) === t) || ops.find(o => /^(e\d|ir\d)/.test(o.id) && t.includes(semArt(o.l)));
+function livre(s, texto, modo = 'agir') {
+  if (modo === 'guiar') return guiaSemIA(s, texto);
+  const ops = opcoes(s), t = semAcento(texto).trim(), semArt = x => semAcento(x).replace(/^(ir (ao|a|aos|as)|os?|as?|uma?) /, ''), i = intencao(texto), { per, a } = periciaDoTurno(s, texto, modo), us = usandoDe(s, texto);
+  const direto = modo === 'agir' && ops.find(o => semAcento(o.l) === t) || modo === 'agir' && ops.find(o => /^(e\d|ir\d)/.test(o.id) && t.includes(semArt(o.l)));
   // Com teste: em luta e perigo vale a perícia do texto. Sem teste: só o que não tem risco, como viajar ou comprar.
-  const pedeTeste = /\b(teste|rol[ao]|rolar|d20)\b/.test(t), o = direto || (!pedeTeste && i !== '?' && ops.find(o => o.i === i && !(s.cena.t === 'luta' && o.a && o.id !== 'fugir') && !(s.cena.t === 'perigo')));
-  diz(s, texto, 'eu');
+  const pedeTeste = s.guardado || modo === 'falar' || /\b(teste|rol[ao]|rolar|d20)\b/.test(t), o = direto || (!pedeTeste && i !== '?' && ops.find(o => o.i === i && !(s.cena.t === 'luta' && o.a && o.id !== 'fugir') && !(s.cena.t === 'perigo')));
+  s.log.push(falado(texto, modo));
   if (o && !(i === 'atacar' && s.cena.t === 'local' && o.id !== 'climax')) { const antes = s.log.length; dica = { per, us }; executa(s, o.id); dica = null; if (!s.log.slice(antes).some(l => l.d)) s.log.splice(antes, 0, { k: 'ganho', t: 'Sem teste: ação sem risco' }); }
   else {
     dica = { per, us }; const r = teste(s, a), luta = s.cena.t === 'luta';
@@ -460,7 +478,7 @@ function jogar(s, id) {
   diz(s, o.l, 'eu'); executa(s, id); apara(s);
 }
 // shortcut: guarda só as últimas 200 falas por campanha; um diário completo exigiria um documento por capítulo
-const apara = s => { if (s.log.length > 200) s.log.splice(0, s.log.length - 200); };
+const apara = s => { if (s.log.length > 200) { const c = s.log.splice(0, s.log.length - 200); if (s.ant) s.ant.corte.push(...c); } };
 
 function executa(s, id) {
   const w = mundoDe(s), c = s.cena;
@@ -504,7 +522,7 @@ function executa(s, id) {
     }
   }
   if (c.t === 'viagem') {
-    s.lug = +id.slice(2); local(s);
+    s.lug = +id.slice(2); local(s); anota(s, `Viajou ${artigo('a', w.lugares[s.lug][0])}`);
     fala(s, 'chega', T.chega); diz(s, w.lugares[s.lug][1] + ' ' + w.clima[sorteia(s, 'clima', w.clima)]);
     if (rnd(4) === 0) encontro(s);
     return;
@@ -518,7 +536,7 @@ function executa(s, id) {
   }
   if (c.t === 'caido') {
     if (id === 'poupar') { fala(s, 'poupa', T.poupa); s.rep++; if (!c.chefe && !s.poup.includes(c.ini)) s.poup.push(c.ini); } else { fala(s, 'fim', T.fim); s.rep--; }
-    drops(s, c.ini, c.chefe, id === 'poupar');
+    anota(s, id === 'poupar' ? `Venceu e poupou ${c.ini}` : `Derrotou ${c.ini}`); drops(s, c.ini, c.chefe, id === 'poupar');
     if (c.chefe) {
       s.cena = { t: 'local' }; fala(s, 'venceu', T.venceu); ouro(s, 20 + s.cap * 3); xp(s, 45); s.cap++;
       return novaMissao(s);
@@ -570,10 +588,10 @@ function executa(s, id) {
 }
 const reputacao = s => s.rep <= -5 ? 'temida' : s.rep < 0 ? 'duvidosa' : s.rep < 3 ? 'desconhecida' : s.rep < 9 ? 'respeitada' : 'lendária';
 
-function novoJogo({ mundo, nome, classe, origem, desc, semente, foto, tracos }) {
+function novoJogo({ mundo, nome, classe, origem, desc, semente, foto, tracos, limites }) {
   const at = { ...CLASSES[classe].at }; at[ORIGENS[origem].a]++;
   const s = {
-    v: 1, mundo, cap: 1, pist: 0, rep: 0, rel: {}, poup: [], rec: {}, log: [], cena: { t: 'local' },
+    v: FORMATO, guia: [], fila: [], diario: [], limites: limites || { evitar: [], livre: '', tom: 'normal' }, mundo, cap: 1, pist: 0, rep: 0, rel: {}, poup: [], rec: {}, log: [], cena: { t: 'local' },
     h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: 20, max: 20, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [], trof: [] },
   };
   const w = mundoDe(s);
@@ -725,25 +743,28 @@ const retratoSvg = (h, cores) => desenhar(lerRetrato(h.desc, h.semente, h.tracos
 // ---------- Texto digitado com IA: ela escolhe o atributo e escreve os dois finais sem ver o dado; o jogo rola depois. ----------
 // Opções que a IA pode acionar sem teste: nada de ataque, investigação ou outra ação com risco.
 const semRisco = s => s.cena.t === 'luta' || s.cena.t === 'perigo' ? [] : opcoes(s).filter(o => !o.a && o.id !== 'falar');
-function preparaIA(s, texto) {
+function preparaIA(s, texto, modo = 'agir') {
   const ops = opcoes(s), w = mundoDe(s), c = s.cena, t = semAcento(texto).trim();
-  if (ops.some(o => semAcento(o.l) === t)) return null; // é o mesmo que clicar no botão
+  if (modo === 'agir' && ops.some(o => semAcento(o.l) === t)) return null; // é o mesmo que clicar no botão
   return { pedido: {
-    acao: texto, cena: c.t,
+    acao: texto, modo, cena: c.t,
     mundo: `${w.nome}. ${w.desc}`, lugar: w.lugares[s.lug].join(': '), objetivo: `${s.miss.obj} (pistas: ${s.pist} de 3)`,
     heroi: `${s.h.nome}, ${CLASSES[s.h.classe].n}. ${ORIGENS[s.h.origem].t} Aparência: ${s.h.desc || 'não descrita'}. Vida ${s.h.pv}/${s.h.max}. Reputação ${reputacao(s)}. Itens: ${s.h.itens.map(i => i.n).join(', ') || 'nenhum'}.`,
     presente: c.t === 'luta' || c.t === 'caido' ? `${c.ini}, inimigo, ${Math.round(c.pv / c.max * 100)}% da vida` : c.t === 'npc' ? w.npcs[c.npc].slice(0, 2).join(': ') : 'ninguém em especial',
-    opcoes: semRisco(s).map(o => ({ id: o.id, texto: o.l })),
+    periciaRolada: s.guardado ? s.guardado.per || ATR[s.guardado.a] : '', orientacoes: s.guia || [],
+    limites: { evitar: s.limites.evitar.map(k => LIMITES[k][0]), outros: s.limites.livre, tom: TONS[s.limites.tom] },
+    opcoes: modo !== 'agir' ? [] : semRisco(s).map(o => ({ id: o.id, texto: o.l })),
     historia: s.log.filter(l => l.k !== 'ini').slice(-16).map(l => (l.k === 'eu' ? 'Jogador: ' : '') + l.t).join('\n').slice(-5000),
   } };
 }
 // Devolve false se a resposta não servir; nesse caso o motor próprio responde.
-function aplicaIA(s, texto, r) {
+function aplicaIA(s, texto, r, modo = 'agir') {
   if (!r) return false;
-  const limpo = (x, n = 1500) => typeof x === 'string' ? x.trim().slice(0, n) : '', op = semRisco(s).find(o => o.id === r.opcao), per = Object.keys(PERICIAS).includes(r.pericia) ? r.pericia : periciaDe(texto), a = PERICIAS[per];
+  const limpo = (x, n = 1500) => typeof x === 'string' ? x.trim().slice(0, n) : '', op = modo === 'agir' && !s.guardado && semRisco(s).find(o => o.id === r.opcao), { per, a } = periciaDoTurno(s, texto, modo, Object.keys(PERICIAS).includes(r.pericia) ? r.pericia : '');
   const neutro = limpo(r.narracao), bom = limpo(r.sucesso), mau = limpo(r.falha);
-  if (op ? !neutro : !bom || !mau) return false;
-  diz(s, texto, 'eu');
+  if (op || modo === 'guiar' ? !neutro : !bom || !mau) return false;
+  s.log.push(falado(texto, modo));
+  if (modo === 'guiar') { s.log.push({ k: 'ganho', t: 'Sem teste: orientação ao mestre' }, { k: 'n', t: neutro }); guarda5(s, texto); apara(s); return true; }
   if (op) { diz(s, 'Sem teste: ação sem risco', 'ganho'); s.log.push({ k: 'n', t: neutro }); executa(s, op.id); apara(s); return true; }
   dica = { per, us: limpo(r.usando, 40) || usandoDe(s, texto) };
   const t = teste(s, a);

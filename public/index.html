@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Taverna Sem Fim</title>
 <meta name="claude:search" content="RPG de texto em português para um jogador, sem limite de jogadas. A pessoa cria um personagem com retrato desenhado a partir da descrição, escolhe um de quatro mundos ou cria o seu, e joga em um chat com dados, combate, mapa tático, ficha, itens e capítulos. Visual de fantasia em azul-noite com dourado. Aventura de texto, ficção interativa, mestre de RPG solo.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f1115">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f1115"><meta name="description" content="RPG de texto em português: crie um personagem, role dados em 3D e jogue sem limite de rodadas.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png" type="image/png"><link rel="apple-touch-icon" href="icone-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Taverna">
+<meta property="og:title" content="Taverna Sem Fim"><meta property="og:description" content="RPG de texto em português, com dados em 3D e aventuras sem limite."><meta property="og:image" content="https://taverna-sem-fim.onrender.com/capa.webp"><meta property="og:type" content="website">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0f1115;--pan:#16181d;--pan2:#1e2127;--lin:#3a352b;--ink:#ece7dc;--fraco:#b3aa99;--ac:#c8a45e;--ac2:#e8d09a;--tinta:#1c1408;--ok:#8fd8a6;--mau:#ff9d92;--vida:#dc4a45;--mana:#3f90d8;--ui:Inter,-apple-system,"Segoe UI",sans-serif;--tit:Cinzel,Georgia,serif}
@@ -40,10 +42,11 @@ main{max-width:1060px;margin:auto;padding:28px 16px 48px}.linha{display:flex;gap
 .barra{height:8px;border-radius:9px;background:#0a0b0e;overflow:hidden}.barra i{display:block;height:100%;background:linear-gradient(90deg,#b8322f,#ee6a5e);transition:width .3s}.barra.azul i{background:linear-gradient(90deg,#2a6cb0,#5fb0ee)}
 .moldura{position:relative;border:1px solid #a5864a;background:#14161bf2;box-shadow:inset 0 0 0 4px #14161b,inset 0 0 0 5px #5e4d2c}.moldura::before,.moldura::after{content:"";position:absolute;left:50%;width:12px;height:12px;margin-left:-6px;background:var(--ac2);transform:rotate(45deg);box-shadow:0 0 12px #f0b95099}.moldura::before{top:-7px}.moldura::after{bottom:-7px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}button:hover,button:active{transform:none}}
-</style></head><body>
+</style><link rel="stylesheet" href="conversa.css"></head><body>
+<a class="pula-conteudo" href="#conteudo">Pular para o conteúdo</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe6a8"/><stop offset=".45" stop-color="#d79a3a"/><stop offset="1" stop-color="#7a4d14"/></linearGradient><linearGradient id="ferro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d98a80"/><stop offset=".45" stop-color="#8d2f2c"/><stop offset="1" stop-color="#3a1216"/></linearGradient></defs></svg>
 
-<section id="inicio">
+<section id="inicio" tabindex="-1">
 <style>
 .capa{position:relative;background:#101216;overflow:hidden}.capa>svg{display:block;width:100%;height:400px;height:clamp(390px,50vw,500px)}
 .placa{position:absolute;top:30px;left:16px;right:16px;max-width:720px;margin:auto;padding:20px 18px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}.placa svg{width:64px;height:64px}.placa p{margin:6px 0 0;color:#d8d0c0}
@@ -63,10 +66,10 @@ main{max-width:1060px;margin:auto;padding:28px 16px 48px}.linha{display:flex;gap
 <path d="M0 440V395Q220 345 460 392Q700 360 1000 398V440Z" fill="#0f1115"/><path d="M120 398L165 250L210 398ZM175 402L212 285L250 402ZM862 392L905 235L950 392ZM925 396L960 290L996 396Z" fill="#0f1115"/>
 <path d="M452 398Q450 368 464 362Q478 368 478 398Z" fill="#070c12"/><circle cx="465" cy="355" r="8" fill="#070c12"/><path d="M484 398L482 350" stroke="#070c12" stroke-width="3"/></svg>
 <div class="placa moldura"><div data-d20="20"></div><div><h1>Taverna Sem Fim</h1><p>Crie alguém, escolha um mundo e jogue quantas rodadas quiser.</p></div></div></div>
-<main><div id="aviso" class="dica" role="status"></div>
+<main id="conteudo" tabindex="-1"><div id="aviso" class="dica" role="status"></div>
 <div id="salvas" hidden><h2>Continuar</h2><div id="lista" style="margin:12px 0 30px"></div></div>
 <h2>Nova aventura</h2><div class="mundos" id="mundos"></div>
-<button id="bdi">Rolar dados</button></main></section>
+<div id="rodape"><button id="bdi">Rolar dados</button><button id="imp" type="button">Importar campanha</button><button id="inst" type="button" hidden>Instalar o app</button></div><input class="arq" type="file" id="impa" accept=".json,application/json" aria-label="Arquivo da campanha" tabindex="-1"><p class="dica" id="insti" hidden>Para instalar no iPhone: no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p></main></section>
 
 <section id="criar" hidden>
 <style>
@@ -81,6 +84,7 @@ fieldset{border:0;padding:0;margin:0}.esc{display:grid;grid-template-columns:rep
 <div class="col"><label>Nome do personagem<input id="nome" maxlength="30" required autocomplete="off"></label>
 <label>Aparência<textarea id="desc" maxlength="500" placeholder="Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz no rosto e capa azul"></textarea></label><p class="dica" style="margin-top:-12px">Descreva como quiser. O retrato é refeito quando você termina de escrever.</p>
 <fieldset><legend>Classe</legend><div class="esc" id="cl"></div></fieldset><fieldset><legend>Origem</legend><div class="esc" id="or"></div></fieldset>
+<details class="sessao"><summary>Sessão zero: limites e tom da história</summary><div id="guias"></div></details>
 <button class="forte">Começar aventura</button></div></form></main></section>
 
 <section id="jogo" hidden>
@@ -127,16 +131,18 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 </style>
 <nav id="nav" aria-label="Campanhas"><div class="mar"><div data-d20="20"></div>Taverna Sem Fim</div><p>Campanhas</p><div id="nl"></div><button data-ir="inicio">Nova aventura</button></nav>
 <div id="meio"><header><button data-ir="inicio" aria-label="Sair para o início"><svg class="ic" viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg></button><div id="mini" class="av"></div><div><div id="hn"></div><div class="barra"><i id="pv"></i></div><div id="hs"></div></div><button id="bd" aria-label="Rolar dados"><svg class="ic" viewBox="0 0 24 24" style="display:block"><path d="M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16L21.5 17M18 16L12 22.5L6 16L2.5 17M2.5 7L6 16"/></svg></button><button id="an" type="button"></button><button id="bv" aria-label="Configurar voz"><svg class="ic" viewBox="0 0 24 24" style="display:block"><path d="M4 7H14M18 7H20M16 5V9M4 17H6M10 17H20M8 15V19M4 12H11M15 12H20M13 10V14"/></svg></button><button id="bf" aria-label="Ficha"><svg class="ic" viewBox="0 0 24 24" style="display:block"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21Q4 14 12 14Q20 14 20 21"/></svg><span>Ficha</span></button></header>
-<div id="log" aria-live="polite"></div>
-<div id="pe"><div><div id="avi" role="alert" hidden></div><div id="ini" hidden><div class="spr"></div><div><span></span><div class="barra"><i></i></div></div></div><div id="ops"></div><form id="ac"><div id="rv" hidden><span>Confira o que você falou antes de enviar</span><button type="button" id="rd">Descartar</button></div><div id="campo"><textarea id="txt" rows="1" maxlength="500" autocomplete="off" aria-label="Sua ação" placeholder="Escreva o que você faz..."></textarea></div><div id="gv" role="status" hidden></div><button type="button" id="mic"></button><button class="forte" id="env" aria-label="Agir"><svg class="ic" viewBox="0 0 24 24"><path d="M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16M18 16L12 22.5L6 16M2.5 7L6 16"/></svg></button></form></div></div></div>
+<div id="log" role="log" aria-live="polite" aria-label="Conversa com o mestre" tabindex="-1"></div>
+<div id="abaixo"><section id="recap" aria-labelledby="rct" hidden></section><div id="escolhas" role="group" aria-label="Escolhas sugeridas"></div><div id="turno"></div></div>
+<div id="pe"><div><div id="avi" role="alert" hidden></div><div id="ini" hidden><div class="spr"></div><div><span></span><div class="barra"><i></i></div></div></div><div id="barra"><div id="modos" role="radiogroup" aria-label="Como o mestre lê a sua mensagem"></div><button id="mais" type="button" aria-expanded="false" aria-controls="ops"><span>Mais </span>ações</button><button id="pula" type="button">Pular cena</button></div><div id="ops" role="group" aria-label="Mais ações"></div><form id="ac"><div id="rv" hidden><span>Confira o que você falou antes de enviar</span><button type="button" id="rd">Descartar</button></div><div id="campo"><textarea id="txt" rows="1" maxlength="500" autocomplete="off" aria-label="Sua ação" placeholder="O que você faz?"></textarea></div><div id="gv" role="status" hidden></div><button type="button" id="mic"></button><button class="forte" id="env" aria-label="Agir"><svg class="ic" viewBox="0 0 24 24"><path d="M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16M18 16L12 22.5L6 16M2.5 7L6 16"/></svg></button></form></div></div></div>
 <aside id="painel" aria-label="Ficha, mapa e diário"><button id="ff">Fechar</button>
 <div class="lado"><div class="bl" id="fx"><div id="fb"></div><div id="fr" class="av"></div><h2 id="fn"></h2><p class="dica" id="fi"></p><div id="fm"></div></div>
-<div class="bl"><h3 id="fp">Atributos</h3><div id="fa"></div></div><div class="bl"><h3>Inventário</h3><div id="ft"></div></div></div>
+<div class="bl"><h3 id="fp">Atributos</h3><p class="dica dica-ficha">Toque para rolar. O resultado vale para a próxima ação que você escrever.</p><div id="fa"></div><div id="fg"></div><div id="fe" role="group" aria-label="Perícias"></div></div><div class="bl"><h3>Inventário</h3><div id="ft"></div></div></div>
 <div class="lado"><div class="bl"><h3>Mapa tático</h3><div id="mapa"></div><p class="dica" id="ml3" style="margin-top:8px"></p></div>
 <div class="bl"><h3>Diário</h3><p id="fo"></p><div id="pis"></div><p class="dica" id="fd"></p></div>
-<div class="bl"><h3>Histórico de dados</h3><div id="fh"></div></div><div class="bl"><h3>Conhecidos</h3><div id="fc"></div></div><div class="bl" style="border:0"><button id="fq" style="width:100%">Refazer retrato</button></div></div></aside></section>
+<div class="bl"><h3>Histórico de dados</h3><div id="fh"></div></div><div class="bl"><h3>Conhecidos</h3><div id="fc"></div></div><div class="bl" style="border:0"><h3>Campanha</h3><div class="lista-b" id="fk"></div><button id="fq" style="width:100%;margin-top:8px">Refazer retrato</button></div></div></aside></section>
 
 <dialog id="vozes" aria-labelledby="vt"></dialog>
+<dialog id="lim" aria-labelledby="lmt"><h2 id="lmt">Limites e tom da história</h2><div id="lmc" style="margin:14px 0"></div><button id="lms" class="forte" style="width:100%">Salvar</button></dialog>
 <style>
 #m3{display:block;width:150px;height:150px;margin:-4px auto -10px;filter:drop-shadow(0 9px 7px #000a)}#mesa svg{display:block;width:124px;height:124px;margin:8px auto 4px;filter:drop-shadow(0 0 12px #c8a45e55)}
 #mt{text-align:center;min-height:48px;overflow-wrap:anywhere;font-weight:600;color:var(--ac2)}#md{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}#md button{padding:10px 4px;font-weight:700}.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -149,6 +155,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 <ul id="mh" aria-label="Últimas rolagens"></ul><button id="mx" style="width:100%">Fechar</button></dialog>
 <script src="textos.js"></script>
 <script src="inimigos.js"></script>
+<script src="campanha.js"></script>
 <script src="motor.js"></script>
 <script src="dado3d.js"></script>
 <script src="voz.js"></script>
@@ -156,12 +163,12 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid #a5864a;border-ra
 const $ = i => document.getElementById(i), cria = (t, p, ...f) => { const e = Object.assign(document.createElement(t), p); e.append(...f); return e; };
 const mostra = d => d.showModal ? d.showModal() : d.setAttribute('open', ''), fecha = d => d.close ? d.close() : d.removeAttribute('open');
 const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k] || IC.estrela}"/></svg>`;
-const IC = { atacar: 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', investigar: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21', conversar: 'M4 4H20V16H11L6 20V16H4Z', viajar: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M15.5 8.5L13.5 13.5L8.5 15.5L10.5 10.5Z', comprar: 'M5 8H19L20 21H4ZM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8', descansar: 'M20 14A8.5 8.5 0 1 1 10 4A7 7 0 0 0 20 14Z', fugir: 'M7 3V14L4 17V20H20V17L13 14V3Z', curar: 'M9.5 3H14.5M10.5 3V9L5.5 17A3 3 0 0 0 8 21H16A3 3 0 0 0 18.5 17L13.5 9V3M8 15H16', ajudar: 'M12 20L4 12A5 5 0 0 1 12 6.5A5 5 0 0 1 20 12Z', esconder: 'M3 7Q12 3 21 7Q20 17 12 21Q4 17 3 7ZM7 11Q9 9 11 11M13 11Q15 9 17 11', For: 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', Agi: 'M5 21Q6 9 19 3Q20 15 9 16M5 21L14 9', Men: 'M12 6Q8 3 3 4V19Q8 18 12 21Q16 18 21 19V4Q16 3 12 6V21', Pre: 'M4 19L3 7L8 11L12 4L16 11L21 7L20 19Z', moeda: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7L15 12L12 17L9 12Z', estrela: 'M12 3L14.7 9L21 9.7L16.3 14L17.7 20.5L12 17L6.3 20.5L7.7 14L3 9.7L9.3 9Z', mestre: 'M12 3Q5 5 5 14L3 21H21L19 14Q19 5 12 3ZM8.5 13Q12 8 15.5 13Q12 18 8.5 13', som: 'M4 9.5V14.5H8L13 19V5L8 9.5ZM16 9Q18 12 16 15M18.5 6.5Q22.5 12 18.5 17.5', mudo: 'M4 9.5V14.5H8L13 19V5L8 9.5ZM16.5 9.5L21.5 14.5M21.5 9.5L16.5 14.5', pausa: 'M8 5V19M16 5V19', mic: 'M12 3a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21H15.5', parar: 'M7 7H17V17H7Z', dado: 'M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16M18 16L12 22.5L6 16M2.5 7L6 16' };
+const IC = { atacar: 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', investigar: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21', conversar: 'M4 4H20V16H11L6 20V16H4Z', viajar: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M15.5 8.5L13.5 13.5L8.5 15.5L10.5 10.5Z', comprar: 'M5 8H19L20 21H4ZM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8', descansar: 'M20 14A8.5 8.5 0 1 1 10 4A7 7 0 0 0 20 14Z', fugir: 'M7 3V14L4 17V20H20V17L13 14V3Z', curar: 'M9.5 3H14.5M10.5 3V9L5.5 17A3 3 0 0 0 8 21H16A3 3 0 0 0 18.5 17L13.5 9V3M8 15H16', ajudar: 'M12 20L4 12A5 5 0 0 1 12 6.5A5 5 0 0 1 20 12Z', esconder: 'M3 7Q12 3 21 7Q20 17 12 21Q4 17 3 7ZM7 11Q9 9 11 11M13 11Q15 9 17 11', For: 'M4 20L8 16M6 14L10 18M8 16L19 5V3H17L6.5 13.5', Agi: 'M5 21Q6 9 19 3Q20 15 9 16M5 21L14 9', Men: 'M12 6Q8 3 3 4V19Q8 18 12 21Q16 18 21 19V4Q16 3 12 6V21', Pre: 'M4 19L3 7L8 11L12 4L16 11L21 7L20 19Z', moeda: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7L15 12L12 17L9 12Z', estrela: 'M12 3L14.7 9L21 9.7L16.3 14L17.7 20.5L12 17L6.3 20.5L7.7 14L3 9.7L9.3 9Z', mestre: 'M12 3Q5 5 5 14L3 21H21L19 14Q19 5 12 3ZM8.5 13Q12 8 15.5 13Q12 18 8.5 13', som: 'M4 9.5V14.5H8L13 19V5L8 9.5ZM16 9Q18 12 16 15M18.5 6.5Q22.5 12 18.5 17.5', mudo: 'M4 9.5V14.5H8L13 19V5L8 9.5ZM16.5 9.5L21.5 14.5M21.5 9.5L16.5 14.5', pausa: 'M8 5V19M16 5V19', mic: 'M12 3a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21H15.5', parar: 'M7 7H17V17H7Z', refazer: 'M20 5V10H15M19.5 10A8 8 0 1 0 20 14', desfazer: 'M4 5V10H9M4.5 10A8 8 0 1 1 4 14', baixar: 'M12 4V15M7.5 11L12 15.5L16.5 11M5 20H19', copiar: 'M9 9H19V20H9ZM15 9V5H5V16H9', diario: 'M6 4H18V20H6ZM9.5 8H14.5M9.5 12H14.5M9.5 4V20', escudo: 'M12 3L20 6Q20 16 12 21Q4 16 4 6Z', dado: 'M12 1.5L21.5 7V17L12 22.5L2.5 17V7ZM12 6L18 16H6ZM12 1.5V6M2.5 7L12 6L21.5 7L18 16M18 16L12 22.5L6 16M2.5 7L6 16' };
 </script>
 <script src="voz-ui.js"></script>
 <script>{
 const hot = window.claude && window.claude.hot, troca = (e, ...f) => { e.textContent = ''; e.append(...f); };
-let jogo = null, campanhas = {}, salvar = async () => {}, apagar = async () => {}, mundoSel = 'valdoria', semente = 1, foto = null, tracos = null, lendo = null, pensando = false;
+let jogo = null, campanhas = {}, salvar = async () => {}, apagar = async () => {}, mundoSel = 'valdoria', semente = 1, foto = null, tracos = null, lendo = null, pensando = false, modo = 'agir', turno = 0;
 
 // ----- Desenhos da interface
 const d20 = (n, mal) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 3L92 26V74L50 97L8 74V26Z" fill="url(#${mal ? 'ferro' : 'ouro'})" stroke="${mal ? '#ffb3a8' : '#ffe6a8'}" stroke-width="2" stroke-linejoin="round"/><path d="M50 22L76 66H24ZM50 3V22M8 26L50 22L92 26L76 66L92 74M76 66L50 97L24 66L8 74M8 26L24 66" fill="none" stroke="${mal ? '#2a0c0f' : '#5a390e'}" stroke-width="1.4" opacity=".7"/><text x="50" y="59" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="24" fill="${mal ? '#fff' : '#251703'}">${Number(n)}</text></svg>`;
@@ -171,16 +178,16 @@ document.querySelectorAll('[data-d20]').forEach(e => { e.innerHTML = d20(e.datas
 const avisa = t => { $('aviso').textContent = t; };
 const guardaLocal = () => {
   const K = 'taverna:';
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K)) campanhas[k.slice(K.length)] = JSON.parse(localStorage.getItem(k)); } } catch { avisa('Este navegador não permite salvar. A aventura dura até fechar a página.'); }
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K)) try { campanhas[k.slice(K.length)] = migra(JSON.parse(localStorage.getItem(k))); } catch { console.warn('Campanha ilegível, mantida sem alteração:', k); } } } catch { avisa('Este navegador não permite salvar. A aventura dura até fechar a página.'); }
   salvar = async s => localStorage.setItem(K + s.id, JSON.stringify(s)); apagar = async id => localStorage.removeItem(K + id);
 };
 let fila = Promise.resolve();
 const grava = s => { campanhas[s.id] = s; const copia = JSON.parse(JSON.stringify(s)); fila = fila.then(() => salvar(copia)).then(() => avisa(''), () => avisa('Não consegui salvar a última jogada. Vou tentar de novo na próxima.')); };
 
 // ----- Telas
-function ir(t) { pensando = false; for (const x of ['inicio', 'criar', 'jogo']) $(x).hidden = x !== t; if (t !== 'jogo') { tts.para(); stt.cancela(); } if (t === 'inicio') { jogo = null; pintaInicio(); } if (t === 'criar') pintaRetrato(); scrollTo(0, 0); }
+function ir(t) { pensando = false; turno++; for (const x of ['inicio', 'criar', 'jogo']) $(x).hidden = x !== t; if (t !== 'jogo') { tts.para(); stt.cancela(); } if (t === 'inicio') { jogo = null; pintaInicio(); } if (t === 'criar') pintaRetrato(); scrollTo(0, 0); }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
-const poe = (el, h, cores) => { if (h.foto && /^data:image\/jpeg;base64,/.test(h.foto)) troca(el, cria('img', { src: h.foto, alt: 'Retrato de ' + (h.nome || 'personagem') })); else el.innerHTML = retratoSvg(h, cores); };
+const poe = (el, h, cores) => { if (h.foto && FOTO_OK.test(h.foto)) troca(el, cria('img', { src: h.foto, alt: 'Retrato de ' + (h.nome || 'personagem') })); else el.innerHTML = retratoSvg(h, cores); };
 const SILH = { valdoria: 'M0 92V70L30 60V40H36V30H42V40H48V58L90 66L110 50V22L118 8L126 22V52L170 64L215 56V92Z', nevoa: 'M0 92V74Q30 64 50 70V34L108 12L166 34V70Q190 64 215 72V92ZM70 44h10v12H70zM102 44h10v12h-10zM134 44h10v12h-10z', cinturao: 'M0 92V80H215V92ZM60 62a48 15 0 1 0 96 0a48 15 0 1 0-96 0M100 60V20H116V60ZM106 20V6H110V20ZM24 24l9-6 8 7-6 9-10-1z', sertao: 'M0 92V76Q60 66 110 76T215 72V92ZM50 78V28H58V78ZM38 40H44V52H52V58H38ZM64 36H70V54H56V48H64ZM140 74V50L158 38L176 50V74Z', meu: 'M0 92V70Q50 40 100 66Q150 30 215 60V92ZM104 14l4 10 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z' };
 const cena = (id, c) => `<svg viewBox="0 0 215 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="215" height="92" fill="${c[0]}"/><circle cx="165" cy="58" r="34" fill="${c[1]}"/><path d="${SILH[id]}" fill="#0b141d" fill-rule="evenodd"/></svg>`;
 for (const [id, w] of [...Object.entries(MUNDOS), ['meu', { nome: 'Criar meu mundo', desc: 'Você dá os lugares, os inimigos e o vilão.', cores: ['#33415f', '#e0ac4e'] }]]) {
@@ -192,7 +199,7 @@ function pintaInicio() {
   troca($('lista'), ...l.map(s => {
     const r = cria('div'), x = cria('button', { textContent: 'Apagar' }); poe(r, s.h, mundoDe(s).cores);
     x.onclick = () => { if (x.textContent === 'Apagar') { x.textContent = 'Confirmar'; setTimeout(() => { x.textContent = 'Apagar'; }, 4000); return; } delete campanhas[s.id]; fila = fila.then(() => apagar(s.id)).catch(() => avisa('Não consegui apagar. Tente de novo.')); pintaInicio(); };
-    return cria('div', { className: 'camp' }, r, cria('div', {}, cria('b', { textContent: s.h.nome }), cria('div', { className: 'dica', textContent: `${mundoDe(s).nome}, capítulo ${s.cap}, nível ${s.h.niv}` })), cria('div', { className: 'linha' }, cria('button', { className: 'forte', textContent: 'Jogar', onclick: () => abre(s) }), x));
+    return cria('div', { className: 'camp' }, r, cria('div', {}, cria('b', { textContent: s.h.nome }), cria('div', { className: 'dica', textContent: `${mundoDe(s).nome}, capítulo ${s.cap}, nível ${s.h.niv}` })), cria('div', { className: 'linha' }, cria('button', { className: 'forte', textContent: 'Jogar', onclick: () => { abre(s); mostraRecap(s); } }), x));
   }));
 }
 
@@ -218,19 +225,19 @@ $('desc').oninput = () => { foto = tracos = null; lido = ''; pintaRetrato(); }; 
 $('outra').onclick = () => { foto = null; semente = 1 + rnd(1e6); if (tracos) gera(true); else pintaRetrato(); }; $('foto').onclick = () => $('arq').click();
 $('arq').onchange = async () => {
   const a = $('arq').files[0]; $('arq').value = ''; if (!a) return;
-  try { const b = new Image(); b.src = URL.createObjectURL(a); await new Promise((ok, no) => { b.onload = ok; b.onerror = no; }); const c = cria('canvas', { width: 300, height: 360 }), k = Math.max(300 / b.width, 360 / b.height); c.getContext('2d').drawImage(b, (300 - b.width * k) / 2, (360 - b.height * k) / 2, b.width * k, b.height * k); foto = c.toDataURL('image/jpeg', .8); pintaRetrato(); } catch { $('rec').textContent = 'Não consegui abrir essa imagem. Tente um JPG ou PNG.'; }
+  try { const b = new Image(); b.src = URL.createObjectURL(a); await new Promise((ok, no) => { b.onload = ok; b.onerror = no; }); const c = cria('canvas', { width: 300, height: 360 }), k = Math.max(300 / b.width, 360 / b.height); c.getContext('2d').drawImage(b, (300 - b.width * k) / 2, (360 - b.height * k) / 2, b.width * k, b.height * k); foto = c.toDataURL('image/webp', .82); if (!foto.startsWith('data:image/webp')) foto = c.toDataURL('image/jpeg', .8); pintaRetrato(); } catch { $('rec').textContent = 'Não consegui abrir essa imagem. Tente um JPG ou PNG.'; }
 };
 $('f').onsubmit = async e => {
   e.preventDefault(); if (lendo) await Promise.race([lendo, new Promise(r => setTimeout(r, 8000))]);
   if ($('criar').hidden) return; const v = n => document.querySelector(`[name=${n}]:checked`).value;
   const mundo = mundoSel === 'meu' ? criarMundo({ base: $('mb').value, nome: $('mn').value, lugares: $('ml').value, inimigos: $('mi').value, vilao: $('mv').value }) : { id: mundoSel };
-  const s = novoJogo({ mundo, nome: $('nome').value.trim() || 'Sem Nome', classe: v('classe'), origem: v('origem'), desc: $('desc').value, semente, foto, tracos });
-  s.id = 'c' + Date.now().toString(36) + rnd(1e6).toString(36); s.em = Date.now(); grava(s); $('f').reset(); foto = tracos = null; lido = ''; semente = 1 + rnd(1e6); abre(s);
+  const s = novoJogo({ mundo, nome: $('nome').value.trim() || 'Sem Nome', classe: v('classe'), origem: v('origem'), desc: $('desc').value, semente, foto, tracos, limites: limNovo.le() });
+  s.id = 'c' + Date.now().toString(36) + rnd(1e6).toString(36); s.em = Date.now(); grava(s); $('f').reset(); foto = tracos = null; lido = ''; semente = 1 + rnd(1e6); limNovo.poe(); abre(s);
 };
 
 // ----- Jogo
 let rosto = '';
-const fazRosto = s => { rosto = s.h.foto && /^data:image\/jpeg;base64,/.test(s.h.foto) ? s.h.foto : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(retratoSvg(s.h, mundoDe(s).cores)); document.querySelectorAll('img.meu').forEach(i => { i.src = rosto; }); };
+const fazRosto = s => { rosto = s.h.foto && FOTO_OK.test(s.h.foto) ? s.h.foto : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(retratoSvg(s.h, mundoDe(s).cores)); document.querySelectorAll('img.meu').forEach(i => { i.src = rosto; }); };
 const avatar = () => cria('img', { className: 'av meu', src: rosto, alt: '' });
 // Registros novos trazem os dados do teste em l.d; os antigos só têm o texto.
 const lerDado = l => { if (l.d) return l.d; const m = /^(\S+): dado (\d+) \+ (-?\d+) = (-?\d+), precisava de (\d+)\. (Sucesso|Falha)\.$/.exec(l.t || ''); return m && { titulo: m[1], atr: m[1], n: +m[2], base: +m[3], itens: 0, tot: +m[4], dt: +m[5], ok: m[6] === 'Sucesso' }; };
@@ -242,6 +249,7 @@ function cartaoDado(d) {
   e.append(cria('strong', { textContent: d.titulo }), cria('small', { textContent: d.quem ? `${artigo('O', d.quem)} ataca. Sua Defesa: ${d.dt}` : `Teste de ${d.atr}, DT ${d.dt}` }), ...(d.usando ? [cria('small', { className: 'usa', textContent: 'Usando: ' + d.usando })] : []), face,
     cria('div', { className: 'res' }, cria('b', { textContent: `${veredito(d)}: ${d.tot}` }), cria('span', { textContent: `Dado ${d.n} + ${d.base} de ${d.atr}` + (d.itens ? ` + ${d.itens} ${d.extra ? 'por guarda aberta' : 'de itens'}` : '') + ` = ${d.tot}` })));
   e.rola = () => { const cv = cria('canvas', { width: 260, height: 260 }); face.textContent = ''; face.append(cv); return rolaD20(cv, d.n, { ms: d.quem ? 1150 : 1600, cor: bomPraMim(d) ? 'ouro' : 'ferro' }); };
+  if (d.guardado) delete e.rola;
   e.para = () => { if (face.querySelector('canvas')) face.innerHTML = d20(d.n, !bomPraMim(d)); };
   return e;
 }
@@ -260,7 +268,7 @@ function escreve(linhas, novo) {
     if (d) { junta(cartaoDado(d)); continue; }
     if (l.k === 'ini') { junta(cartaoInimigo(l)); continue; }
     if (l.k === 'cap') { junta(cria('div', { className: 'cap moldura', textContent: l.t })); continue; }
-    if (l.k === 'eu') { junta(cria('div', { className: 'fala eu' }, cria('div', {}, cria('small', { textContent: jogo.h.nome }), cria('br'), cria('div', { className: 'balao' }, cria('p', { textContent: l.t }))), avatar())); continue; }
+    if (l.k === 'eu') { junta(Object.assign(cria('div', { className: 'fala eu' }, cria('div', {}, cria('small', { textContent: jogo.h.nome + (l.m === 'falar' ? ' diz' : l.m === 'guiar' ? ' ao mestre' : '') }), cria('br'), cria('div', { className: 'balao' }, cria('p', { textContent: l.t }))), avatar()), {})).dataset.m = l.m || ''; continue; }
     let b = log.lastElementChild; if (!b || !b.classList.contains('dm')) { b = cria('div', { className: 'fala dm' }); const a = cria('div', { className: 'av' }); a.innerHTML = ic('mestre'); a.firstChild.style.cssText = 'width:100%;height:100%;padding:5px;margin:0'; const bal = cria('div', { className: 'balao' }), np = NarrationPlayer({ tts, prefs: vp, aoMudarVel: () => { pintaVoz(); tts.ajusta(); }, texto: () => [...bal.querySelectorAll('p,.meta')].map(x => x.classList.contains('meta') ? 'Objetivo: ' + x.lastChild.textContent : x.textContent).join(' ') });
       b.append(a, cria('div', {}, cria('div', { className: 'topo' }, cria('small', { textContent: 'Mestre' }), np), bal)); junta(b); }
     const m = /^Objetivo: (.+)$/.exec(l.t);
@@ -268,7 +276,7 @@ function escreve(linhas, novo) {
   }
   return primeiro;
 }
-function abre(s) { tts.para(); stt.cancela(); revisa(false); jogo = s; ir('jogo'); fazRosto(s); $('log').textContent = ''; escreve(s.log); $('painel').className = ''; pinta(); scrollTo(0, s.log.length < 12 ? 0 : document.body.scrollHeight); }
+function abre(s) { tts.para(); stt.cancela(); revisa(false); jogo = s; ir('jogo'); fazRosto(s); $('log').textContent = ''; escreve(s.log); $('painel').className = ''; pinta(); fechaRecap(); scrollTo(0, s.log.length < 12 ? 0 : document.body.scrollHeight); }
 function pinta() {
   const s = jogo, h = s.h, c = s.cena, w = mundoDe(s), luta = c.t === 'luta';
   poe($('mini'), h, w.cores); $('hn').textContent = h.nome; $('pv').style.width = h.pv / h.max * 100 + '%'; $('hs').textContent = `Vida ${h.pv}/${h.max}, ${artigo('em', w.lugares[s.lug][0])}`;
@@ -278,28 +286,32 @@ function pinta() {
     const sp = ini.querySelector('.spr'), pv = c.ini + c.pv; if (ini.dataset.n !== c.ini) { ini.dataset.n = c.ini; sp.innerHTML = spriteInimigo(c.ini); } else if (ini.dataset.pv !== pv) { ini.classList.remove('leva'); void ini.offsetWidth; ini.classList.add('leva'); }
     ini.dataset.pv = pv; ini.classList.toggle('fora', c.t === 'caido'); ini.querySelector('span').textContent = `${artigo('O', c.ini)}: ${c.pv}/${c.max}`; ini.querySelector('i').style.width = c.pv / c.max * 100 + '%';
   } else ini.dataset.n = '';
-  troca($('ops'), ...opcoes(s).map(o => { const b = cria('button', { className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => age(() => jogar(s, o.id)) }); b.innerHTML = ic(o.i); b.append(o.l); if (o.a) b.append(cria('small', { textContent: ATR[o.a] + ' +' + bonus(s, o.a) })); return b; }));
+  const tres = escolhas(s), botao = o => { const b = cria('button', { type: 'button', className: o.forte ? 'forte' : '', disabled: pensando, onclick: () => age(() => jogar(s, o.id), { op: o.id }) }); b.innerHTML = ic(o.i); return b; }, sub = o => o.a ? [cria('small', { textContent: ATR[o.a] + ' +' + bonus(s, o.a) })] : [];
+  troca($('escolhas'), ...tres.map(o => { const b = botao(o); b.append(cria('span', { textContent: o.l }), ...sub(o)); return b; }));
+  troca($('ops'), ...opcoes(s).filter(o => !tres.some(x => x.id === o.id)).map(o => { const b = botao(o); b.append(o.l, ...sub(o)); return b; }));
+  const volta = (k, t, f) => { const b = cria('button', { type: 'button', disabled: pensando || !s.ant, onclick: f }); b.innerHTML = ic(k); b.append(t); return b; };
+  troca($('turno'), volta('refazer', 'Gerar de novo', refaz), volta('desfazer', 'Desfazer', () => { const a = volta1(); pinta(); grava(s); if (a && a.acao.texto) { modo = a.acao.modo; pintaModos(); $('txt').value = a.acao.texto; cresce(); } rolaAte($('abaixo'), innerHeight / 2); })); $('turno').hidden = !s.ant;
   const dd = cria('button', { id: 'od', type: 'button', onclick: () => mostra($('mesa')) }); dd.innerHTML = ic('dado'); dd.append('Rolar dados'); $('ops').append(dd);
-  $('ops').scrollLeft = 0; $('txt').disabled = $('env').disabled = $('mic').disabled = pensando; $('txt').placeholder = pensando ? 'O mestre está narrando...' : 'Escreva o que você faz...'; $('env').className = 'forte' + (pensando ? ' pensa' : '');
+  $('ops').scrollLeft = 0; $('txt').disabled = $('env').disabled = $('mic').disabled = pensando; $('txt').placeholder = pensando ? 'O mestre está narrando...' : MODOS[modo][1]; $('env').className = 'forte' + (pensando ? ' pensa' : '');
   pintaFicha();
 }
 const semMovimento = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rolaAte = (e, folga = 84) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - folga, behavior: semMovimento() ? 'auto' : 'smooth' });
-async function age(f) {
+async function age(f, acao) {
   const s = jogo, log = $('log'), ult = s.log[s.log.length - 1], antes = log.children.length; if (pensando) return;
   log.querySelectorAll('canvas').forEach(c => { const d = c.closest('.dado'); if (d) d.para(); });
-  f(); s.em = Date.now(); grava(s);
+  const meu = ++turno; fechaRecap(); fotografa(s, acao || {}); f(); s.em = Date.now(); grava(s);
   const eu = escreve(s.log.slice(s.log.lastIndexOf(ult) + 1), true), novos = [...log.children].slice(antes), fim = () => { pensando = false; pinta(); if (vp.le().auto) tts.enfileira(novos.map(x => x.querySelector('.np')).filter(Boolean).map(x => x.item())); };
   if (!vp.le().auto) tts.para();
   if (!novos.some(x => x.rola) || semMovimento()) { fim(); return rolaAte(eu); }
   // O que vem depois de cada dado só aparece quando ele para.
-  pensando = true; document.querySelectorAll('#ops button,#mic,#env,#txt').forEach(b => { b.disabled = true; });
+  pensando = true; document.querySelectorAll('#ops button,#escolhas button,#turno button,#mic,#env,#txt').forEach(b => { b.disabled = true; });
   novos.forEach((x, i) => { x.hidden = i > 0; }); rolaAte(eu);
   for (const x of novos) {
-    if (jogo !== s) return; x.hidden = false;
+    if (jogo !== s || meu !== turno) return; x.hidden = false;
     if (x.rola) { x.classList.add('rolando'); if (x.getBoundingClientRect().bottom > innerHeight - 190) rolaAte(x, innerHeight / 3); await x.rola(); x.classList.remove('rolando'); await new Promise(ok => setTimeout(ok, 350)); }
   }
-  if (jogo !== s) return; fim();
+  if (jogo !== s || meu !== turno) return; fim();
   const ultimo = novos[novos.length - 1]; if (ultimo.getBoundingClientRect().bottom > innerHeight - $('pe').offsetHeight) rolaAte(novos.filter(x => x.classList.contains('enc')).pop() || novos.filter(x => x.rola).pop());
 }
 // Mapa do lugar atual: sempre o mesmo desenho para o mesmo lugar; as peças mostram quem está em cena.
@@ -332,12 +344,65 @@ async function pede(rota, ped) {
     return r.ok ? await r.json() : null;
   } catch { return null; } finally { clearTimeout(prazo); }
 }
-$('ac').onsubmit = async e => {
-  e.preventDefault(); const t = $('txt').value.replace(/\s+/g, ' ').trim(), s = jogo; if (!t || pensando) return; revisa(false);
-  const p = preparaIA(s, t); pensando = true; pinta();
-  const r = p && await pede('api/narrar', p.pedido); if (jogo !== s) return; pensando = false;
-  $('txt').value = ''; cresce(); age(() => { if (!r || !aplicaIA(s, t, r)) livre(s, t); }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
+$('ac').onsubmit = e => { e.preventDefault(); const t = $('txt').value.replace(/\s+/g, ' ').trim(); if (!t || pensando) return; revisa(false); envia(t, modo); };
+async function envia(t, m) {
+  const s = jogo, p = preparaIA(s, t, m), meu = ++turno; pensando = true; pinta();
+  const r = p && await pede('api/narrar', p.pedido);
+  if (jogo !== s || meu !== turno) return; pensando = false;
+  $('txt').value = ''; cresce(); age(() => { if (!r || !aplicaIA(s, t, r, m)) livre(s, t, m); }, { texto: t, modo: m }); if (matchMedia('(pointer:fine)').matches) $('txt').focus();
+}
+// ----- Modos de entrada
+const MODOS = { agir: ['Agir', 'O que você faz?'], falar: ['Falar', 'Escreva a sua fala...'], guiar: ['Guiar', 'Oriente o mestre...'] };
+function pintaModos() { [...$('modos').children].forEach(b => { const m = b.dataset.m === modo; b.setAttribute('aria-checked', m); b.tabIndex = m ? 0 : -1; }); $('ac').dataset.modo = modo; $('txt').placeholder = MODOS[modo][1]; $('txt').setAttribute('aria-label', MODOS[modo][1].replace('...', '')); }
+for (const k in MODOS) $('modos').append(Object.assign(cria('button', { type: 'button', textContent: MODOS[k][0], onclick: () => { modo = k; pintaModos(); } }), {}));
+[...$('modos').children].forEach((b, i) => { b.dataset.m = Object.keys(MODOS)[i]; b.setAttribute('role', 'radio'); }); pintaModos();
+$('modos').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const k = Object.keys(MODOS); modo = k[(k.indexOf(modo) + d + 3) % 3]; pintaModos(); $('modos').querySelector('[tabindex="0"]').focus(); };
+// No celular, as ações que não estão entre as três escolhas ficam atrás de um toque.
+const larga = matchMedia('(min-width:860px)'), mostraMais = l => { $('mais').setAttribute('aria-expanded', l); $('ops').hidden = !l; }; $('mais').onclick = () => mostraMais($('ops').hidden); mostraMais(larga.matches);
+// ----- Desfazer, gerar de novo e pular cena
+function volta1() { const a = desfaz(jogo); if (a) { tts.para(); $('log').textContent = ''; escreve(jogo.log); } return a; }
+function refaz() {
+  const s = jogo, a = volta1(); if (!a) return; const c = a.acao || {}; pinta();
+  if (c.texto) envia(c.texto, c.modo); else if (c.ficha) rolaDaFicha(c.ficha[0], c.ficha[1]); else if (c.pulo) $('pula').click(); else if (c.op && opcoes(s).some(o => o.id === c.op)) age(() => jogar(s, c.op), c);
+}
+$('pula').onclick = () => { const s = jogo; turno++; pensando = false; stt.cancela(); [...$('log').children].forEach(x => { x.hidden = false; x.classList.remove('rolando'); }); age(() => pulaCena(s), { pulo: 1 }); };
+function rolaDaFicha(a, per) {
+  const s = jogo; if (pensando) return; fechaPainel();
+  if (s.guardado) return avisoVoz.mostra('Você já tem um teste guardado', `Escreva uma ação para usar ${s.guardado.per || ATR[s.guardado.a]}, ou desfaça a rolagem.`);
+  age(() => rolaFicha(s, a, per), { ficha: [a, per] });
+}
+// ----- Anteriormente
+function fechaRecap() { $('recap').hidden = true; }
+function mostraRecap(s) {
+  const ps = anteriormente(s), h = cria('h2', { id: 'rct', textContent: 'Anteriormente…' }), np = NarrationPlayer({ tts, prefs: vp, aoMudarVel: () => { pintaVoz(); tts.ajusta(); }, texto: () => ps.join(' ') });
+  troca($('recap'), cria('div', { className: 'topo' }, h, np), ...ps.map(t => cria('p', { textContent: t })), cria('button', { type: 'button', textContent: 'Continuar', onclick: () => { fechaRecap(); tts.para(); $('txt').focus(); } })); $('recap').hidden = false; scrollTo(0, document.body.scrollHeight);
+}
+// ----- Sessão zero
+function FormLimites(el, id) {
+  const cx = Object.entries(LIMITES).map(([k, [n]]) => cria('input', { type: 'checkbox', id: `${id}-${k}`, value: k })), livre = cria('textarea', { id: id + '-livre', maxLength: 300, placeholder: 'Outros temas para evitar' }), tom = cria('select', { id: id + '-tom' }, ...Object.entries(TONS).map(([k, t]) => cria('option', { value: k, textContent: t })));
+  livre.style.minHeight = '64px';
+  el.append(cria('fieldset', {}, cria('legend', { textContent: 'O que fica fora da história' }), cria('div', { className: 'vetos' }, ...cx.map(c => cria('label', {}, c, LIMITES[c.value][0])))), cria('label', {}, 'Outros limites', livre), cria('label', { style: 'display:block;margin-top:12px' }, 'Tom', tom), cria('p', { className: 'dica', textContent: 'O texto pronto evita esses temas por palavras-chave, e o mestre com IA recebe os limites como regra. Se algo escapar, use Pular cena.' }));
+  const o = { le: () => ({ evitar: cx.filter(c => c.checked).map(c => c.value), livre: livre.value.trim(), tom: tom.value }), poe(l = { evitar: [], livre: '', tom: 'normal' }) { cx.forEach(c => { c.checked = l.evitar.includes(c.value); }); livre.value = l.livre; tom.value = l.tom; } }; o.poe(); return o;
+}
+const limNovo = FormLimites($('guias'), 'ln'), limJogo = FormLimites($('lmc'), 'lj'); $('lms').onclick = () => { jogo.limites = limJogo.le(); grava(jogo); fecha($('lim')); };
+// ----- Levar a campanha: arquivo, diário e recap
+function baixa(nome, texto, tipo) { const a = cria('a', { href: URL.createObjectURL(new Blob([texto], { type: tipo })), download: nome }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+async function copia(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const a = cria('textarea', { value: t, style: 'position:fixed;opacity:0' }); document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* sem cópia neste navegador */ } a.remove(); return ok; } }
+for (const [k, t, f] of [['copiar', 'Copiar recap para o WhatsApp', async b => { b.lastChild.textContent = await copia(recapWhatsApp(jogo)) ? 'Recap copiado' : 'Não consegui copiar'; setTimeout(() => { b.lastChild.textContent = 'Copiar recap para o WhatsApp'; }, 2500); }], ['diario', 'Baixar diário em Markdown', () => baixa(nomeArquivo(jogo, 'diario.md'), diarioMarkdown(jogo), 'text/markdown;charset=utf-8')], ['baixar', 'Exportar campanha em JSON', () => baixa(nomeArquivo(jogo, 'campanha.json'), exportaCampanha(jogo), 'application/json')], ['escudo', 'Limites e tom', () => { limJogo.poe(jogo.limites); mostra($('lim')); }]]) {
+  const b = cria('button', { type: 'button', onclick: () => f(b) }); b.innerHTML = ic(k); b.append(cria('span', { textContent: t })); $('fk').append(b);
+}
+$('imp').onclick = () => $('impa').click();
+$('impa').onchange = async () => {
+  const a = $('impa').files[0]; $('impa').value = ''; if (!a) return; if (a.size > 5e6) return avisa('O arquivo é grande demais para ser uma campanha.');
+  const r = importaCampanha(await new Promise(ok => { const l = new FileReader(); l.onload = () => ok(String(l.result)); l.onerror = () => ok(''); l.readAsText(a); })); if (r.erro) return avisa(r.erro);
+  r.s.id = 'c' + Date.now().toString(36) + rnd(1e6).toString(36); r.s.em = Date.now(); grava(r.s); pintaInicio(); avisa(`Campanha de ${r.s.h.nome} importada.`);
 };
+// ----- App instalável
+if ('serviceWorker' in navigator && !window.claude && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+const instalado = matchMedia('(display-mode:standalone)').matches || navigator.standalone; let convite = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; });
+$('inst').onclick = async () => { if (!convite) return; convite.prompt(); await convite.userChoice; convite = null; $('inst').hidden = true; };
+$('insti').hidden = !(/iPhone|iPad/.test(navigator.userAgent) && !instalado);
 const fechaPainel = () => { if ($('painel').className) { $('painel').className = ''; $('bf').focus(); } };
 $('bf').onclick = () => { $('painel').className = 'aberto'; $('painel').scrollTop = 0; $('ff').focus(); }; $('ff').onclick = fechaPainel; addEventListener('keydown', e => { if (e.key === 'Escape') fechaPainel(); });
 // ----- Voz
@@ -394,7 +459,10 @@ function pintaFicha() {
   const med = (i, cl, v, m) => { const b = cria('div', { className: 'barra ' + cl }, cria('i')); b.firstChild.style.width = v / m * 100 + '%'; return html('med', ic(i), b, `${v}/${m}`); };
   troca($('fm'), med('ajudar', '', h.pv, h.max), med('estrela', 'azul', h.xp, h.niv * 60));
   $('fp').textContent = h.pts ? `Atributos: ${h.pts} ponto(s) para gastar` : 'Atributos';
-  troca($('fa'), ...Object.keys(ATR).map(a => cria('div', { className: 'at' }, cria('b', { textContent: '+' + bonus(s, a) }), ATR[a], h.pts ? cria('button', { textContent: '+1', ariaLabel: 'Aumentar ' + ATR[a], onclick: () => { h.at[a]++; h.pts--; grava(s); pinta(); } }) : '')));
+  const trava = pensando || !!s.guardado;
+  troca($('fa'), ...Object.keys(ATR).map(a => { const b = cria('button', { type: 'button', className: 'at', disabled: trava, onclick: () => rolaDaFicha(a, '') }, cria('b', { textContent: '+' + bonus(s, a) }), ATR[a]); b.setAttribute('aria-label', `Rolar ${ATR[a]}, bônus ${bonus(s, a)}`); return b; }));
+  troca($('fg'), ...(h.pts ? Object.keys(ATR).map(a => { const b = cria('button', { type: 'button', textContent: '+1', onclick: () => { h.at[a]++; h.pts--; s.ant = null; grava(s); pinta(); } }); b.setAttribute('aria-label', 'Aumentar ' + ATR[a]); return b; }) : []));
+  troca($('fe'), ...Object.entries(PERICIAS).map(([p, a]) => cria('button', { type: 'button', disabled: trava, onclick: () => rolaDaFicha(a, p) }, p, cria('b', { textContent: '+' + bonus(s, a) }))));
   const it = (i, n, x) => html('it', ic(i), n, cria('small', { textContent: x }));
   troca($('ft'), it('moeda', w.moeda, h.ouro), it('curar', w.cura, h.cura), ...h.itens.map(i => it(i.a, i.n.replace(/^(os?|as?) /, ''), '+1 ' + ATR[i.a])), ...(h.trof || []).map(x => it('comprar', x.n, `${x.q > 1 ? x.q + ' x ' : ''}vale ${x.v}`)));
   pintaMapa(s);
@@ -406,7 +474,7 @@ function pintaFicha() {
   const cs = Object.entries(s.rel);
   troca($('fc'), ...(cs.length ? cs.map(([n, v]) => { const nome = w.npcs[n][0].replace(/^(os?|as?) /, ''), b = cria('div', { className: 'barra' + (v < 0 ? '' : ' azul') }, cria('i')); b.firstChild.style.width = Math.min(100, Math.abs(v) * 25) + '%'; return cria('div', { className: 'con' }, cria('i', { className: 'l', textContent: nome[0].toUpperCase() }), cria('div', {}, `${nome}: ${v < 0 ? 'hostil' : v >= 3 ? 'de confiança' : v > 0 ? 'amigável' : 'neutro'}`, b)); }) : [cria('p', { className: 'dica', textContent: 'Procure alguém para conversar. Quem você conhecer aparece aqui.' })]));
   const l = Object.values(campanhas).sort((a, b) => b.em - a.em);
-  troca($('nl'), ...l.map(x => cria('button', { className: x.id === s.id ? 'atual' : '', disabled: pensando, onclick: () => abre(x) }, x.h.nome, cria('small', { textContent: `${mundoDe(x).nome}, cap. ${x.cap}` }))));
+  troca($('nl'), ...l.map(x => cria('button', { className: x.id === s.id ? 'atual' : '', disabled: pensando, onclick: () => { abre(x); mostraRecap(x); } }, x.h.nome, cria('small', { textContent: `${mundoDe(x).nome}, cap. ${x.cap}` }))));
 }
 
 // ----- Início, e volta ao mesmo ponto quando a página é atualizada

@@ -24,6 +24,8 @@ A mesa de dados (d4 a d100) fica no botão com o ícone de d20 e na tela inicial
 - `public/motor.js`: regras, testes, lutas e retrato. `public/textos.js`: variações de narração.
 - `public/inimigos.js`: golpes, drops e sprite de cada inimigo. Para mudar um drop, edite `[nome, raridade, tipo]`.
 - `public/dado3d.js`: animação do d20.
+- `public/campanha.js`: formato da campanha salva, migração, desfazer, escolhas, limites, resumo, diário e importar/exportar.
+- `public/sw.js` e `public/manifest.webmanifest`: instalação e uso sem rede. Arquivo novo em `public/` entra sozinho no servidor; para abrir sem rede, some à lista do `sw.js`.
 
 ## Voz
 
@@ -44,4 +46,4 @@ O microfone só funciona em HTTPS ou em localhost.
 
 ## Testar
 
-`node teste.js`
+`npm test` roda as regras. `python3 testes/tela.py` abre o jogo em um Chrome de celular com um Gemini falso (precisa do Playwright).
