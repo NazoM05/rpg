@@ -25,12 +25,12 @@ try:
             if antes: p.add_init_script(antes)
             p.goto(URL); p.wait_for_timeout(250); return p
         def cria(p, nome='Eldrin', mundo=0):
-            p.locator('#mundos button').nth(mundo).click(); p.fill('#nome', nome); p.click('text=Começar aventura'); p.wait_for_selector('#escolhas button'); p.wait_for_timeout(150)
+            p.locator('#mundos button').nth(mundo).click(); p.fill('#nome', nome); p.click('#pvai'); p.click('#pvai'); p.click('#pfim'); p.wait_for_selector('#escolhas button'); p.wait_for_timeout(150)
         def diz(p, t):
             p.fill('#txt', t); p.click('#env'); p.wait_for_function(PRONTO); p.wait_for_timeout(120)
         dado = lambda p: p.locator('.dado').last.locator('.res span').inner_text()
-        p = pagina(); audita(p, 'início'); p.locator('#mundos button').first.click(); p.click('summary'); p.wait_for_timeout(100); audita(p, 'criação'); p.screenshot(path=f'{IMG}/1-sessao-zero.png', full_page=True)
-        p.check('#ln-criancas'); p.fill('#ln-livre', 'aranhas gigantes'); p.select_option('#ln-tom', 'leve'); p.fill('#nome', 'Eldrin'); p.click('text=Começar aventura'); p.wait_for_selector('#escolhas button'); p.wait_for_timeout(200)
+        p = pagina(); audita(p, 'início'); p.locator('#mundos button').first.click(); p.wait_for_timeout(100); audita(p, 'criação'); p.screenshot(path=f'{IMG}/1-criacao.png', full_page=True); p.click('#pvai'); ok(p.is_visible('#nome'), 'não avança sem nome'); p.fill('#nome', 'Eldrin'); p.click('#pvai'); audita(p, 'aparência'); p.click('#pvai'); audita(p, 'combinados')
+        p.check('#ln-criancas'); p.fill('#ln-livre', 'aranhas gigantes'); p.select_option('#ln-tom', 'leve'); p.click('#pfim'); p.wait_for_selector('#escolhas button'); p.wait_for_timeout(200)
         # 1. três escolhas, com o texto livre sempre à mão
         ok(p.locator('#escolhas button').count() == 3 and p.is_visible('#txt'), 'três escolhas e campo livre'); ok(not p.is_visible('#ops'), 'mais ações recolhidas no celular'); audita(p, 'conversa'); p.screenshot(path=f'{IMG}/2-conversa.png')
         p.click('#mais'); ok(p.is_visible('#ops') and p.locator('#ops button').count() >= 2, 'mais ações abrem'); p.click('#mais')
@@ -42,13 +42,13 @@ try:
         diz(p, 'puxo a corda'); d, tx, m = dado(p), p.locator('.fala.dm').last.inner_text(), p.locator('#log > *').count(); p.click('text=Gerar de novo'); p.wait_for_function(PRONTO); p.wait_for_timeout(150); ok(dado(p) == d and p.locator('.fala.dm').last.inner_text() != tx and p.locator('#log > *').count() == m, 'gerar de novo: outra narração, mesmo dado')
         p.click('#turno >> text=Desfazer'); p.wait_for_timeout(100); ok(p.locator('#log > *').count() < m and p.input_value('#txt') == 'puxo a corda' and not p.is_visible('#turno'), 'desfazer'); diz(p, 'puxo a corda'); ok(dado(p) == d, 'desfazer não troca o dado')
         # 5. ficha que rola
-        p.click('#bf'); p.wait_for_timeout(100); audita(p, 'ficha'); p.screenshot(path=f'{IMG}/4-ficha.png'); p.click('#fe >> text=Furtividade'); p.wait_for_function(PRONTO); p.wait_for_timeout(100); ok('Furtividade' in p.locator('.dado').last.inner_text() and 'guardado' in p.locator('.fala.dm').last.inner_text(), 'ficha rola e manda para a conversa'); d = dado(p)
+        p.click('#bf'); p.click('#ab-ficha'); p.wait_for_timeout(100); audita(p, 'ficha'); p.screenshot(path=f'{IMG}/4-ficha.png'); p.click('#fe >> text=Furtividade'); p.wait_for_function(PRONTO); p.wait_for_timeout(100); ok('Furtividade' in p.locator('.dado').last.inner_text() and 'guardado' in p.locator('.fala.dm').last.inner_text(), 'ficha rola e manda para a conversa'); d = dado(p)
         diz(p, 'passo pelo guarda'); ok(dado(p) == d and 'Furtividade' in p.locator('.dado').last.inner_text(), 'teste da ficha vale na próxima ação')
         # 7. pular cena, mesmo com o mestre pensando
         p.fill('#txt', 'espero LENTO'); p.click('#env'); p.wait_for_timeout(200); ok(p.is_visible('#pula') and p.is_enabled('#pula'), 'pular cena visível durante a espera'); p.click('#pula'); p.wait_for_function(PRONTO); p.wait_for_timeout(4300); ok('LENTO' not in p.locator('#log').inner_text() and 'Pular cena' in p.locator('#log').inner_text(), 'pular cena cancela a espera')
         diz(p, 'tento FALHA na IA'); ok(p.locator('.dado').count() > 0, 'sem IA o motor responde')
         # 8. arquivos e recap
-        p.click('#bf'); p.click('#fk >> text=WhatsApp'); p.wait_for_timeout(150); z = p.evaluate('navigator.clipboard.readText()'); ok(z.startswith('🎲 *') and '*Missão:*' in z, 'recap para WhatsApp')
+        p.click('#bf'); p.click('#ab-memoria'); p.click('#fk >> text=WhatsApp'); p.wait_for_timeout(150); z = p.evaluate('navigator.clipboard.readText()'); ok(z.startswith('🎲 *') and '*Missão:*' in z, 'recap para WhatsApp')
         with p.expect_download() as e: p.click('#fk >> text=Exportar')
         arq = f'{IMG}/campanha.json'; e.value.save_as(arq); ok(e.value.suggested_filename == 'taverna-eldrin-campanha.json', 'exporta JSON')
         with p.expect_download() as e: p.click('#fk >> text=Markdown')
@@ -63,12 +63,12 @@ try:
         # campanha gravada pela primeira versão do site
         v1 = open(os.path.join(RAIZ, 'testes/campanha-v1.json')).read(); q = pagina(antes=f"if(!localStorage['taverna:cantiga'])localStorage.setItem('taverna:cantiga',{json.dumps(v1)});localStorage.setItem('taverna:quebrada','{{x')"); ok(q.locator('.camp').count() == 1 and 'Aira' in q.inner_text('.camp'), 'campanha antiga aparece'); q.click('text=Jogar'); q.wait_for_timeout(150); ok(q.is_visible('#recap'), 'campanha antiga ganha resumo'); antes = q.locator('#log > *').count(); q.locator('#escolhas button').first.click(); q.wait_for_function(PRONTO); ok(q.locator('#log > *').count() > antes and q.evaluate("localStorage['taverna:quebrada']") == '{x', 'campanha antiga continua; salva ilegível fica intacta')
         # Frente 2: a ficha recebe o que a IA mudou, o mestre recebe a ficha, e resposta torta não quebra nada
-        e = pagina(); cria(e, 'Rui'); est = lambda: e.evaluate("JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('taverna:'))])"); pedidos = lambda: [json.loads(x) for x in open(LOG)]
+        e = pagina(); cria(e, 'Rui'); est = lambda: e.evaluate("JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('taverna:'))])"); pedidos = lambda: [j for j in map(json.loads, open(LOG)) if 'acao' in j]
         for _ in range(12):
             diz(e, 'puxo a corda')
             if est()['h']['bolsa'] and est()['cena']['t'] == 'local': break
         z = est(); ok(z['h']['bolsa'] == ['a chave de osso'] and z['missoes'][0]['n'] == 'Achar o gato da vizinha' and z['npcs'][0]['n'] == 'Tereza' and any(r['n'] == 'A maré sobe' for r in z['relogios']), 'mudança da IA entra na campanha')
-        e.click('#bf'); e.wait_for_timeout(150); tx = e.inner_text('#painel'); ok(all(x in tx for x in ('chave de osso', 'Achar o gato da vizinha', 'Tereza', 'A maré sobe', f"{z['tensao']}/10")), 'ficha mostra inventário, missões, conhecidos, relógios e tensão'); audita(e, 'ficha com estado'); e.locator('#ten').scroll_into_view_if_needed(); e.screenshot(path=f'{IMG}/8-estado.png'); e.click('#ff')
+        e.click('#bf'); e.wait_for_timeout(150); tx = e.inner_text('#painel'); e.click('#ab-missoes'); tx += e.inner_text('#painel'); ok(all(x in tx for x in ('chave de osso', 'Achar o gato da vizinha', 'Tereza', 'A maré sobe', f"{z['tensao']}/10")), 'ficha mostra inventário, missões, conhecidos, relógios e tensão'); audita(e, 'ficha com estado'); e.locator('#ten').scroll_into_view_if_needed(); e.screenshot(path=f'{IMG}/8-estado.png'); e.click('#ff')
         diz(e, 'olho o poço'); u = pedidos()[-1]['estado']; ok('a chave de osso' in u['inventario'] and u['vida'] == f"{z['h']['pv']}/{z['h']['max']}" and u['tensao'] == z['tensao'] and [m['nome'] for m in u['missoes']][1:] == ['Achar o gato da vizinha'], 'mestre recebe o estado da ficha')
         for _ in range(8):
             if est()['esc']: break
@@ -82,6 +82,22 @@ try:
             assert len(nv) == vezes, (acao, len(nv)); assert ('Deu ' in e.locator('.fala.dm').last.inner_text() or 'Deu ' in e.locator('.fala.dm').nth(-2).inner_text()), acao; assert (ch(a) != ch(d)) == aplica, (acao, ch(a), ch(d)); return nv
         nv = torto('salto TORTO1', 2, True); ok('hp' in nv[1]['correcao'], 'resposta torta: pede de novo com o motivo e aplica a segunda')
         torto('salto TORTO2', 2, False); ok(True, 'duas respostas tortas: só a narração'); torto('salto CORTADO', 2, False); ok(True, 'JSON cortado: só a narração'); torto('salto SEMESQUEMA', 2, True); ok(True, 'API recusa o esquema: manda como texto')
+        # Frente 3
+        todos = lambda: [json.loads(x) for x in open(LOG)]
+        m = pagina(); m.click('#ja'); m.wait_for_selector('#escolhas button'); m.wait_for_timeout(150); ok(m.locator('#hn').inner_text() != '', 'um toque: personagem pronto já em jogo'); audita(m, 'palco'); m.screenshot(path=f'{IMG}/10-cena.png')
+        ok(m.is_visible('#palco.cena svg'), 'modo Cena'); m.click('#vis >> text=Tático'); ok(m.is_visible('#palco.tatico .mapa-p svg') and m.is_visible('#palco .tk img'), 'modo Tático a um toque'); audita(m, 'tático'); m.screenshot(path=f'{IMG}/11-tatico.png'); m.click('#vis >> text=Tático'); ok(not m.is_visible('#palco'), 'palco recolhe'); m.click('#vis >> text=Cena')
+        ok(m.get_attribute('#som', 'aria-pressed') == 'false', 'som começa desligado'); m.click('#som'); ok(m.get_attribute('#som', 'aria-pressed') == 'true', 'som liga'); m.click('#som'); ok(m.get_attribute('#som', 'aria-pressed') == 'false', 'som desliga')
+        sm = lambda: m.evaluate("JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('taverna:'))])")
+        m.click('#fxa'); ok(m.is_visible('#l-missoes #frl .rel'), 'tensão abre missões e relógios'); audita(m, 'missões'); m.click('#ab-memoria'); audita(m, 'memória')
+        m.fill('#mess', 'Devo um favor ao faroleiro cego.'); m.click('#cnovo'); m.wait_for_timeout(80); audita(m, 'cartão'); m.fill('#cn', 'Dona Zuleica'); m.fill('#cg', 'Zuleica, boticária'); m.fill('#ctx', 'Vende remédios e guarda segredos.'); m.click('#csalva'); ok('Dona Zuleica' in m.inner_text('#lc'), 'cria cartão'); m.screenshot(path=f'{IMG}/12-memoria.png'); m.click('#ff')
+        m.fill('#txt', ''); m.locator('#txt').press_sequentially('pergunto a @zul'); ok(m.locator('#menc button').first.inner_text() == '@Dona Zuleica', 'menção sugere'); m.screenshot(path=f'{IMG}/13-mencao.png'); audita(m, 'menção'); m.locator('#menc button').first.click(); ok(m.input_value('#txt') == 'pergunto a @Dona Zuleica ', 'menção completa'); m.click('#env'); m.wait_for_function(PRONTO)
+        u = [j for j in todos() if 'acao' in j][-1]; ok(u['cartoes'][0]['nome'] == 'Dona Zuleica' and u['memoria']['essencial'] == 'Devo um favor ao faroleiro cego.', 'cartão e essencial chegam ao mestre')
+        m.click('#turno >> text=Desfazer'); m.wait_for_timeout(80); z = sm(); ok(z['mem']['ess'] and any(c['n'] == 'Dona Zuleica' for c in z['cartoes']), 'desfazer não apaga cartão nem memória')
+        diz(m, 'falo com a boticária'); ok([j for j in todos() if 'acao' in j][-1]['cartoes'][0]['nome'] == 'Dona Zuleica', 'gatilho escrito traz o cartão'); diz(m, 'olho longe'); 
+        for k in range(5): diz(m, f'sigo o caminho {k}')
+        m.wait_for_timeout(300); ok(sm()['mem']['longa'] == 'Resumo da IA: a corda aguentou.', 'memória longa resumida a cada 5 turnos')
+        m.click('#fxa'); m.click('#ab-memoria'); m.fill('#bus', 'boticaria'); m.wait_for_timeout(80); ok(m.locator('.ach').count() >= 1, 'busca ignora acento'); m.fill('#bus', 'xyzxyz'); ok('Nada encontrado' in m.inner_text('#busr'), 'busca vazia avisa'); m.click('#ff')
+        m.click('header [data-ir=inicio]'); m.wait_for_timeout(400); ok(sm()['sessoes'][-1]['txt'] == 'Querido diário, hoje a corda aguentou.', 'diário de sessão automático'); m.click('text=Jogar'); m.click('#fxa'); m.click('#ab-memoria'); ok('Sessão 1' in m.inner_text('#lses'), 'sessão aparece no diário')
         # animação ligada, tela estreita e tela grande
         g = pagina(360, 640, calma=False); cria(g, 'Ana', 3); audita(g, '360 px'); g.locator('#escolhas button').first.click(); g.wait_for_timeout(500); ok(g.locator('.rolando canvas').count() == 1, 'd20 em 3D rolando'); g.wait_for_function(PRONTO, timeout=15000); g.wait_for_timeout(600); g.screenshot(path=f'{IMG}/6-360.png')
         for w, h in ((820, 1100), (1440, 900)): k = pagina(w, h); cria(k, 'Lia', 1); k.locator('#escolhas button').first.click(); k.wait_for_function(PRONTO); k.wait_for_timeout(200); audita(k, f'{w} px'); k.screenshot(path=f'{IMG}/7-{w}.png')

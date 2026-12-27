@@ -1,5 +1,5 @@
 // Tudo o que cerca a campanha e não é regra de jogo: formato salvo, desfazer, resumos, exportação e limites.
-const FORMATO = 3;
+const FORMATO = 4;
 
 // ----- Migração: aceita campanhas de qualquer versão anterior e completa o que falta, sem apagar nada.
 function migra(s) {
@@ -17,6 +17,9 @@ function migra(s) {
   }
   s.h.bolsa = s.h.bolsa || []; s.missoes = s.missoes || []; s.npcs = s.npcs || []; s.notas = s.notas || {}; s.esc = s.esc || null;
   if (!s.relogios) { s.relogios = []; relogioDoCapitulo(s); }
+  if (!s.cartoes) { s.cartoes = []; cartaoLugar(s, s.lug); Object.keys(s.rel).forEach(k => cartaoNpc(s, k)); s.npcs.forEach(n => cartao(s, 'npc', n.n, n.nota)); }
+  if (!s.sessoes) s.sessoes = []; if (s.turnos == null) { s.turnos = 0; s.fatos = s.diario.length; s.sess = null; }
+  if (!s.mem) { s.mem = memoriaNova(); s.mem.longa = juntaMemoria('', s.diario.map(x => ponto(x.t))); s.mem.f = s.fatos; }
   s.v = Math.max(FORMATO, s.v || 1);
   return s;
 }
@@ -42,7 +45,7 @@ function edita(s, f) { f(s); if (s.ant) { const e = JSON.parse(s.ant.e); f(e); s
 const COMPLETA = { perigo: ['Procuro outra saída'], dilema: ['Faço mais perguntas antes de decidir'], caido: ['Ameaço para conseguir respostas'], loja: ['Escuto a conversa em volta', 'Examino as peças de perto'], npc: ['Observo com atenção'] };
 function escolhas(s) {
   // Sugestões do mestre com IA: tocar em uma é o mesmo que escrevê-la. A ida ao chefe, quando liberada, fica sempre à mão.
-  if (s.esc && s.esc.t === s.cena.t) { const cl = opcoes(s).find(x => x.id === 'climax'), l = s.esc.l.map((t, k) => ({ id: 'ia' + k, l: t, i: intencao(t), escrita: 1 })); return cl ? [cl, ...l.slice(0, 2)] : l; }
+  if (s.esc && s.esc.t === s.cena.t) { const cl = opcoes(s).find(x => x.id === 'climax'), l = s.esc.l.map((t, k) => ({ id: 'ia' + k, l: t, i: intencao(t), escrita: 1 })); if (!cl) return l; const r = [cl, ...l.filter(x => semAcento(x.l) !== semAcento(cl.l))]; return r.slice(0, 3); }
   const o = opcoes(s), c = s.cena, h = s.h, acha = id => o.find(x => x.id === id), ordem = [];
   if (c.t === 'local') {
     ordem.push('climax'); if (h.pv < h.max * .5) ordem.push(h.cura ? 'cura' : 'descansar', 'descansar');
@@ -58,8 +61,8 @@ function escolhas(s) {
 // ----- Pular cena: sai na hora, sem teste, sem perda e sem pergunta.
 const PULOS = ['A cena fica para trás. A história continua a partir daqui.', 'Corte. Você segue em frente, e o que estava acontecendo não acontece mais.', 'A página vira. Nada do que ficou nela alcança você.'];
 function pulaCena(s) {
-  s.esc = null; s.log.push({ k: 'eu', t: 'Pular cena', m: 'guiar' }); s.cena = { t: 'local' };
-  fala(s, 'pulos', PULOS); guarda5(s, 'O jogador pulou a cena anterior. Não volte a ela nem ao assunto dela.'); apara(s);
+  s.esc = null; const desde = s.log.length; s.log.push({ k: 'eu', t: 'Pular cena', m: 'guiar' }); s.cena = { t: 'local' };
+  fala(s, 'pulos', PULOS); guarda5(s, 'O jogador pulou a cena anterior. Não volte a ela nem ao assunto dela.'); fechaTurno(s, desde);
 }
 const guarda5 = (s, t) => { s.guia.push(t.slice(0, 300)); if (s.guia.length > 5) s.guia.shift(); };
 
@@ -67,7 +70,7 @@ const guarda5 = (s, t) => { s.guia.push(t.slice(0, 300)); if (s.guia.length > 5)
 const GUIADOS = ['Anotado. A história vai puxar para esse lado.', 'O mestre risca um plano e começa outro, do jeito que você pediu.', 'Combinado. Isso pesa nas próximas cenas.', 'O mestre concorda com a cabeça e muda a cor da luz.'];
 function guiaSemIA(s, texto) {
   const t = semAcento(texto), w = mundoDe(s);
-  s.log.push({ k: 'eu', t: texto, m: 'guiar' }, { k: 'ganho', t: 'Sem teste: orientação ao mestre' }); guarda5(s, texto);
+  const desde = s.log.length; s.log.push({ k: 'eu', t: texto, m: 'guiar' }, { k: 'ganho', t: 'Sem teste: orientação ao mestre' }); guarda5(s, texto);
   fala(s, 'guiados', GUIADOS);
   if (s.cena.t === 'local') {
     if (/combate|\bluta|batalha|\bacao\b|inimigo/.test(t)) luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]);
@@ -75,17 +78,17 @@ function guiaSemIA(s, texto) {
     else if (/convers|dialogo|alguem|personagem/.test(t)) executa(s, 'falar');
     else fala(s, 'ambiente', w.ambiente);
   }
-  apara(s);
+  fechaTurno(s, desde);
 }
 
 // ----- Ficha que rola: o resultado vai para a conversa e vale para a próxima ação escrita.
 function rolaFicha(s, a, per) {
-  if (s.guardado) return false;
+  if (s.guardado) return false; const desde = s.log.length;
   const n = rola20(s), base = s.h.at[a], itens = bonus(s, a) - base, tot = n + base + itens, dt = cdDe(s), titulo = per || ATR[a];
   s.log.push({ k: 'eu', t: `Rolar ${titulo}` });
   registra(s, { titulo, atr: ATR[a], n, base, itens, tot, dt, ok: n === 20 || (n > 1 && tot >= dt), usando: '' });
   s.guardado = { a, per: per || '', n };
-  s.log.push({ k: 'ganho', t: `Resultado guardado. Ele vale para a próxima ação que você escrever ou falar.` }); apara(s);
+  s.log.push({ k: 'ganho', t: `Resultado guardado. Ele vale para a próxima ação que você escrever ou falar.` }); fechaTurno(s, desde, 1);
   return true;
 }
 
@@ -109,6 +112,9 @@ function capitulos(s) { const m = new Map(); for (const x of s.diario) { if (!m.
 function diarioMarkdown(s) {
   const w = mundoDe(s), h = s.h, l = ['# Diário de ' + h.nome, '', `**Mundo:** ${w.nome}  `, `**Classe:** ${CLASSES[h.classe].n}, nível ${h.niv}  `, `**Vida:** ${h.pv}/${h.max}  `, `**Reputação:** ${reputacao(s)}`, ''];
   for (const [c, xs] of capitulos(s)) l.push(`## Capítulo ${c}`, '', ...xs.map(x => '- ' + x), '');
+  if (s.sessoes.length) l.push('## Sessões', '', ...s.sessoes.map(e => `**Sessão ${e.n}**, ${dataBR(e.em)}, ${e.t} turnos. ${e.txt}\n`));
+  if (s.mem.ess) l.push('## Essencial', '', s.mem.ess, '');
+  if (s.cartoes.length) l.push('## Pessoas e lugares', '', ...s.cartoes.map(c => `- **${c.n}**${c.t ? ': ' + c.t : ''}`), '');
   l.push('## Inventário', '', ...[`${w.cura}: ${h.cura}`, `${w.moeda}: ${h.ouro}`, ...h.itens.map(i => `${i.n} (+1 em ${ATR[i.a]})`), ...h.bolsa, ...h.trof.map(x => `${x.n} x${x.q}`)].map(x => '- ' + x), '', ...(s.missoes.length ? ['## Missões paralelas', '', ...s.missoes.map(m => `- ${m.n} (${m.sit})${m.nota ? ': ' + m.nota : ''}`), ''] : []), '## Últimas cenas', '');
   for (const x of s.log.slice(-80)) if (x.k === 'eu') l.push(`> **${h.nome}:** ${x.t}`, ''); else if (x.k === 'n') l.push(x.t, ''); else if (x.d) l.push(`*${x.t}*`, ''); else if (x.k === 'ini') l.push(`**Encontro:** ${x.t}`, '');
   return l.join('\n');
@@ -149,8 +155,11 @@ function importaCampanha(texto) {
     const rl = lista(c.relogios, 6).filter(r => r && txt(r.n)).map(r => { const t = num(r.t, 2, 12, 6), x = { n: txt(r.n, 80), tipo: r.tipo === 'progresso' ? 'progresso' : 'ameaca', v: num(r.v, 0, t, 0), t }; if (r.cap) x.cap = 1; return x; });
     s.relogios = []; relogioDoCapitulo(s); if (rl.filter(r => r.cap).length === 1) s.relogios = rl; s.tensao = num(c.tensao, 0, 10, s.tensao);
     const ce = c.cena || {}, mx = num(ce.max, 1, 9999, 10); s.cena = ce.t === 'luta' && alvos.includes(ce.ini) ? { t: 'luta', ini: ce.ini, max: mx, pv: num(ce.pv, 1, mx, mx), chefe: !!ce.chefe } : { t: 'local' };
-    s.log = lista(c.log, 1e5).slice(-200).filter(l => l && ['n', 'eu', 'ok', 'ruim', 'ganho', 'cap', 'ini', 'drop'].includes(l.k) && typeof l.t === 'string').map(l => { const x = { k: l.k, t: txt(l.t, 3000) }; if (['falar', 'guiar'].includes(l.m)) x.m = l.m; if (l.k === 'ini') Object.assign(x, { chefe: !!l.chefe, pv: num(l.pv, 0, 9999, 0) }); if (l.d && typeof l.d === 'object') { const d = l.d; x.d = { titulo: txt(d.titulo, 60), atr: txt(d.atr, 20), n: num(d.n, 1, 20), base: num(d.base, -99, 99, 0), itens: num(d.itens, 0, 99, 0), tot: num(d.tot, -99, 999, 0), dt: num(d.dt, 0, 99, 10), ok: !!d.ok, usando: txt(d.usando, 40) }; if (txt(d.quem)) Object.assign(x.d, { quem: txt(d.quem, 60), extra: 1 }); } return x; });
+    s.log = lista(c.log, 1e5).slice(-LOG_MAX).filter(l => l && ['n', 'eu', 'ok', 'ruim', 'ganho', 'cap', 'ini', 'drop'].includes(l.k) && typeof l.t === 'string').map(l => { const x = { k: l.k, t: txt(l.t, 3000) }; if (['falar', 'guiar'].includes(l.m)) x.m = l.m; if (l.k === 'ini') Object.assign(x, { chefe: !!l.chefe, pv: num(l.pv, 0, 9999, 0) }); if (l.d && typeof l.d === 'object') { const d = l.d; x.d = { titulo: txt(d.titulo, 60), atr: txt(d.atr, 20), n: num(d.n, 1, 20), base: num(d.base, -99, 99, 0), itens: num(d.itens, 0, 99, 0), tot: num(d.tot, -99, 999, 0), dt: num(d.dt, 0, 99, 10), ok: !!d.ok, usando: txt(d.usando, 40) }; if (txt(d.quem)) Object.assign(x.d, { quem: txt(d.quem, 60), extra: 1 }); } return x; });
     if (Array.isArray(c.diario)) s.diario = c.diario.slice(-300).filter(x => x && txt(x.t)).map(x => ({ c: num(x.c, 1, 9999), t: txt(x.t, 300) }));
+    if (Array.isArray(c.cartoes)) s.cartoes = c.cartoes.slice(-80).filter(x => x && txt(x.n)).map(x => { const o = { n: txt(x.n, 60), tipo: tem(TIPOS_CARTAO, x.tipo) ? x.tipo : 'outro', g: lista(x.g, 8).map(g => txt(g, 60)).filter(Boolean), t: txt(x.t, 600) }; if (x.auto) o.auto = 1; return o; });
+    s.sessoes = lista(c.sessoes, 60).filter(x => x && txt(x.txt)).map((x, k) => ({ n: num(x.n, 1, 9999, k + 1), em: num(x.em, 0, 4e12), t: num(x.t, 0, 1e6), c: num(x.c, 1, 9999), txt: txt(x.txt, 2500) }));
+    if (c.mem && typeof c.mem === 'object' && Array.isArray(s.diario)) { s.turnos = num(c.turnos, 0, 1e7); s.fatos = num(c.fatos, 0, 1e7); s.sess = null; s.mem = { ess: txt(c.mem.ess, 1200), longa: txt(c.mem.longa, 2000), trecho: txt(c.mem.trecho, 6000), ult: num(c.mem.ult, 0, s.turnos), f: num(c.mem.f, 0, s.fatos) }; }
     const li = c.limites || {}; s.limites = { evitar: lista(li.evitar, 20).filter(k => tem(LIMITES, k)), livre: txt(li.livre, 300), tom: tem(TONS, li.tom) ? li.tom : 'normal' };
     return { s: migra(s) };
   } catch { return { erro: 'O arquivo está danificado e não pôde ser lido.' }; }

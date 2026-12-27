@@ -112,7 +112,7 @@ function aplicaDelta(s, d, tipo, semVida) {
     if (mesmo(n.nome, h.nome) || [...w.inimigos, w.vil].some(i => mesmo(i[0], n.nome))) continue;
     const at = neutro ? 0 : falha ? Math.min(0, n.atitude) : n.atitude, k = w.npcs.findIndex(x => mesmo(x[0], n.nome));
     if (k >= 0) { s.rel[k] = lim((s.rel[k] || 0) + at, -20, 20); if (n.nota) s.notas[k] = n.nota; continue; }
-    const q = s.npcs.find(x => mesmo(x.n, n.nome)); if (q) { q.at = lim(q.at + at, -20, 20); if (n.nota) q.nota = n.nota; } else { s.npcs.push({ n: n.nome, at, nota: n.nota }); if (s.npcs.length > 40) s.npcs.shift(); }
+    const q = s.npcs.find(x => mesmo(x.n, n.nome)); if (q) { q.at = lim(q.at + at, -20, 20); if (n.nota) q.nota = n.nota; } else { s.npcs.push({ n: n.nome, at, nota: n.nota }); cartao(s, 'npc', n.nome, n.nota); if (s.npcs.length > 40) s.npcs.shift(); }
   }
   for (const r of d.relogios) {
     let q = s.relogios.find(x => mesmo(x.n, r.nome)); if (!q) { if (r.avanca < 0 || s.relogios.length >= 6) continue; q = { n: r.nome, tipo: r.tipo, v: 0, t: r.total }; s.relogios.push(q); diz(s, `Novo relógio: ${q.n}, 0 de ${q.t}`, q.tipo === 'ameaca' ? 'ruim' : 'ganho'); }
