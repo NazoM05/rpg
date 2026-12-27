@@ -42,12 +42,12 @@ function desfaz(s) {
 function edita(s, f) { f(s); if (s.ant) { const e = JSON.parse(s.ant.e); f(e); s.ant.e = JSON.stringify(e); } }
 
 // ----- As três ações em destaque depois de cada narração; as outras ficam em "Mais ações".
-const COMPLETA = { perigo: ['Procuro outra saída'], dilema: ['Faço mais perguntas antes de decidir'], caido: ['Ameaço para conseguir respostas'], loja: ['Escuto a conversa em volta', 'Examino as peças de perto'], npc: ['Observo com atenção'] };
+const COMPLETA = { perigo: ['Procuro outra saída'], dilema: ['Faço mais perguntas antes de decidir'], caido: ['Ameaço para conseguir respostas'], loja: ['Escuto a conversa em volta', 'Examino as peças de perto'], npc: ['Observo com atenção'], ferreiro: ['Observo o trabalho na bigorna', 'Puxo assunto sobre as peças expostas'] };
 // Teste que a opção vai pedir, ou null. É o mesmo que o motor rola: o aviso da tela nunca promete outro.
 function testeDe(s, o) { if (o.a) return { a: o.a, per: o.per || '' }; if (!o.escrita) return null; return periciaDoTurno(s, o.l, 'agir', o.per); }
 function escolhas(s) {
   // Sugestões do mestre com IA: tocar em uma é o mesmo que escrevê-la. A ida ao chefe, quando liberada, fica sempre à mão.
-  if (s.esc && s.esc.t === s.cena.t) { const cl = opcoes(s).find(x => x.id === 'climax'), l = s.esc.l.map((t, k) => opcoes(s).find(o => semAcento(o.l) === semAcento(t)) || { id: 'ia' + k, l: t, i: intencao(t), escrita: 1, per: (s.esc.p || [])[k] }); if (!cl) return l; const r = [cl, ...l.filter(x => x.id !== cl.id)]; return r.slice(0, 3); }
+  if (s.esc && s.esc.t === s.cena.t) { const cl = opcoes(s).find(x => x.id === 'climax'), l = s.esc.l.map((t, k) => opcoes(s).find(o => semAcento(o.l) === semAcento(t)) || { id: 'ia' + k, l: t, i: intencao(t), escrita: 1, per: (s.esc.p || [])[k] || periciaDe(t) }); if (!cl) return l; const r = [cl, ...l.filter(x => x.id !== cl.id)]; return r.slice(0, 3); }
   const o = opcoes(s), c = s.cena, h = s.h, acha = id => o.find(x => x.id === id), ordem = [];
   if (c.t === 'local') {
     ordem.push('climax'); if (h.pv < h.max * .5) ordem.push(h.cura ? 'cura' : 'descansar', 'descansar');
@@ -57,7 +57,7 @@ function escolhas(s) {
     ordem.push(...['For', 'Agi', 'Men', 'Pre'].sort((a, b) => bonus(s, b) - bonus(s, a)));
   }
   // Cena com menos de três saídas ganha sugestões que valem como texto escrito pelo jogador.
-  return [...new Set([...ordem.map(acha).filter(Boolean), ...o]), ...(COMPLETA[c.t] || []).map((l, k) => ({ id: 'x' + k, l, i: intencao(l), escrita: 1 }))].slice(0, 3);
+  return [...new Set([...ordem.map(acha).filter(Boolean), ...o]), ...(COMPLETA[c.t] || []).map((l, k) => ({ id: 'x' + k, l, i: intencao(l), escrita: 1, per: periciaDe(l) }))].slice(0, 3);
 }
 
 // ----- Pular cena: sai na hora, sem teste, sem perda e sem pergunta.
@@ -117,7 +117,7 @@ function diarioMarkdown(s) {
   if (s.sessoes.length) l.push('## Sessões', '', ...s.sessoes.map(e => `**Sessão ${e.n}**, ${dataBR(e.em)}, ${e.t} turnos. ${e.txt}\n`));
   if (s.mem.ess) l.push('## Essencial', '', s.mem.ess, '');
   if (s.cartoes.length) l.push('## Pessoas e lugares', '', ...s.cartoes.map(c => `- **${c.n}**${c.t ? ': ' + c.t : ''}`), '');
-  l.push('## Inventário', '', ...[`${w.cura}: ${h.cura}`, `${w.moeda}: ${h.ouro}`, ...h.itens.map(i => `${i.n} (+1 em ${ATR[i.a]})`), ...h.bolsa, ...h.trof.map(x => `${x.n} x${x.q}`)].map(x => '- ' + x), '', ...(s.missoes.length ? ['## Missões paralelas', '', ...s.missoes.map(m => `- ${m.n} (${m.sit})${m.nota ? ': ' + m.nota : ''}`), ''] : []), '## Últimas cenas', '');
+  l.push('## Inventário', '', ...[`${w.cura}: ${h.cura}`, `${w.moeda}: ${h.ouro}`, ...h.itens.map(i => `${i.n} (${beneficios(i)})`), ...h.bolsa, ...h.trof.map(x => `${x.n} x${x.q}`)].map(x => '- ' + x), '', ...(s.missoes.length ? ['## Missões paralelas', '', ...s.missoes.map(m => `- ${m.n} (${m.sit})${m.nota ? ': ' + m.nota : ''}`), ''] : []), '## Últimas cenas', '');
   for (const x of s.log.slice(-80)) if (x.k === 'eu') l.push(`> **${h.nome}:** ${x.t}`, ''); else if (x.k === 'n') l.push(x.t, ''); else if (x.d) l.push(`*${x.t}*`, ''); else if (x.k === 'ini') l.push(`**Encontro:** ${x.t}`, '');
   return l.join('\n');
 }
@@ -144,7 +144,7 @@ function importaCampanha(texto) {
     const s = { v: FORMATO, mundo, cap: num(c.cap, 1, 9999), pist: num(c.pist, 0, 3), rep: num(c.rep, -999, 999, 0), rel: {}, poup: lista(c.poup, 30).map(x => txt(x, 60)).filter(Boolean), rec: {}, guia: lista(c.guia, 5).map(x => txt(x, 300)).filter(Boolean), fila: [], ant: null }, w = mundoDe(s);
     const max = num(h.max, 1, 9999, 20), at = {}; for (const a in ATR) at[a] = num((h.at || {})[a], 0, 99, 0);
     s.h = { nome: txt(h.nome, 30) || 'Sem Nome', classe: h.classe, origem: h.origem, desc: txt(h.desc, 500), semente: num(h.semente, 1, 1e9), foto: typeof h.foto === 'string' && h.foto.length < 6e5 && FOTO_OK.test(h.foto) ? h.foto : null, tracos: null, at, max, pv: num(h.pv, 1, max, max), xp: num(h.xp, 0, 1e6, 0), niv: num(h.niv, 1, 999), pts: num(h.pts, 0, 99, 0), ouro: num(h.ouro, 0, 1e7, 0), cura: num(h.cura, 0, 999, 0),
-      itens: lista(h.itens, 200).filter(i => i && txt(i.n) && tem(ATR, i.a)).map(i => ({ n: txt(i.n, 60), a: i.a })), trof: lista(h.trof, 200).filter(i => i && txt(i.n)).map(i => ({ n: txt(i.n, 60), v: num(i.v, 0, 999, 1), q: num(i.q, 1, 999) })) };
+      itens: lista(h.itens, 200).filter(i => i && txt(i.n) && tem(ATR, i.a)).map(i => { const o = { n: txt(i.n, 60), a: i.a }, b = {}; if (i.b && typeof i.b === 'object') { for (const a in ATR) { const v = num(i.b[a], 0, FORJA_MAX, 0); if (v) b[a] = v; } if (Object.keys(b).length) o.b = b; } return o; }), trof: lista(h.trof, 200).filter(i => i && txt(i.n)).map(i => ({ n: txt(i.n, 60), v: num(i.v, 0, 999, 1), q: num(i.q, 1, 999) })) };
     if (h.tracos && typeof h.tracos === 'object') { const t = {}; for (const k of ['g', 'corpo', 'pele', 'cabelo', 'corCabelo', 'corOlhos', 'barba', 'corBarba', 'traje', 'corRoupa', 'corChapeu', 'arma']) t[k] = txt(h.tracos[k], 20); t.sinais = lista(h.tracos.sinais, 20).map(x => txt(x, 20)); s.h.tracos = t; }
     s.h.bolsa = lista(h.bolsa, 30).map(x => txt(x, 60)).filter(Boolean);
     s.missoes = lista(c.missoes, 30).filter(m => m && txt(m.n) && ['aberta', 'concluida', 'perdida'].includes(m.sit)).map(m => ({ n: txt(m.n, 60), sit: m.sit, nota: txt(m.nota, 160) }));

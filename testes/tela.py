@@ -82,6 +82,10 @@ try:
             assert len(nv) == vezes, (acao, len(nv)); assert ('Deu ' in e.locator('.fala.dm').last.inner_text() or 'Deu ' in e.locator('.fala.dm').nth(-2).inner_text()), acao; assert (ch(a) != ch(d)) == aplica, (acao, ch(a), ch(d)); return nv
         nv = torto('salto TORTO1', 2, True); ok('hp' in nv[1]['correcao'], 'resposta torta: pede de novo com o motivo e aplica a segunda')
         torto('salto TORTO2', 2, False); ok(True, 'duas respostas tortas: só a narração'); torto('salto CORTADO', 2, False); ok(True, 'JSON cortado: só a narração'); torto('salto SEMESQUEMA', 2, True); ok(True, 'API recusa o esquema: manda como texto')
+        # Ferreiro
+        e.evaluate("(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('taverna:')),s=JSON.parse(localStorage[k]);s.h.itens=[{n:'a adaga de lua',a:'Agi'},{n:'o livro sem capa',a:'Men'},{n:'a capa de corvo',a:'Agi'}];s.h.ouro=100;s.cena={t:'local'};s.esc=null;s.ant=null;localStorage[k]=JSON.stringify(s)})()"); e.reload(); e.wait_for_timeout(300); e.click('text=Jogar'); e.click('#mais'); e.click('#ops >> text=Ir ao ferreiro'); e.wait_for_function(PRONTO); e.click('text=Mesclar dois itens'); audita(e, 'ferreiro'); ok(e.is_disabled('#dfs'), 'ferreiro pede dois itens')
+        e.click('#dfl button >> nth=0'); e.click('#dfl button >> nth=1'); ok('+1 em Agilidade, +1 em Mente' in e.inner_text('#dfp') and 'Custa 20' in e.inner_text('#dfp'), 'ferreiro mostra o resultado antes'); e.screenshot(path=f'{IMG}/14-ferreiro.png'); e.click('#dfs'); e.wait_for_function(PRONTO); z = est(); ok(len(z['h']['itens']) == 2 and z['h']['itens'][1]['b'] == {'Agi': 1, 'Men': 1} and z['h']['ouro'] == 80, 'itens mesclados')
+        e.click('#turno >> text=Desfazer'); e.wait_for_timeout(100); ok(len(est()['h']['itens']) == 3, 'desfazer devolve os itens')
         # Frente 3
         todos = lambda: [json.loads(x) for x in open(LOG)]
         m = pagina(); m.click('#ja'); m.wait_for_selector('#escolhas button'); m.wait_for_timeout(150); ok(m.locator('#hn').inner_text() != '', 'um toque: personagem pronto já em jogo'); audita(m, 'palco'); m.screenshot(path=f'{IMG}/10-cena.png')

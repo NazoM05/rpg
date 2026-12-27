@@ -89,7 +89,7 @@ function andamento(s, desde, cap) {
 // falha nunca premia, e sem teste ninguém ganha nem perde nada. Em luta e perigo, a vida é só do motor.
 function aplicaDelta(s, d, tipo, semVida) {
   const h = s.h, falha = tipo === 'falha', neutro = tipo === 'neutro', w = mundoDe(s), cap = s.cap;
-  if (!neutro) {
+  if (!neutro && s.cena.t !== 'ferreiro') { // na forja, só o motor mexe nos itens
     if (tipo === 'sucesso') for (const n of d.ganha) if (h.bolsa.length < 30 && ![...h.bolsa, ...h.itens.map(i => i.n), ...h.trof.map(i => i.n)].some(x => mesmo(x, n))) { h.bolsa.push(n); diz(s, `Inventário: + ${n}`, 'ganho'); }
     for (const n of d.perde) {
       let i, nome = '';

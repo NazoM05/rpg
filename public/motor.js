@@ -266,7 +266,25 @@ function sorteia(s, chave, lista) {
 }
 const diz = (s, t, k = 'n') => { s.log.push({ k, t: k === 'n' ? encher(s, t) : t }); };
 const fala = (s, chave, lista) => diz(s, lista[sorteia(s, chave, lista)]);
-const bonus = (s, a) => s.h.at[a] + Math.min(3, s.h.itens.filter(i => i.a === a).length);
+// Item comum: { n, a } vale +1 no atributo a. Item da forja: { n, a, b } com a soma dos benefícios em b.
+const valeEm = (i, a) => i.b ? i.b[a] || 0 : i.a === a ? 1 : 0, beneficios = i => Object.keys(ATR).filter(a => valeEm(i, a)).map(a => `+${valeEm(i, a)} em ${ATR[a]}`).join(', ');
+// Só os 3 melhores itens de cada atributo contam: por isso vale a pena mesclar.
+const bonus = (s, a) => s.h.at[a] + s.h.itens.map(i => valeEm(i, a)).sort((x, y) => y - x).slice(0, 3).reduce((x, y) => x + y, 0);
+// ----- Ferreiro: mescla dois itens em um, com os benefícios somados. Limite de +3 por atributo em um mesmo item.
+const FORJA_MAX = 3;
+function previaForja(s, i, j) {
+  const x = s.h.itens[i], y = s.h.itens[j]; if (!x || !y || i === j) return { erro: 'Escolha dois itens.' };
+  const b = {}; let soma = 0; for (const a in ATR) { const v = valeEm(x, a) + valeEm(y, a); if (v > FORJA_MAX) return { erro: `O item passaria de +${FORJA_MAX} em ${ATR[a]}.` }; if (v) { b[a] = v; soma += v; } }
+  const item = { n: x.n.replace(/ da forja$/, '').slice(0, 50) + ' da forja', a: Object.keys(b).sort((p, q) => b[q] - b[p])[0], b }, preco = soma * 10;
+  return { item, preco, erro: s.h.ouro < preco ? `Custa ${preco} ${mundoDe(s).moeda}, e você tem ${s.h.ouro}.` : '' };
+}
+function forja(s, i, j) {
+  if (s.cena.t !== 'ferreiro') return false; const p = previaForja(s, i, j); if (p.erro) return false;
+  const desde = s.log.length, [x, y] = [s.h.itens[i], s.h.itens[j]]; s.esc = null; s.log.push({ k: 'eu', t: `Mesclar ${x.n} e ${y.n}` });
+  s.h.itens = s.h.itens.filter(k => k !== x && k !== y).concat(p.item); fala(s, 'forja', FORJA); ouro(s, -p.preco); diz(s, `${p.item.n}: ${beneficios(p.item)}`, 'ganho'); anota(s, `Mesclou ${x.n} e ${y.n} no ferreiro`); fechaTurno(s, desde); return true;
+}
+// Dois itens citados na conversa com o ferreiro: "mesclo a adaga com o livro".
+function forjaPedida(s, texto) { if (s.cena.t !== 'ferreiro') return null; const l = s.h.itens.map((x, k) => [k, semArtigo(x.n)]).filter(([, n]) => contem(texto, n) || contem(texto, n.split(' ')[0])).map(x => x[0]); return l.length === 2 ? l : null; }
 const cdDe = s => Math.min(16, 10 + Math.floor(s.cap / 2));
 
 // Todo d20 da aventura sai daqui. Depois de desfazer ou refazer, os mesmos resultados voltam na mesma ordem.
@@ -400,7 +418,8 @@ function opcoes(s) {
   if (c.t === 'local') return [
     ...(s.pist >= 3 ? [{ id: 'climax', l: encher(s, 'Ir atrás {de:alvo}'), i: 'atacar', forte: 1 }] : []),
     { id: 'explorar', l: 'Explorar o lugar', a: 'Men', per: 'Investigação', i: 'investigar' }, { id: 'falar', l: 'Procurar alguém para conversar', i: 'conversar' },
-    { id: 'viajar', l: 'Seguir viagem', i: 'viajar' }, { id: 'loja', l: 'Comprar suprimentos', i: 'comprar' }, { id: 'descansar', l: 'Descansar', i: 'descansar' }, ...cura];
+    { id: 'viajar', l: 'Seguir viagem', i: 'viajar' }, { id: 'loja', l: 'Comprar suprimentos', i: 'comprar' }, { id: 'ferreiro', l: 'Ir ao ferreiro', i: 'forjar' }, { id: 'descansar', l: 'Descansar', i: 'descansar' }, ...cura];
+  if (c.t === 'ferreiro') return [...(s.h.itens.length > 1 ? [{ id: 'forjar', l: 'Mesclar dois itens', i: 'forjar', forte: 1 }] : []), { id: 'sair', l: 'Sair da forja', i: 'fugir' }];
   if (c.t === 'viagem') return [...c.dest.map(d => ({ id: 'ir' + d, l: 'Ir ' + artigo('a', w.lugares[d][0]), i: 'viajar' })), { id: 'sair', l: 'Ficar por aqui', i: 'fugir' }];
   if (c.t === 'luta') return [
     { id: 'For', l: 'Atacar com força', a: 'For', i: 'atacar' }, { id: 'Agi', l: 'Golpe rápido', a: 'Agi', i: 'esconder' },
@@ -423,6 +442,7 @@ function opcoes(s) {
 }
 
 const INTENCOES = [
+  ['forjar', /\b(ferreir|forja|bigorna|mescl)/],
   ['curar', /\b(cur|remedi|tratar|curativ|frasco|pocao|injet|ampola|garrafada)/], ['fugir', /\b(fug|corr|escap|recu|sair|sai|vou embora|ir embora|desist|despe)/],
   ['descansar', /\b(descans|dorm|durm|acamp|sent|esper)/], ['comprar', /\b(compr|vend|loja|mercado|negoci|troc)/],
   ['ajudar', /\b(ajud|poup|salv|dar|dou|doar|devolv|proteg|perdo|solt)/], ['esconder', /\b(escond|furt|roub|sorrat|silenci|esgueir|golpe rapido|esquiv|desvi)/],
@@ -442,6 +462,7 @@ const falado = (t, m) => m === 'agir' ? { k: 'eu', t } : { k: 'eu', t: m === 'fa
 // Ação digitada sem IA: escolhe entre as opções da tela ou faz um teste da perícia que o texto pede.
 function livre(s, texto, modo = 'agir', pedida = '') {
   s.esc = null; if (modo === 'guiar') return guiaSemIA(s, texto);
+  const f = modo === 'agir' && !pedida && forjaPedida(s, texto); if (f) { const p = previaForja(s, f[0], f[1]); if (!p.erro) return forja(s, f[0], f[1]); const n = s.log.length; s.log.push({ k: 'eu', t: texto }); diz(s, `O ferreiro balança a cabeça. ${p.erro}`); return fechaTurno(s, n); }
   const desde = s.log.length, cap = s.cap;
   const ops = opcoes(s), t = semAcento(texto).trim(), semArt = x => semAcento(x).replace(/^(ir (ao|a|aos|as)|os?|as?|uma?) /, ''), i = intencao(texto), { per, a } = periciaDoTurno(s, texto, modo, pedida), us = usandoDe(s, texto);
   const direto = modo === 'agir' && !pedida && ops.find(o => semAcento(o.l) === t) || modo === 'agir' && !pedida && ops.find(o => /^(e\d|ir\d)/.test(o.id) && t.includes(semArt(o.l)));
@@ -493,7 +514,7 @@ function executa(s, id) {
     ataque(s);
     return;
   }
-  if (id === 'sair') { diz(s, { npc: 'Vocês se despedem, e cada um volta aos próprios problemas.', loja: 'Você agradece e segue.', enigma: 'Há perguntas que podem esperar.', viagem: 'Melhor ficar mais um pouco.' }[c.t]); return local(s); }
+  if (id === 'sair') { diz(s, { npc: 'Vocês se despedem, e cada um volta aos próprios problemas.', loja: 'Você agradece e segue.', ferreiro: 'O martelo volta a bater antes de você cruzar a porta.', enigma: 'Há perguntas que podem esperar.', viagem: 'Melhor ficar mais um pouco.' }[c.t]); return local(s); }
   if (c.t === 'local') {
     if (id === 'explorar') {
       if (teste(s, 'Men', cdDe(s), 'Investigação').ok) { fala(s, 'ambiente', w.ambiente); return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada); }
@@ -519,6 +540,9 @@ function executa(s, id) {
       s.cena = { t: 'loja', item: f.length ? f[rnd(f.length)] : null };
       return diz(s, s.h.ouro < 12 ? 'Quem vende olha para a sua bolsa magra e nem mostra a mercadoria boa.' : 'Alguém estende um pano no chão e exibe pouca coisa, mas coisa boa.');
     }
+    if (id === 'ferreiro') {
+      s.cena = { t: 'ferreiro' }; fala(s, 'ferreiro', FERREIRO); return diz(s, s.h.itens.length > 1 ? '"Traga duas peças. Eu devolvo uma, com a força das duas."' : '"Para mesclar, preciso de duas peças com benefício. Volte quando tiver."');
+    }
     if (id === 'descansar') {
       fala(s, 'descanso', T.descanso); mudaTensao(s, -2);
       if (rnd(4) === 0) return luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]);
@@ -526,6 +550,7 @@ function executa(s, id) {
       return diz(s, `Vida: ${s.h.pv} de ${s.h.max}`, 'ok');
     }
   }
+  if (id === 'forjar') return diz(s, '"Quais duas?", pergunta o ferreiro, já de tenaz na mão. Diga o nome delas.');
   if (c.t === 'viagem') {
     s.lug = +id.slice(2); local(s); cartaoLugar(s, s.lug); anota(s, `Viajou ${artigo('a', w.lugares[s.lug][0])}`);
     fala(s, 'chega', T.chega); diz(s, w.lugares[s.lug][1] + ' ' + w.clima[sorteia(s, 'clima', w.clima)]);
@@ -747,10 +772,10 @@ const retratoSvg = (h, cores) => desenhar(lerRetrato(h.desc, h.semente, h.tracos
 
 // ---------- Texto digitado com IA: ela escolhe o atributo e escreve os dois finais sem ver o dado; o jogo rola depois. ----------
 // Opções que a IA pode acionar sem teste: nada de ataque, investigação ou outra ação com risco.
-const semRisco = s => s.cena.t === 'luta' || s.cena.t === 'perigo' ? [] : opcoes(s).filter(o => !o.a && o.id !== 'falar');
+const semRisco = s => s.cena.t === 'luta' || s.cena.t === 'perigo' ? [] : opcoes(s).filter(o => !o.a && !['falar', 'forjar'].includes(o.id));
 function preparaIA(s, texto, modo = 'agir', pedida = '') {
   const ops = opcoes(s), w = mundoDe(s), c = s.cena, t = semAcento(texto).trim();
-  if (modo === 'agir' && ops.some(o => semAcento(o.l) === t)) return null; // é o mesmo que clicar no botão
+  if (modo === 'agir' && (ops.some(o => semAcento(o.l) === t) || !pedida && forjaPedida(s, texto))) return null; // é o mesmo que clicar no botão
   return { pedido: {
     acao: texto, modo, cena: c.t,
     mundo: `${w.nome}. ${w.desc}`, lugar: w.lugares[s.lug].join(': '), objetivo: s.miss.obj,
