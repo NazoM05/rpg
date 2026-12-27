@@ -19,6 +19,12 @@ Web Service Node, comando de início `node servidor.js`, variável de ambiente `
 
 A mesa de dados (d4 a d100) fica no botão com o ícone de d20 e na tela inicial.
 
+## Arquivos do jogo
+
+- `public/motor.js`: regras, testes, lutas e retrato. `public/textos.js`: variações de narração.
+- `public/inimigos.js`: golpes, drops e sprite de cada inimigo. Para mudar um drop, edite `[nome, raridade, tipo]`.
+- `public/dado3d.js`: animação do d20.
+
 ## Voz
 
 | Arquivo | O que tem |

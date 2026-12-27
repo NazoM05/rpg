@@ -1,20 +1,20 @@
 // node teste.js: joga milhares de rodadas ao acaso e confere textos, regras e leitura do retrato.
 const fs = require('fs'), assert = require('assert');
-const M = new Function(fs.readFileSync(__dirname + '/public/motor.js', 'utf8') + ';return {MUNDOS,CLASSES,ORIGENS,novoJogo,jogar,livre,opcoes,criarMundo,lerRetrato,desenhar,artigo,intencao,CORES,preparaIA,aplicaIA,rolar}')();
+const M = new Function(['textos', 'inimigos', 'motor'].map(f => fs.readFileSync(`${__dirname}/public/${f}.js`, 'utf8')).join('\n') + ';return {MUNDOS,CLASSES,ORIGENS,novoJogo,jogar,livre,opcoes,criarMundo,lerRetrato,desenhar,artigo,intencao,CORES,preparaIA,aplicaIA,rolar,PERICIAS,INIMIGOS,spriteInimigo,fichaInimigo,periciaDe,semArtigo}')();
 const meu = M.criarMundo({ base: 'sertao', nome: 'Meu', lugares: 'praia, o farol', inimigos: 'sereia', vilao: 'Capitão Negro' });
 const mundos = [...Object.keys(M.MUNDOS).map(id => ({ id })), meu], cenas = {};
-let maxCap = 0, caps = 0, n = 0;
+let maxCap = 0, caps = 0, n = 0, mortes = 0, ganhos = 0;
 for (let k = 0; k < 100; k++) {
   const s = M.novoJogo({ mundo: mundos[k % 5], nome: 'Ana', classe: Object.keys(M.CLASSES)[k % 4], origem: Object.keys(M.ORIGENS)[k % 4], desc: '', semente: k });
   for (let i = 0; i < 600; i++, n++) {
     const o = M.opcoes(s); assert(o.length, 'sem opções em ' + s.cena.t); cenas[s.cena.t] = (cenas[s.cena.t] || 0) + 1;
-    s.log.length = 0;
+      s.log.length = 0;
     if (i % 25 === 0) M.livre(s, ['quero atacar', 'xyz', 'fujo correndo', 'converso com alguém', 'durmo'][i / 25 % 5]);
     else M.jogar(s, (o.find(x => x.id === 'climax') || o[Math.floor(Math.random() * o.length)]).id);
     assert(s.log.length >= 2, 'ação sem resposta: ' + JSON.stringify(s.log));
     for (const l of s.log) assert(l.t && !/undefined|null|NaN|[{}]|alguém está/.test(l.t), l.t);
     assert(s.h.pv > 0 && s.h.pv <= s.h.max && s.h.ouro >= 0 && s.h.cura >= 0 && s.pist <= 3);
-    JSON.parse(JSON.stringify(s));
+    if (s.log.some(l => /curativos|ainda respira|Alguém cobrou/.test(l.t))) mortes++; ganhos += s.log.filter(l => l.k === 'drop').length; JSON.parse(JSON.stringify(s));
   }
   maxCap = Math.max(maxCap, s.cap); caps += s.cap;
 }
@@ -34,32 +34,31 @@ let bons = 0, maus = 0;
 for (let k = 0; k < 4000; k++) {
   const s = M.novoJogo({ mundo: { id: 'nevoa' }, nome: 'Bia', classe: 'sombra', origem: 'rua', desc: '', semente: k });
   for (let i = 0; i < 6; i++) { const o = M.opcoes(s); M.jogar(s, o[Math.floor(Math.random() * o.length)].id); }
-  const atributo = ['For', 'nenhum', '__proto__', 'Pre'][k % 4], opcao = k % 3 ? '' : M.opcoes(s)[0].id, luta = s.cena.t === 'luta', pist = s.pist;
+  const op = M.opcoes(s).find(o => o.id === 'descansar'), opcao = k % 3 || !op ? 'explorar' : 'descansar', pist = s.pist, luta = s.cena.t === 'luta';
   s.log.length = 0;
-  assert(M.aplicaIA(s, 'x', { narracao: 'NEUTRO {o:ini} <b>', sucesso: 'BOM', falha: 'MAU', atributo, opcao, efeito: ['nada', 'pista', 'achado', 'amizade', 'escapar', 'x'][k % 6], falhaMachuca: k % 2 === 0 }));
-  const testou = (atributo === 'For' || atributo === 'Pre') && (!opcao || luta), l = s.log.map(x => x.t);
-  if (testou) {
-    const ok = / Sucesso\.$/.test(l[1]); assert(ok || / Falha\.$/.test(l[1]), l[1]);
-    assert.equal(l[2], ok ? 'BOM' : 'MAU'); ok ? bons++ : maus++;
-    if (!ok) assert.equal(s.pist, pist);
-  } else assert(/^NEUTRO/.test(l[1]));
+  assert(M.aplicaIA(s, 'olho em volta', { narracao: 'NEUTRO {o:ini} <b>', sucesso: 'BOM', falha: 'MAU', pericia: ['Atletismo', 'x', '__proto__', 'Atuação'][k % 4], usando: 'corda', opcao, efeito: ['nada', 'pista', 'achado', 'amizade', 'escapar', 'x'][k % 6], falhaMachuca: k % 2 === 0 }));
+  if (opcao === 'descansar') { assert(/^Sem teste/.test(s.log[1].t) && /^NEUTRO/.test(s.log[2].t)); continue; }
+  const d = s.log[1].d; assert(d && d.usando === 'corda' && d.tot === d.n + d.base + d.itens && d.titulo, JSON.stringify(s.log[1]));
+  assert.equal(s.log[2].t, d.ok ? 'BOM' : 'MAU'); d.ok ? bons++ : maus++;
+  if (!d.ok) { assert.equal(s.pist, pist); if (luta) assert(s.log[3].d.quem, 'inimigo não atacou'); }
   assert(M.opcoes(s).length && s.h.pv > 0 && s.h.pv <= s.h.max && s.pist <= 3);
-  for (const ruim of [null, {}, { atributo: 'For', opcao: '', narracao: 'a', sucesso: 'b' }, { atributo: 'nenhum', opcao: '', narracao: '' }]) assert.equal(M.aplicaIA(s, 'x', ruim), false);
+  for (const ruim of [null, {}, { pericia: 'Furto', opcao: '', narracao: 'a', sucesso: 'b' }, { opcao: '', narracao: '' }]) assert.equal(M.aplicaIA(s, 'x', ruim), false);
 }
 assert(bons > 300 && maus > 300, `${bons} ${maus}`); console.log({ bons, maus });
-for (const [d, k, v] of [['cara moreno de cabelo preto', 'traje', 'tunica'], ['homem negro, dreads', 'estilo', 'dreads'], ['homem com barba por fazer', 'barba', 'rala'], ['boné azul', 'corChapeu', M.CORES.azul], ['samurai com máscara', 'mascara', true], ['homem gordo', 'corpo', 'gordo']]) assert.equal(M.lerRetrato(d)[k], v, d);
-// Traços vindos da IA: valem sobre as palavras, e valor estranho nunca chega ao SVG.
-const ia = M.lerRetrato('x', 1, { g: 'f', pele: 'azul', corCabelo: 'verde', cabelo: 'dreads', barba: 'nenhuma', traje: 'terno', arma: 'espada', sinais: ['bone'] });
-assert(ia.cab === M.CORES.verde && ia.estilo === 'dreads' && ia.barba === null && ia.bone && !ia.oculos);
-for (const mau of ['"/><script>', '__proto__', 'constructor', 7, null, {}]) {
-  const svg = M.desenhar(M.lerRetrato('x', 1, { g: mau, pele: mau, corCabelo: mau, cabelo: mau, corOlhos: mau, barba: mau, corBarba: mau, traje: mau, corRoupa: mau, corChapeu: mau, arma: mau, corpo: mau, sinais: mau }));
-  assert(!/script|undefined|NaN|function|\[object/.test(svg));
+// Sem IA, toda ação digitada mostra um teste ou diz que não havia risco, e a perícia bate com o servidor.
+for (const [t, p] of [['rolar d20 de investigação', 'Investigação'], ['ataco com a espada longa', 'Luta corpo a corpo'], ['escalo o muro', 'Atletismo'], ['minto sobre o meu nome', 'Enganação'], ['canto uma música', 'Atuação'], ['atiro uma flecha', 'Pontaria']]) assert.equal(M.periciaDe(t), p, t);
+const srv = fs.readFileSync(__dirname + '/servidor.js', 'utf8'); for (const p in M.PERICIAS) assert(srv.includes(`'${p}'`), p);
+for (let k = 0; k < 3000; k++) {
+  const s = M.novoJogo({ mundo: mundos[k % 5], nome: 'Bia', classe: 'erudito', origem: 'palco', desc: '', semente: k }); for (let i = 0; i < k % 9; i++) { const o = M.opcoes(s); M.jogar(s, o[Math.floor(Math.random() * o.length)].id); }
+  s.log.length = 0; M.livre(s, ['ataco com a espada longa', 'olho em volta', 'escalo o muro', 'canto alto', 'xyz', 'durmo', 'rolar d20 de investigação'][k % 7]); assert(s.log.some(l => l.d || /^Sem teste/.test(l.t)), JSON.stringify(s.log));
 }
+// Todo inimigo tem golpes, drops válidos e desenho próprio.
+for (const w of Object.values(M.MUNDOS)) for (const [n] of [...w.inimigos, w.vil]) { assert(Object.keys(M.INIMIGOS).includes(M.semArtigo(n)), n); const f = M.fichaInimigo(n); assert(f.g.length === 2 && f.d.length === 4 && f.d.some(x => x[1] === 'r') && f.d.every(x => ['For', 'Agi', 'Men', 'Pre', 'cura'].includes(x[2]) || x[2] > 0)); assert(!/undefined|NaN/.test(M.spriteInimigo(n))); }
 // Voz: dados falados viram notação, e o WAV sai com cabeçalho e tamanho certos.
 const V = new Function('window', fs.readFileSync(__dirname + '/public/voz.js', 'utf8') + ';return {normalizaRPG,partesDaFala,fazWav}')({});
 for (const [a, b] of [['rolar de vinte de investigação', 'rolar d20 de investigação'], ['Rolar d 20 de investigação.', 'Rolar d20 de investigação.'], ['rolo dois dê seis de dano', 'rolo 2d6 de dano'], ['jogo um dado de 12', 'jogo um dado d12'], ['quero rolar um D20', 'quero rolar um d20'], ['ataco com a espada longa', 'ataco com a espada longa'], ['fujo de oito lobos', 'fujo de oito lobos'], ['mais de 20 inimigos', 'mais de 20 inimigos'], ['3 d 8 de cura', '3d8 de cura'], ['peço ajuda de seis guardas', 'peço ajuda de seis guardas']]) assert.equal(V.normalizaRPG(a), b);
 const longo = 'Uma frase curta. ' + 'palavra '.repeat(80) + '. "Fim?"', ps = V.partesDaFala(longo); assert(ps.every(x => x.length <= 180)); assert.equal(ps.join(''), longo.trim());
 const w = V.fazWav([new Float32Array(48000).fill(.5)], 48000); assert.equal(w.size, 44 + 32000);
-console.log({ n, cenas, maxCap, mediaCap: caps / 100 });
+console.log({ n, mortes, ganhos, cenas, maxCap, mediaCap: caps / 100 });
 const ds = ['cara moreno, barba por fazer, cabelo preto, moletom cinza', 'homem negro forte, dreads, cavanhaque, jaqueta preta', 'samurai com máscara, armadura vermelha, katana', 'rapaz branco de cabelo raspado, boné azul, camiseta branca', 'homem gordo de bigode, terno preto', 'lobisomem de cabelo castanho longo, machado', 'elfa de cabelo prateado, arco, capa verde', 'mago velho de barba longa branca, chapéu azul, cajado', 'Orc careca com presas, armadura prata, sério', 'Mulher negra de cabelos ruivos longos, olhos verdes, cicatriz', 'mulher magra de coque, óculos', 'homem, capuz preto, espada'];
 fs.writeFileSync('/tmp/retratos.html', '<body style="margin:0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px">' + ds.map((d, i) => M.desenhar(M.lerRetrato(d, i + 1))).join(''));

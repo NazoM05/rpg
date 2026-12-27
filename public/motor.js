@@ -148,7 +148,6 @@ const T = {
     'Alguém tentou apagar um nome. Apagou mal. Você lê, contra a luz, o rastro {de:alvo}.',
     'O silêncio daqui tem um motivo: todo mundo foi avisado sobre {o:alvo}. Todo mundo, menos você.',
   ],
-  pronto: 'As peças se juntam. Você já sabe onde encontrar {o:alvo}: {em:lug}. Pode ir quando quiser.',
   entrada: ['Você não veio só até aqui.', 'O ar muda antes de você entender o motivo.', 'Algo se mexe no canto do seu olho.', 'Um estalo, e depois outro, mais perto.'],
   ok: {
     For: ['Você entra com o peso do corpo inteiro, e {o:ini} recua um passo que não queria dar.', 'O golpe acerta em cheio. O som é mais feio que o ferimento.', 'Você apara, trava e devolve com o dobro da força {a:ini}.'],
@@ -156,26 +155,18 @@ const T = {
     Men: ['Você percebe o padrão: sempre a mesma pausa antes do ataque. É nela que você acerta.', 'O ambiente vira sua arma. Algo pesado cai exatamente onde você queria.', 'Você toca no ponto fraco {de:ini}, e até você se surpreende com o efeito.'],
     Pre: ['Você diz uma única frase, baixinho. {O:ini} vacila, e a dúvida machuca mais que lâmina.', 'Você avança sem piscar. {O:ini} tropeça na própria pressa de recuar.', 'Sua voz enche o lugar. Por um instante, quem está em perigo é {o:ini}.'],
   },
-  ruim: {
-    For: ['Você põe força demais, e {o:ini} usa isso contra você.', 'O golpe morre no ar. A resposta, não.', '{O:ini} aguenta o impacto e devolve sem pressa.'],
-    Agi: ['O chão trai o seu pé. {O:ini} não perde a chance.', 'Você desvia do primeiro ataque, e direto para o segundo.', 'Rápido, mas previsível. {O:ini} estava esperando.'],
-    Men: ['Você enxerga o padrão um segundo tarde demais.', 'O plano era bom. {O:ini} não leu o plano.', 'Enquanto você calcula, {o:ini} age.'],
-    Pre: ['Sua ameaça fica sem resposta. O ataque é a resposta.', 'A voz falha na palavra mais importante, e {o:ini} percebe.', '{O:ini} escuta até o fim, e ataca mesmo assim.'],
-  },
-  critico: 'Acerto perfeito. Alguém vai contar isso numa mesa de bar, e ninguém vai acreditar.',
-  desastre: 'Desastre completo. Por um instante, até o seu inimigo sente pena.',
+  ruim: RUIM,
   caiu: ['{O:ini} cai de joelhos, sem defesa. A decisão agora é sua.', 'Acabou. {O:ini} respira com dificuldade e espera o que você vai fazer.'],
   fim: ['Você termina o que começou. Depois, o silêncio parece alto demais.', 'Um último movimento, e está feito. Você não olha para trás tão cedo.'],
   poupa: ['Você baixa a guarda. {O:ini} demora a entender, e some sem dar as costas.', '"Vá." É só isso que você diz. {O:ini} vai, e leva essa palavra junto.'],
   volta: ['Uma sombra conhecida bloqueia o seu caminho: {o:ini}, que você poupou. Em vez de atacar, deixa algo no chão e some. "Agora estamos quites."'],
   foge: ['Você corre sem elegância nenhuma, e funciona.', 'Você derruba o que encontra pela frente e ganha os segundos de que precisava.'],
-  preso: ['Você tenta sair, mas {o:ini} fecha a passagem e cobra a tentativa.', 'Três passos. É tudo o que {o:ini} deixa você correr.'],
+  preso: ['Você tenta sair, mas {o:ini} fecha a passagem.', 'Três passos. É tudo o que {o:ini} deixa você correr.', 'O seu caminho de fuga já tinha dono: {o:ini}.', 'Você escolhe a saída errada, e {o:ini} agradece.', 'Seu pé prende, e {o:ini} alcança você.', '{O:ini} conhece este lugar melhor do que você.'],
   achado: ['Atrás de uma tábua solta, alguém escondeu o que não conseguiu carregar.', 'Você quase passa direto. Quase. Um brilho pequeno denuncia o esconderijo.', 'Há uma bolsa aqui, dobrada com cuidado por alguém que pretendia voltar.'],
   descanso: ['Você dorme com um olho aberto, e mesmo assim sonha.', 'Você se encosta, fecha os olhos e, por algumas horas, ninguém precisa de você.', 'O descanso é curto, mas honesto. As feridas param de reclamar.'],
   chega: ['Você chega {a:lug}.', 'O caminho termina {em:lug}.', 'Depois de um bom trecho, surge {o:lug}.'],
   explorarRuim: ['Você mexe onde não devia. O barulho corre longe, e o lugar inteiro parece prender a respiração.', 'Você segue o rastro errado com toda a convicção. Quando percebe, já perdeu tempo e a direção.', 'O que parecia um esconderijo era uma armadilha velha, e ainda funcionava.', 'Você procura com pressa, passa pelo que importava e nem percebe. Alguém percebeu você.'],
   nada: ['Você procura com cuidado e só encontra o próprio rastro.', 'Nada. Mas você tem a impressão de que o lugar também estava procurando você.'],
-  morte: 'Tudo escurece. Você acorda {em:lug}, com curativos que não fez e os bolsos mais leves. Alguém decidiu que a sua história não acaba hoje.',
   venceu: ['Capítulo encerrado. A notícia corre mais rápido que você, e já chega aumentada no próximo lugar.', 'Está feito. {O:npc} não diz obrigado: apenas guarda o seu lugar à mesa.', 'O perigo passou, e o mundo finge que nunca teve medo. Você sabe a verdade.'],
   oi: {
     '-1': ['{O:npc} vê você e recolhe o que tem de valor. "Você. De novo."', '"Tem coragem de voltar", diz {o:npc}, sem oferecer cadeira.'],
@@ -213,6 +204,27 @@ const T = {
   ],
 };
 
+// Junta as variações de textos.js às listas de base.
+for (const k in MAIS_TEXTOS) T[k].push(...MAIS_TEXTOS[k]);
+for (const a in MAIS_OK) T.ok[a].push(...MAIS_OK[a]);
+for (const k in MAIS_OI) T.oi[k].push(...MAIS_OI[k]);
+T.enigmas.push(...MAIS_ENIGMAS); T.dilemas.push(...MAIS_DILEMAS);
+for (const k in MAIS_MUNDO) { const w = MUNDOS[k], m = MAIS_MUNDO[k]; w.clima.push(...m.clima); w.perigos.push(...m.perigos); w.ambiente = m.ambiente; w.npcs.forEach((n, i) => n[2].push(...m.falas[i])); }
+
+const PERICIAS = { Atletismo: 'For', 'Luta corpo a corpo': 'For', Pontaria: 'Agi', Acrobacia: 'Agi', Furtividade: 'Agi', Furto: 'Agi', 'Investigação': 'Men', 'Percepção': 'Men', Conhecimento: 'Men', Medicina: 'Men', Arcanismo: 'Men', 'Persuasão': 'Pre', 'Intimidação': 'Pre', 'Enganação': 'Pre', 'Atuação': 'Pre' };
+const PISTAS_PERICIA = [
+  ['Furtividade', /furtiv|escond|sorrat|silenci|esgueir|rastej|despist/], ['Furto', /\bfurt|roub|bater carteira|surrupi/], ['Intimidação', /intimid|ameac|assust|desafi|rosn/], ['Enganação', /engan|\bment[ei]|\bmint|blef|finj|fing|disfarc|ilud/], ['Persuasão', /persuad|convenc|negoci|pec[oa]|implor|diplom|acalm/],
+  ['Atuação', /cant|danc|toc[oa] (a|o|uma?) (viola|violao|flauta|musica)|assobi|recit|discurs/], ['Medicina', /medicin|curativ|trat[oa]|socorr|estanc/], ['Arcanismo', /arcan|magi|feitic|ritual|encant|runa|invoc/], ['Investigação', /investig|vasculh|procur|busc|exam|analis|revist|decifr/], ['Percepção', /percep|observ|olh|escut|ouv|cheir|espi|repar|vigi/],
+  ['Conhecimento', /conhec|lembr|estud|\bl(er|eio)\b|histori|pens/], ['Pontaria', /pontaria|atir|dispar|arremess|jog[oa]|lanc[oa]|flecha|mir[oa]/], ['Acrobacia', /acrobac|salt|pul[oa]|equilibr|desvi|esquiv|corr|fuj|fug/], ['Luta corpo a corpo', /atac|golp|soc|chut|cort|bat[oe]|lut|mat(o|ar)\b|enfrent|apunhal|\bdou\b/], ['Atletismo', /atlet|escal|sub[oi]|nad[oa]|empurr|pux|ergu|levant|arranc|quebr|arromb|forc[oa]|segur|carreg/],
+  ['Persuasão', /\bfal|convers|pergunt|dig[oa]|cumpriment|ajud/],
+];
+const periciaDe = txt => { const t = semAcento(txt); return (PISTAS_PERICIA.find(([, r]) => r.test(t)) || ['Percepção'])[0]; };
+// O que o herói está usando na ação: um item do inventário ou um objeto citado no texto.
+function usandoDe(s, txt) {
+  const t = semAcento(txt), i = s.h.itens.find(i => { const n = semAcento(semArtigo(i.n)); return t.includes(n) || t.includes(n.split(' ')[0]) && n.split(' ')[0].length > 3; }); if (i) return semArtigo(i.n);
+  const m = /(espada(?: longa| curta)?|machado|arco|flecha|faca|adaga|punhal|cajado|escudo|lança|martelo|tocha|corda|lanterna|peixeira|pistola|picareta|pedra|cadeira|garrafa|punhos?|magia|feitiço)(?![\wà-ÿ])/i.exec(txt); return m ? m[1].toLowerCase() : '';
+}
+
 const rnd = n => Math.floor(Math.random() * n);
 // Rola qtd dados de n lados e soma o bônus. Limites valem para qualquer valor vindo da tela.
 function rolar(lados, qtd = 1, mais = 0) {
@@ -235,15 +247,16 @@ function artigo(k, nome) {
 function encher(s, txt) {
   const w = mundoDe(s), m = s.miss || {}, c = s.cena || {};
   const v = { ini: c.ini, npc: w.npcs[c.npc != null ? c.npc : m.npc || 0][0], lug: w.lugares[c.t === 'local' && !txt.includes('alvo') || m.lug == null ? s.lug : m.lug][0], vil: w.vil[0], tes: m.tes, alvo: m.alvo };
-  return txt.replace('{vild}', w.vil[1]).replace(/\{(\w+):(\w+)\}/g, (_, k, x) => artigo(k, v[x] || 'alguém'));
+  return txt.replace('{vild}', w.vil[1]).replace(/(^|[.!?] )\{golpe\}/g, (_, a) => a + artigo('O', c.golpe || 'o golpe')).replace(/\{golpe\}/g, c.golpe || 'o golpe').replace(/\{(\w+):(\w+)\}/g, (_, k, x) => artigo(k, v[x] || 'alguém'));
 }
-// Sorteia sem repetir as falas mais recentes da mesma lista.
+// Sorteia sem repetir: só volta a uma fala depois de passar por todas as outras.
 function sorteia(s, chave, lista) {
-  const rec = s.rec[chave] = s.rec[chave] || [];
+  let rec = s.rec[chave] || [];
+  if (rec.length >= lista.length) rec = lista.length > 1 ? rec.slice(-1) : [];
+  s.rec[chave] = rec;
   const livres = lista.map((_, i) => i).filter(i => !rec.includes(i));
   const i = livres[rnd(livres.length)];
   rec.push(i);
-  while (rec.length > Math.min(lista.length - 1, Math.ceil(lista.length / 2))) rec.shift();
   return i;
 }
 const diz = (s, t, k = 'n') => { s.log.push({ k, t: k === 'n' ? encher(s, t) : t }); };
@@ -251,10 +264,30 @@ const fala = (s, chave, lista) => diz(s, lista[sorteia(s, chave, lista)]);
 const bonus = (s, a) => s.h.at[a] + Math.min(3, s.h.itens.filter(i => i.a === a).length);
 const cdDe = s => Math.min(16, 10 + Math.floor(s.cap / 2));
 
-function teste(s, a, cd = cdDe(s)) {
-  const d = 1 + rnd(20), b = bonus(s, a), ok = d === 20 || (d > 1 && d + b >= cd);
-  diz(s, `${ATR[a]}: dado ${d} + ${b} = ${d + b}, precisava de ${cd}. ${ok ? 'Sucesso' : 'Falha'}.`, ok ? 'ok' : 'ruim');
-  return { ok, crit: d === 20, desastre: d === 1 };
+const defesa = s => 10 + bonus(s, 'Agi');
+
+// d guarda tudo o que o cartão do dado mostra; t é a mesma coisa em texto, para o histórico e a IA.
+function registra(s, d) {
+  diz(s, `${d.titulo}: dado ${d.n} + ${d.tot - d.n} = ${d.tot}, precisava de ${d.dt}. ${d.ok ? 'Sucesso' : 'Falha'}.`, d.ok !== !!d.quem ? 'ok' : 'ruim');
+  s.log[s.log.length - 1].d = d;
+  return { ok: d.ok, crit: d.n === 20, desastre: d.n === 1 };
+}
+let dica = null; // perícia e objeto da ação digitada, usados pelo próximo teste
+function teste(s, a, cd = cdDe(s), per = '') {
+  const n = 1 + rnd(20), base = s.h.at[a], itens = bonus(s, a) - base, tot = n + base + itens;
+  if (dica && PERICIAS[dica.per] === a) per = dica.per;
+  const d = { titulo: per || ATR[a], atr: ATR[a], n, base, itens, tot, dt: cd, ok: n === 20 || (n > 1 && tot >= cd), usando: dica ? dica.us : '' };
+  dica = null;
+  return registra(s, d);
+}
+// Vez do inimigo: d20 + ataque contra a Defesa do herói. extra: guarda aberta depois de uma falha.
+function ataque(s, extra = 0) {
+  const c = s.cena; if (c.t !== 'luta') return;
+  const g = fichaInimigo(c.ini).g, base = 2 + Math.min(6, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0), n = 1 + rnd(20), tot = n + base + extra, dt = defesa(s);
+  c.golpe = g[sorteia(s, 'golpe', g)];
+  const r = registra(s, { titulo: artigo('O', c.golpe), quem: c.ini, atr: 'Ataque', n, base, itens: extra, extra: 1, tot, dt, ok: n === 20 || (n > 1 && tot >= dt) });
+  if (r.crit) fala(s, 'iniCrit', INI_CRITICO); else if (r.desastre) fala(s, 'iniDes', INI_DESASTRE); else if (r.ok) fala(s, 'iniOk', INI_ACERTA); else fala(s, 'iniErra', INI_ERRA);
+  if (r.ok) dano(s, (1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0)) * (r.crit ? 2 : 1));
 }
 function xp(s, n) {
   s.h.xp += n;
@@ -270,15 +303,15 @@ function dano(s, n) {
   if (s.h.pv > 0) return false;
   s.lug = rnd(mundoDe(s).lugares.length); s.cena = { t: 'local' };
   s.h.pv = Math.ceil(s.h.max / 2); s.h.ouro = Math.floor(s.h.ouro / 2);
-  diz(s, T.morte);
+  fala(s, 'morte', MORTE);
   return true;
 }
-function pista(s) {
+function pista(s, jaContada) {
   if (s.pist >= 3) return;
   s.pist++;
-  fala(s, 'pistas', T.pistas);
+  if (!jaContada) fala(s, 'pistas', T.pistas);
   diz(s, `Pista ${s.pist} de 3`, 'ganho');
-  if (s.pist === 3) diz(s, T.pronto);
+  if (s.pist === 3) fala(s, 'pronto', PRONTO);
 }
 function premio(s) {
   const w = mundoDe(s), faltam = w.tesouros.filter(t => !s.h.itens.some(i => i.n === t[0]));
@@ -288,6 +321,21 @@ function premio(s) {
     diz(s, `Você guarda ${n} (+1 em ${ATR[a]}).`, 'ganho');
   } else if (rnd(3) === 0) { s.h.cura++; diz(s, `+1 ${w.cura}`, 'ganho'); } else ouro(s, 5 + rnd(8) + s.cap);
 }
+// ----- Drops: cada linha da ficha do inimigo é sorteada em separado. Quem foi poupado deixa só um drop comum.
+function guarda(s, [n, r, tipo]) {
+  const h = s.h, raro = r === 'c' ? '' : ` (${RARIDADE[r].n})`;
+  if (tipo === 'cura') { h.cura++; return diz(s, `${n}: +1 ${mundoDe(s).cura}`, 'ganho'); }
+  if (ATR[tipo] && !h.itens.some(i => i.n === n)) { h.itens.push({ n, a: tipo }); return diz(s, `${n}${raro}: +1 em ${ATR[tipo]}`, 'ganho'); }
+  const valor = ATR[tipo] ? (r === 'r' ? 45 : 22) : tipo, tr = h.trof = h.trof || [], ja = tr.find(x => x.n === n);
+  if (ja) ja.q++; else tr.push({ n, v: valor, q: 1 });
+  diz(s, `${n}${raro}: vale ${valor} ${mundoDe(s).moeda}`, 'ganho');
+}
+function drops(s, nome, chefe, poupado) {
+  const l = fichaInimigo(nome).d, comuns = l.filter(x => x[1] === 'c'); let g = poupado ? [] : l.filter(x => Math.random() < RARIDADE[x[1]].p * (chefe ? 1.6 : 1));
+  if (!g.length) g = [comuns[rnd(comuns.length)]];
+  diz(s, `Drops ${artigo('de', nome)}`, 'drop'); g.forEach(x => guarda(s, x));
+}
+const valorTrofeus = s => (s.h.trof || []).reduce((a, x) => a + x.v * x.q, 0);
 const local = s => { s.cena = { t: 'local' }; };
 
 function novaMissao(s) {
@@ -310,6 +358,7 @@ function luta(s, nome, chefe) {
   const pv = Math.round(Math.min(34, 7 + s.cap * 2) * (chefe ? 1.7 : 1));
   s.cena = { t: 'luta', ini: nome, pv, max: pv, chefe: !!chefe };
   if (!chefe) fala(s, 'entrada', T.entrada);
+  s.log.push({ k: 'ini', t: nome, chefe: !!chefe, pv });
   diz(s, `{O:ini} está diante de você. ${i[1]}`);
 }
 function encontro(s) {
@@ -344,7 +393,7 @@ function opcoes(s) {
     { id: 'For', l: 'Atacar com força', a: 'For', i: 'atacar' }, { id: 'Agi', l: 'Golpe rápido', a: 'Agi', i: 'esconder' },
     { id: 'Men', l: 'Explorar uma fraqueza', a: 'Men', i: 'investigar' }, { id: 'Pre', l: 'Intimidar', a: 'Pre', i: 'conversar' },
     { id: 'fugir', l: 'Fugir', a: 'Agi', i: 'fugir' }, ...cura];
-  if (c.t === 'caido') return [{ id: 'poupar', l: 'Poupar', i: 'ajudar' }, { id: 'fim', l: 'Acabar com isso', i: 'atacar' }];
+  if (c.t === 'caido') return [{ id: 'poupar', l: 'Poupar e ficar com um drop comum', i: 'ajudar' }, { id: 'fim', l: 'Acabar com isso e revistar tudo', i: 'atacar' }];
   if (c.t === 'perigo') { const p = w.perigos[c.i]; return [1, 2].map(k => ({ id: 'p' + k, l: p[k][0], a: p[k][1], i: { For: 'atacar', Agi: 'fugir', Men: 'investigar', Pre: 'conversar' }[p[k][1]] })); }
   if (c.t === 'enigma') return [...c.alts.map((l, k) => ({ id: 'e' + k, l })), { id: 'sair', l: 'Deixar para lá', i: 'fugir' }];
   if (c.t === 'dilema') { const d = [w.dilema, ...T.dilemas][c.i]; return [{ id: 'd1', l: d[1][0], i: 'ajudar' }, { id: 'd2', l: d[2][0], i: 'comprar' }]; }
@@ -354,6 +403,7 @@ function opcoes(s) {
     ...(s.h.ouro >= 10 && !c.deu ? [{ id: 'dar', l: `Ajudar com 10 ${w.moeda}`, i: 'ajudar' }] : []),
     { id: 'furtar', l: 'Tentar furtar', a: 'Agi', i: 'esconder' }, { id: 'sair', l: 'Despedir-se', i: 'fugir' }];
   if (c.t === 'loja') return [
+    ...(valorTrofeus(s) ? [{ id: 'vender', l: `Vender achados por ${valorTrofeus(s)}`, i: 'comprar' }] : []),
     ...(s.h.ouro >= 12 ? [{ id: 'bcura', l: `Comprar ${w.cura} por 12`, i: 'comprar' }] : []),
     ...(s.h.ouro >= 40 && c.item ? [{ id: 'bitem', l: `Comprar ${c.item[0]} por 40 (+1 ${ATR[c.item[1]]})` }] : []),
     { id: 'sair', l: 'Sair da banca', i: 'fugir' }];
@@ -369,15 +419,40 @@ const INTENCOES = [
 ];
 const intencao = t => (INTENCOES.find(([, r]) => r.test(semAcento(t))) || ['?'])[0];
 
-// Ação digitada: tenta casar com um rótulo da tela, depois com a intenção.
+// Ação digitada sem IA: escolhe entre as opções da tela ou faz um teste da perícia que o texto pede.
 function livre(s, texto) {
-  const ops = opcoes(s), t = semAcento(texto).trim();
-  const semArt = x => semAcento(x).replace(/^(ir (ao|a|aos|as)|os?|as?|uma?) /, '');
-  const i = intencao(texto);
-  const o = ops.find(o => semAcento(o.l) === t) || ops.find(o => /^(e\d|ir\d)/.test(o.id) && t.includes(semArt(o.l))) || (i !== '?' && ops.find(o => o.i === i));
+  const ops = opcoes(s), t = semAcento(texto).trim(), semArt = x => semAcento(x).replace(/^(ir (ao|a|aos|as)|os?|as?|uma?) /, ''), i = intencao(texto), per = periciaDe(texto), us = usandoDe(s, texto), a = PERICIAS[per];
+  const direto = ops.find(o => semAcento(o.l) === t) || ops.find(o => /^(e\d|ir\d)/.test(o.id) && t.includes(semArt(o.l)));
+  // Com teste: em luta e perigo vale a perícia do texto. Sem teste: só o que não tem risco, como viajar ou comprar.
+  const pedeTeste = /\b(teste|rol[ao]|rolar|d20)\b/.test(t), o = direto || (!pedeTeste && i !== '?' && ops.find(o => o.i === i && !(s.cena.t === 'luta' && o.a && o.id !== 'fugir') && !(s.cena.t === 'perigo')));
   diz(s, texto, 'eu');
-  if (o) executa(s, o.id); else fala(s, 'g' + i, T.generico[i]);
+  if (o && !(i === 'atacar' && s.cena.t === 'local' && o.id !== 'climax')) { const antes = s.log.length; dica = { per, us }; executa(s, o.id); dica = null; if (!s.log.slice(antes).some(l => l.d)) s.log.splice(antes, 0, { k: 'ganho', t: 'Sem teste: ação sem risco' }); }
+  else {
+    dica = { per, us }; const r = teste(s, a), luta = s.cena.t === 'luta';
+    if (r.crit && luta) fala(s, 'crit', CRITICO); if (r.desastre) fala(s, 'des', DESASTRE);
+    if (r.ok) fala(s, (luta ? 'ok' : 'lok') + a, luta ? T.ok[a] : LIVRE.ok[a]); else fala(s, (luta ? 'ruim' : 'lruim') + a, luta ? RUIM[a] : LIVRE.ruim[a]);
+    consequencia(s, a, r, rnd(3) ? 'nada' : 'pista', rnd(2) === 0);
+  }
   apara(s);
+}
+// O que muda no jogo depois do teste de uma ação digitada.
+function consequencia(s, a, r, efeito, machuca, jaContada) {
+  const c = s.cena;
+  if (c.t === 'luta') {
+    if (!r.ok) return ataque(s, 2);
+    if (efeito === 'escapar') return local(s);
+    return golpeia(s, a, r.crit);
+  }
+  if (c.t === 'perigo') { local(s); if (r.ok) { xp(s, 12); pista(s, jaContada); } else dano(s, 2 + rnd(4)); return; }
+  if (!r.ok) { if (machuca) dano(s, 1 + rnd(3)); return; }
+  xp(s, 4);
+  if (c.t !== 'local' && c.t !== 'npc') return;
+  if (efeito === 'pista') pista(s, jaContada); else if (efeito === 'achado') ouro(s, 3 + rnd(6)); else if (efeito === 'amizade' && c.t === 'npc') s.rel[c.npc] = (s.rel[c.npc] || 0) + 1;
+}
+function golpeia(s, a, crit) {
+  const c = s.cena, d = (2 + rnd(6) + bonus(s, a)) * (crit ? 2 : 1);
+  c.pv = Math.max(0, c.pv - d); diz(s, `${artigo('O', c.ini)} perde ${d} de vida.`, 'ok');
+  if (c.pv) return ataque(s); c.t = 'caido'; fala(s, 'caiu', T.caiu);
 }
 function jogar(s, id) {
   const o = opcoes(s).find(o => o.id === id);
@@ -392,13 +467,13 @@ function executa(s, id) {
   if (id === 'cura') {
     const v = Math.min(s.h.max - s.h.pv, 10 + s.h.niv * 2);
     s.h.cura--; s.h.pv += v; diz(s, `Você recupera ${v} de vida.`, 'ok');
-    if (c.t === 'luta' && rnd(2)) { diz(s, '{O:ini} aproveita a sua distração.'); dano(s, 1 + rnd(3)); }
+    ataque(s);
     return;
   }
   if (id === 'sair') { diz(s, { npc: 'Vocês se despedem, e cada um volta aos próprios problemas.', loja: 'Você agradece e segue.', enigma: 'Há perguntas que podem esperar.', viagem: 'Melhor ficar mais um pouco.' }[c.t]); return local(s); }
   if (c.t === 'local') {
     if (id === 'explorar') {
-      if (teste(s, 'Men').ok) return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada);
+      if (teste(s, 'Men', cdDe(s), 'Investigação').ok) { fala(s, 'ambiente', w.ambiente); return rnd(9) ? encontro(s) : fala(s, 'nada', T.nada); }
       fala(s, 'explorarRuim', T.explorarRuim);
       const azar = rnd(3);
       if (azar === 0) luta(s, w.inimigos[sorteia(s, 'ini', w.inimigos)][0]); else if (azar === 1) dano(s, 1 + rnd(3));
@@ -435,24 +510,20 @@ function executa(s, id) {
     return;
   }
   if (c.t === 'luta') {
-    const forte = 1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0);
-    if (id === 'fugir') { if (teste(s, 'Agi').ok) { fala(s, 'foge', T.foge); return local(s); } fala(s, 'preso', T.preso); dano(s, forte); return; }
-    const r = teste(s, id);
-    if (r.ok) {
-      const d = (2 + rnd(6) + bonus(s, id)) * (r.crit ? 2 : 1);
-      if (r.crit) diz(s, T.critico);
-      fala(s, 'ok' + id, T.ok[id]); c.pv = Math.max(0, c.pv - d);
-      if (c.pv === 0) { c.t = 'caido'; fala(s, 'caiu', T.caiu); }
-    } else { if (r.desastre) diz(s, T.desastre); fala(s, 'ruim' + id, T.ruim[id]); dano(s, forte + (r.desastre ? 2 : 0)); }
+    if (id === 'fugir') { if (teste(s, 'Agi', cdDe(s), 'Fuga').ok) { fala(s, 'foge', T.foge); return local(s); } fala(s, 'preso', T.preso); return ataque(s, 2); }
+    const r = teste(s, id, cdDe(s), { For: 'Ataque com força', Agi: 'Golpe rápido', Men: 'Explorar fraqueza', Pre: 'Intimidação' }[id]);
+    if (r.crit) fala(s, 'crit', CRITICO); if (r.desastre) fala(s, 'des', DESASTRE);
+    if (r.ok) { fala(s, 'ok' + id, T.ok[id]); golpeia(s, id, r.crit); } else { fala(s, 'ruim' + id, RUIM[id]); ataque(s, 2); }
     return;
   }
   if (c.t === 'caido') {
     if (id === 'poupar') { fala(s, 'poupa', T.poupa); s.rep++; if (!c.chefe && !s.poup.includes(c.ini)) s.poup.push(c.ini); } else { fala(s, 'fim', T.fim); s.rep--; }
+    drops(s, c.ini, c.chefe, id === 'poupar');
     if (c.chefe) {
       s.cena = { t: 'local' }; fala(s, 'venceu', T.venceu); ouro(s, 20 + s.cap * 3); xp(s, 45); s.cap++;
       return novaMissao(s);
     }
-    local(s); premio(s); xp(s, 15);
+    local(s); ouro(s, 3 + rnd(6) + s.cap); xp(s, 15);
     if (rnd(3)) pista(s);
     return;
   }
@@ -479,18 +550,19 @@ function executa(s, id) {
     const n = c.npc, rel = v => { s.rel[n] = (s.rel[n] || 0) + v; };
     if (id === 'info') {
       c.perg = 1;
-      const r = teste(s, 'Pre', cdDe(s) - Math.max(-3, Math.min(4, s.rel[n] || 0)));
+      const r = teste(s, 'Pre', cdDe(s) - Math.max(-3, Math.min(4, s.rel[n] || 0)), 'Persuasão');
       if (r.ok) { diz(s, '{O:npc} olha em volta, abaixa a voz e conta o que sabe.'); pista(s); xp(s, 8); } else diz(s, '"Não sei de nada", responde {o:npc}, rápido demais.');
     } else if (id === 'hist') { c.hist = 1; fala(s, 'h' + n, w.npcs[n][2]); rel(1); }
     else if (id === 'dar') { c.deu = 1; ouro(s, -10); rel(1); s.rep++; diz(s, '{O:npc} fecha a mão sobre o que recebeu. "Não vou esquecer."'); }
     else {
-      const r = teste(s, 'Agi', cdDe(s) + 1);
+      const r = teste(s, 'Agi', cdDe(s) + 1, 'Furto');
       if (r.ok) { diz(s, 'Seus dedos trabalham enquanto os seus olhos concordam com a conversa.'); ouro(s, 8 + rnd(8)); s.rep--; } else { diz(s, '{O:npc} segura o seu pulso. "Saia daqui. E eu vou contar para todo mundo."'); rel(-3); s.rep -= 2; }
       local(s);
     }
     return;
   }
   if (c.t === 'loja') {
+    if (id === 'vender') { const x = valorTrofeus(s); s.h.trof = []; diz(s, 'A pessoa examina cada peça contra a luz, resmunga e paga o que vale.'); return ouro(s, x); }
     if (id === 'bcura') { ouro(s, -12); s.h.cura++; diz(s, `+1 ${w.cura}`, 'ganho'); } else {
       ouro(s, -40); s.h.itens.push({ n: c.item[0], a: c.item[1] }); diz(s, `Você guarda ${c.item[0]} (+1 em ${ATR[c.item[1]]}).`, 'ganho'); c.item = null;
     }
@@ -502,7 +574,7 @@ function novoJogo({ mundo, nome, classe, origem, desc, semente, foto, tracos }) 
   const at = { ...CLASSES[classe].at }; at[ORIGENS[origem].a]++;
   const s = {
     v: 1, mundo, cap: 1, pist: 0, rep: 0, rel: {}, poup: [], rec: {}, log: [], cena: { t: 'local' },
-    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: 20, max: 20, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [] },
+    h: { nome, classe, origem, desc, semente, foto: foto || null, tracos: tracos || null, at, pv: 20, max: 20, xp: 0, niv: 1, pts: 0, ouro: 15, cura: 2, itens: [], trof: [] },
   };
   const w = mundoDe(s);
   s.lug = rnd(w.lugares.length);
@@ -651,6 +723,8 @@ function desenhar(p, cores = ['#0f5257', '#e8956f']) {
 const retratoSvg = (h, cores) => desenhar(lerRetrato(h.desc, h.semente, h.tracos), cores);
 
 // ---------- Texto digitado com IA: ela escolhe o atributo e escreve os dois finais sem ver o dado; o jogo rola depois. ----------
+// Opções que a IA pode acionar sem teste: nada de ataque, investigação ou outra ação com risco.
+const semRisco = s => s.cena.t === 'luta' || s.cena.t === 'perigo' ? [] : opcoes(s).filter(o => !o.a && o.id !== 'falar');
 function preparaIA(s, texto) {
   const ops = opcoes(s), w = mundoDe(s), c = s.cena, t = semAcento(texto).trim();
   if (ops.some(o => semAcento(o.l) === t)) return null; // é o mesmo que clicar no botão
@@ -659,30 +733,22 @@ function preparaIA(s, texto) {
     mundo: `${w.nome}. ${w.desc}`, lugar: w.lugares[s.lug].join(': '), objetivo: `${s.miss.obj} (pistas: ${s.pist} de 3)`,
     heroi: `${s.h.nome}, ${CLASSES[s.h.classe].n}. ${ORIGENS[s.h.origem].t} Aparência: ${s.h.desc || 'não descrita'}. Vida ${s.h.pv}/${s.h.max}. Reputação ${reputacao(s)}. Itens: ${s.h.itens.map(i => i.n).join(', ') || 'nenhum'}.`,
     presente: c.t === 'luta' || c.t === 'caido' ? `${c.ini}, inimigo, ${Math.round(c.pv / c.max * 100)}% da vida` : c.t === 'npc' ? w.npcs[c.npc].slice(0, 2).join(': ') : 'ninguém em especial',
-    opcoes: c.t === 'luta' ? [] : ops.map(o => ({ id: o.id, texto: o.l })),
-    historia: s.log.slice(-16).map(l => (l.k === 'eu' ? 'Jogador: ' : '') + l.t).join('\n').slice(-5000),
+    opcoes: semRisco(s).map(o => ({ id: o.id, texto: o.l })),
+    historia: s.log.filter(l => l.k !== 'ini').slice(-16).map(l => (l.k === 'eu' ? 'Jogador: ' : '') + l.t).join('\n').slice(-5000),
   } };
 }
 // Devolve false se a resposta não servir; nesse caso o motor próprio responde.
 function aplicaIA(s, texto, r) {
   if (!r) return false;
-  const c = s.cena, limpo = x => typeof x === 'string' ? x.trim().slice(0, 1500) : '';
-  const op = c.t !== 'luta' && opcoes(s).find(o => o.id === r.opcao), a = Object.keys(ATR).includes(r.atributo) ? r.atributo : null;
-  const testa = a && !op, neutro = limpo(r.narracao), bom = limpo(r.sucesso), mau = limpo(r.falha);
-  if (testa ? !bom || !mau : !neutro) return false;
+  const limpo = (x, n = 1500) => typeof x === 'string' ? x.trim().slice(0, n) : '', op = semRisco(s).find(o => o.id === r.opcao), per = Object.keys(PERICIAS).includes(r.pericia) ? r.pericia : periciaDe(texto), a = PERICIAS[per];
+  const neutro = limpo(r.narracao), bom = limpo(r.sucesso), mau = limpo(r.falha);
+  if (op ? !neutro : !bom || !mau) return false;
   diz(s, texto, 'eu');
-  const t = testa && teste(s, a), ok = t && t.ok;
-  s.log.push({ k: 'n', t: testa ? (ok ? bom : mau) : neutro });
-  if (op) { executa(s, op.id); apara(s); return true; }
-  if (a && c.t === 'luta') {
-    if (!ok) dano(s, 1 + rnd(4) + Math.min(5, Math.floor(s.cap / 2)) + (c.chefe ? 1 : 0));
-    else if (r.efeito === 'escapar') local(s);
-    else { c.pv = Math.max(0, c.pv - (2 + rnd(6) + bonus(s, a)) * (t.crit ? 2 : 1)); if (!c.pv) { c.t = 'caido'; fala(s, 'caiu', T.caiu); } }
-  } else if (a && c.t === 'perigo') { local(s); if (ok) { xp(s, 12); pista(s); } else dano(s, 2 + rnd(4)); }
-  else if (ok && (c.t === 'local' || c.t === 'npc')) {
-    if (r.efeito === 'pista') { xp(s, 8); pista(s); } else if (r.efeito === 'achado') ouro(s, 3 + rnd(6));
-    else if (r.efeito === 'amizade' && c.t === 'npc') s.rel[c.npc] = (s.rel[c.npc] || 0) + 1;
-  } else if (a && !ok && r.falhaMachuca === true) dano(s, 1 + rnd(3));
+  if (op) { diz(s, 'Sem teste: ação sem risco', 'ganho'); s.log.push({ k: 'n', t: neutro }); executa(s, op.id); apara(s); return true; }
+  dica = { per, us: limpo(r.usando, 40) || usandoDe(s, texto) };
+  const t = teste(s, a);
+  s.log.push({ k: 'n', t: t.ok ? bom : mau });
+  consequencia(s, a, t, r.efeito, r.falhaMachuca === true, true);
   apara(s);
   return true;
 }
