@@ -68,7 +68,7 @@ const DANO_EM = /^(Você|.+?) perde (\d+) de vida\.$/, sinal = n => (n < 0 ? '�
 function linhasRegistro(linhas) {
   const r = []; let dado = null;
   for (const l of linhas) {
-    if (l.d) { const d = l.d; dado = { rod: d.rod || 0, bom: d.quem ? !d.ok : d.ok, t: `${d.quem ? `${artigo('O', d.quem)}: ${d.titulo}` : 'Você: ' + d.titulo + (d.usando ? ` (${d.usando})` : '')}. d20 (${d.n}) ${sinal(d.tot - d.n)} = ${d.tot} contra ${d.quem ? 'Defesa' : d.titulo === 'Fuga' ? 'DT' : 'CA'} ${d.dt}, ${d.n === 20 ? 'crítico' : d.n === 1 ? 'falha crítica' : d.ok ? 'acertou' : 'errou'}`, dono: d.quem ? 'Você' : 'ele' }; r.push(dado); continue; }
+    if (l.d) { const d = l.d; dado = { rod: d.rod || 0, bom: d.quem ? !d.ok : d.ok, t: `${d.quem ? `${artigo('O', d.quem)}: ${d.titulo}` : 'Você: ' + d.titulo + (d.usando ? ` (${d.usando})` : '')}. d20 (${d.n}${d.van ? `, ${VANTAGEM[d.van]} com ${d.n2}` : ''}) ${sinal(d.tot - d.n)} = ${d.tot} contra ${d.quem ? 'Defesa' : d.titulo === 'Fuga' ? 'DT' : 'CA'} ${d.dt}, ${d.n === 20 ? 'crítico' : d.n === 1 ? 'falha crítica' : d.ok ? 'acertou' : 'errou'}`, dono: d.quem ? 'Você' : 'ele' }; r.push(dado); continue; }
     if (!['ok', 'ruim', 'ganho'].includes(l.k)) continue;
     const m = DANO_EM.exec(l.t); if (m && dado && (m[1] === 'Você') === (dado.dono === 'Você') && !/:/.test(m[1])) { dado.t += `, dano ${m[2]}`; dado = null; continue; }
     r.push({ rod: 0, bom: l.k !== 'ruim', t: l.t.replace(/\.$/, '') });

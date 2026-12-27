@@ -53,7 +53,7 @@ function matchTudo(r, t) { const l = []; let m; while ((m = r.exec(t))) l.push(m
 // ----- O estado, como o mestre recebe a cada turno: igual ao que a ficha mostra.
 function estadoPara(s) {
   const w = mundoDe(s), h = s.h;
-  return { vida: `${h.pv}/${h.max}`, carga: `${cargaDe(h)}/${cargaMax(h)}${cargaDe(h) > cargaMax(h) ? ' (excesso)' : ''}`, tensao: s.tensao, inventario: [`${w.cura} x${h.cura}`, ...h.itens.map(i => i.n), ...h.bolsa, ...h.trof.map(i => i.n)].slice(-40), dinheiro: `${h.ouro} ${w.moeda}`,
+  return { vida: `${h.pv}/${h.max}`, carga: `${cargaDe(h)}/${cargaMax(h)} (${faixaDe(h).n.toLowerCase()})${h.fad ? `, fadiga ${h.fad}` : ''}`, tensao: s.tensao, inventario: [`${w.cura} x${h.cura}`, ...h.itens.map(i => i.n), ...h.bolsa, ...h.trof.map(i => i.n)].slice(-40), dinheiro: `${h.ouro} ${w.moeda}`,
     missoes: [{ nome: s.miss.obj, situacao: 'principal', nota: `${s.pist} de 3 pistas` }, ...s.missoes.filter(m => m.sit === 'aberta').map(m => ({ nome: m.n, situacao: 'andamento', nota: m.nota }))],
     npcs: conhecidos(s).slice(-15).map(n => ({ nome: n.n, atitude: n.at, nota: n.nota })), relogios: s.relogios.map(r => ({ nome: r.n, tipo: r.tipo, atual: r.v, total: r.t })) };
 }

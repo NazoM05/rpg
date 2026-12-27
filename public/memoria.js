@@ -28,6 +28,7 @@ const emTexto = l => l.filter(x => x.k === 'n' || x.k === 'eu').map(x => (x.k ==
 const fatosDesde = (s, f) => { const n = Math.min(s.diario.length, s.fatos - f); return n > 0 ? s.diario.slice(-n).map(x => ponto(x.t)) : []; };
 // Fim de todo turno: conta, guarda o trecho e corta o registro. so: rolagem avulsa, que não vale como turno.
 function fechaTurno(s, desde, so) {
+  avisaCarga(s);
   const l = s.log.slice(desde); s.sess = s.sess || { em: Date.now(), t: 0, l: 0, f: s.fatos };
   if (!so) { s.turnos++; s.sess.t++; } s.sess.l += l.length; s.mem.trecho = `${s.mem.trecho}\n${emTexto(l)}`.trim().slice(-6000); apara(s);
 }
